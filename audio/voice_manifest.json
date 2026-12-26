@@ -1,5 +1,88 @@
 {
-  "_readme": "Add licensed/recorded audio files under res://audio/voices/<locale>/line_0.ogg etc. Set each entry to its res:// path. Empty paths intentionally keep subtitle-only playback.",
+  "_schema_version": 2,
+  "_workflow": {
+    "source_locale": "ar_EG",
+    "strategy": "one_dialogue_id_per_line; localized_text_per_locale; voice_audio_per_locale",
+    "note": "Egyptian Arabic is the first authored/performed version. Other languages reuse the same dialogue IDs and story beats, but require localized spoken text and locale-specific TTS/voice rendering. Do not reuse Egyptian audio as if changing playback pitch or accent translated it.",
+    "tts_profiles": {
+      "ar_EG": {
+        "language": "ar",
+        "locale": "ar-EG",
+        "style": "natural Egyptian Arabic; cinematic, conversational"
+      },
+      "ar_SA": {
+        "language": "ar",
+        "locale": "ar-SA",
+        "style": "natural Saudi Arabic"
+      },
+      "en": {
+        "language": "en",
+        "locale": "en-US",
+        "style": "natural US English"
+      },
+      "fr": {
+        "language": "fr",
+        "locale": "fr-FR",
+        "style": "natural French"
+      },
+      "es": {
+        "language": "es",
+        "locale": "es-ES",
+        "style": "natural Spanish"
+      },
+      "de": {
+        "language": "de",
+        "locale": "de-DE",
+        "style": "natural German"
+      },
+      "it": {
+        "language": "it",
+        "locale": "it-IT",
+        "style": "natural Italian"
+      },
+      "tr": {
+        "language": "tr",
+        "locale": "tr-TR",
+        "style": "natural Turkish"
+      },
+      "pt_BR": {
+        "language": "pt",
+        "locale": "pt-BR",
+        "style": "natural Brazilian Portuguese"
+      },
+      "ru": {
+        "language": "ru",
+        "locale": "ru-RU",
+        "style": "natural Russian"
+      },
+      "en_GB": {
+        "language": "en",
+        "locale": "en-GB",
+        "style": "natural British English"
+      },
+      "zh_CN": {
+        "language": "zh",
+        "locale": "zh-CN",
+        "style": "natural Mandarin Chinese"
+      },
+      "ko": {
+        "language": "ko",
+        "locale": "ko-KR",
+        "style": "natural Korean"
+      },
+      "ja": {
+        "language": "ja",
+        "locale": "ja-JP",
+        "style": "natural Japanese"
+      },
+      "hi": {
+        "language": "hi",
+        "locale": "hi-IN",
+        "style": "natural Hindi"
+      }
+    }
+  },
+  "_readme": "The game runtime reads the locale maps below. Add licensed/generated audio files under res://audio/voices/<locale>/line_<id>.ogg and set the matching path. Empty paths use subtitles only. Keep line IDs identical across languages.",
   "ar_EG": {
     "0": "",
     "1": "",
