@@ -1,5 +1,5 @@
 # CAIRO SHADOWS — Game Design & Production Plan
-Version: 1.0
+Version: 1.1
 Engine: Godot 4
 Target order: Android prototype first, PC build later
 Genre: Third-person cinematic action
@@ -52,7 +52,7 @@ M5 — PC preparation: keyboard/mouse, controller support, graphics settings, ex
 5. Art direction without external assets: create code-built blockout geometry and procedural materials first; replace placeholders with authored models and animations later. Code-only geometry is a prototype strategy, not a substitute for final character art.
 
 ## Current prototype scope (honest status)
-The current repository contains a greybox 3D scene, capsule placeholders, basic raycast shooting, a basic Bullet Time toggle, and an early HUD. It is not yet an open world, does not contain final character models, animation, audio, vehicle driving, full enemy AI, or a finished mobile control scheme.
+The current repository contains a greybox 3D scene, capsule placeholders, raycast shooting with enemy health, simple enemy pursuit/attack, reload/ammo reserve, player health, a basic Bullet Time toggle, a collidable Cairo street blockout, and an early HUD. It is not yet an open world, does not contain final character models, animation, audio, vehicle driving, full enemy AI, or a finished mobile control scheme.
 
 ## Definition of done for M0
 - Project imports in the targeted Godot 4 version without parse errors.
@@ -62,3 +62,10 @@ The current repository contains a greybox 3D scene, capsule placeholders, basic 
 - Fire and Bullet Time buttons work.
 - HUD updates ammo and remaining target count.
 - Tested on the user's Android device before claiming device compatibility.
+
+
+## Progress update — 27 December 2026
+- M0: basic foundation is implemented in code; headless import and main-scene smoke test passed in GitHub Actions for the commit before the latest street-collision update.
+- M1: first combat loop implemented (enemy health, simple pursuit, close-range damage, player health, reload, reserve ammo and hit feedback).
+- M2: first street blockout started (buildings placed along both sides of the road, collision boxes and centre-line markings). This is still placeholder geometry, not final Cairo art.
+- Remaining validation: latest commit CI run, real Android touch/camera test, weapon feel, reload feedback, enemy navigation around obstacles and performance profiling.
