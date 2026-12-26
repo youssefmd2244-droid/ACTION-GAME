@@ -96,3 +96,46 @@ Every level must be optional and benchmarked. On Android, prioritize stable fram
 
 ## Status honesty
 This file is a production blueprint and prompt pack. It does not itself generate images, meshes, textures, animations or a finished world. The repository currently has a placeholder street blockout; no complete 1.5 km world or final cinematic environment is claimed.
+
+
+## 12-stage visual upgrade sequence (adapted from the supplied PBR / shader prompts)
+These stages are cumulative. Inspect each stage before continuing and fix defects before stacking effects. Vehicle-only effects apply only to vehicles actually present; this is an on-foot third-person action game, so no player car or nitro system is added just to match a driving prompt.
+
+### 1 — PBR materials
+Use Godot StandardMaterial3D/ORM textures. Starting roughness: painted metal 0.35–0.45, glass 0.05–0.12, asphalt 0.5–0.7, aged plaster/concrete 0.8–0.95, bare metal 0.25–0.5. Use high metalness only for actual metals; paint, concrete and asphalt remain mostly non-metallic. Review under neutral overcast light first.
+
+### 2 — Normal mapping and surface wear
+Add seamless procedural noise/normal detail to asphalt, plaster, concrete and shutters. Keep normal strength subtle, use mipmaps/filtering to prevent shimmer, and fade detail with distance. Add restrained dust/grime near ground level.
+
+### 3 — Window and shop interior depth
+Use real shallow modular interiors for hero locations and mission-critical shops. Use interior/parallax mapping only for distant non-interactive windows. Vary lit/dark windows, curtains and shelf silhouettes with a fixed seed. Never imply accessible rooms where no geometry exists or use fake silhouettes that could be mistaken for enemies.
+
+### 4 — Contact shadows
+Use baked occlusion or soft contact decals under static props. For moving characters use supported contact shadows or a cheap projected blob. Keep feet and props grounded without excessive transparent planes/overdraw.
+
+### 5 — Night environment / IBL
+Set the rainy Cairo night with WorldEnvironment, dark blue ambient fill, warm horizon glow and practical local lights. Use a properly licensed lightweight HDRI when available; otherwise author a gradient sky. Preserve readable silhouettes and distant building shapes.
+
+### 6 — Emissive city lights
+Make selected signs, windows, lamps and vehicle lights emissive with shared materials. Emission alone does not light nearby geometry: add only a few focused OmniLight3D/SpotLight3D sources near the player or mission focus, with smooth fades. Use fictional Arabic shop signs and keep nearby text legible.
+
+### 7 — Wet-road reflections
+Start with a low-cost wetness shader: roughness variation, puddle masks and stretched highlight/reflection-like streaks. True planar reflections are expensive and may be unsuitable on Android; reserve them for a PC/high preset or a small hero puddle after profiling. Do not claim full planar reflections until tested.
+
+### 8 — Rain and spray particles
+Use GPUParticles3D with camera-relative spawning and distance fade. The suggested 2,600 particles are a desktop reference, not a fixed mobile count: start low and scale by preset/device. Keep near-camera droplets out of view; add subtle puddle rings and tire spray only for moving vehicles. Provide Off/Low/High rain settings.
+
+### 9 — Vehicle clearcoat and water
+Apply clearcoat-like response and sparse upper-surface droplets only to vehicles that actually appear, if supported and performant. Never apply car-paint materials to either hero's skin or clothing.
+
+### 10 — Atmospheric light and fog
+Use restrained height fog or layered particles to reveal light beams near street lamps. Add localized sign glow without obscuring Arabic text, enemies or mission markers. Prefer a few focused lights over one real-time light per sign.
+
+### 11 — HDR, bloom and cinematic grade
+Use HDR rendering, a suitable tonemapper (ACES where supported by the chosen Godot renderer) and restrained glow. Bloom only the brightest lamps/signs. Preserve Yusuf's face and burgundy suit, and Tog eet's white mask without clipping or color shifts. Use the same HDR discipline for muzzle flashes, explosions and cinematic impacts; do not add nitro/exhaust gameplay.
+
+### 12 — Motion blur
+Optional and last. Use only a stable implementation supported by the selected renderer/device. Keep player/enemy silhouettes and aiming sharp; prefer subtle camera impulse or short speed streaks during specific cinematic moments. Add a disable setting; Android default is Off unless tested.
+
+## Validation after every stage
+Capture identical fixed camera views before/after. Test combat readability, collision, navigation, Arabic sign legibility and both hero silhouettes. Benchmark the lowest supported Android device; reduce visual effects before compromising controls. Keep Low/Balanced/High presets. Track each stage as Planned, In progress, Implemented or Tested—never treat a prompt or concept image as an implemented feature.
