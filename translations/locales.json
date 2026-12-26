@@ -1,0 +1,168 @@
+{
+  "language_names": {
+    "ar_EG": "العربية - مصر",
+    "ar_SA": "العربية - السعودية",
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "de": "Deutsch",
+    "it": "Italiano",
+    "tr": "Türkçe",
+    "pt_BR": "Português (Brasil)",
+    "ru": "Русский"
+  },
+  "ui": {
+    "ar_EG": {
+      "ammo": "الذخيرة",
+      "targets": "الأعداء",
+      "fire": "إطلاق",
+      "bullet_time": "تبطيء الزمن",
+      "next": "التالي",
+      "language": "اللغة",
+      "mission": "المهمة: بداية المطاردة",
+      "intro": "خليك صاحي... الليلة دي مش هتعدّي بسهولة."
+    },
+    "ar_SA": {
+      "ammo": "الذخيرة",
+      "targets": "الأعداء",
+      "fire": "إطلاق النار",
+      "bullet_time": "تبطيء الوقت",
+      "next": "التالي",
+      "language": "اللغة",
+      "mission": "المهمة: بداية المطاردة",
+      "intro": "انتبه... الليلة هذي ما راح تمر بسهولة."
+    },
+    "en": {
+      "ammo": "AMMO",
+      "targets": "ENEMIES",
+      "fire": "FIRE",
+      "bullet_time": "BULLET TIME",
+      "next": "NEXT",
+      "language": "LANGUAGE",
+      "mission": "MISSION: THE CHASE BEGINS",
+      "intro": "Stay sharp. This night is far from over."
+    },
+    "fr": {
+      "ammo": "MUNITIONS",
+      "targets": "ENNEMIS",
+      "fire": "TIRER",
+      "bullet_time": "RALENTI",
+      "next": "SUIVANT",
+      "language": "LANGUE",
+      "mission": "MISSION : LA POURSUITE COMMENCE",
+      "intro": "Reste sur tes gardes. La nuit est loin d'être finie."
+    },
+    "es": {
+      "ammo": "MUNICIÓN",
+      "targets": "ENEMIGOS",
+      "fire": "DISPARAR",
+      "bullet_time": "TIEMPO BALA",
+      "next": "SIGUIENTE",
+      "language": "IDIOMA",
+      "mission": "MISIÓN: COMIENZA LA PERSECUCIÓN",
+      "intro": "Mantente alerta. La noche aún no ha terminado."
+    },
+    "de": {
+      "ammo": "MUNITION",
+      "targets": "GEGNER",
+      "fire": "FEUER",
+      "bullet_time": "ZEITLUPE",
+      "next": "WEITER",
+      "language": "SPRACHE",
+      "mission": "MISSION: DIE JAGD BEGINNT",
+      "intro": "Bleib wachsam. Diese Nacht ist noch lange nicht vorbei."
+    },
+    "it": {
+      "ammo": "MUNIZIONI",
+      "targets": "NEMICI",
+      "fire": "FUOCO",
+      "bullet_time": "TEMPO AL PROIETTILE",
+      "next": "AVANTI",
+      "language": "LINGUA",
+      "mission": "MISSIONE: INIZIA L'INSEGUIMENTO",
+      "intro": "Resta all'erta. La notte è appena iniziata."
+    },
+    "tr": {
+      "ammo": "MÜHİMMAT",
+      "targets": "DÜŞMANLAR",
+      "fire": "ATEŞ",
+      "bullet_time": "AĞIR ÇEKİM",
+      "next": "SONRAKİ",
+      "language": "DİL",
+      "mission": "GÖREV: TAKİP BAŞLIYOR",
+      "intro": "Dikkatli ol. Bu gece henüz bitmedi."
+    },
+    "pt_BR": {
+      "ammo": "MUNIÇÃO",
+      "targets": "INIMIGOS",
+      "fire": "ATIRAR",
+      "bullet_time": "TEMPO DE BALA",
+      "next": "PRÓXIMO",
+      "language": "IDIOMA",
+      "mission": "MISSÃO: A PERSEGUIÇÃO COMEÇA",
+      "intro": "Fique atento. A noite está longe de acabar."
+    },
+    "ru": {
+      "ammo": "ПАТРОНЫ",
+      "targets": "ВРАГИ",
+      "fire": "ОГОНЬ",
+      "bullet_time": "ЗАМЕДЛЕНИЕ",
+      "next": "ДАЛЕЕ",
+      "language": "ЯЗЫК",
+      "mission": "МИССИЯ: ПОГОНЯ НАЧИНАЕТСЯ",
+      "intro": "Будь начеку. Эта ночь ещё не закончилась."
+    }
+  },
+  "dialogue": {
+    "ar_EG": [
+      "خليك صاحي... الليلة دي مش هتعدّي بسهولة.",
+      "سمعت صوت من آخر الشارع. اتحرك بسرعة!",
+      "متسيبهمش يقربوا منك!"
+    ],
+    "ar_SA": [
+      "انتبه... الليلة هذي ما راح تمر بسهولة.",
+      "سمعت صوت من آخر الشارع. تحرّك بسرعة!",
+      "لا تخليهم يقربون منك!"
+    ],
+    "en": [
+      "Stay sharp. This night is far from over.",
+      "I heard something at the end of the street. Move!",
+      "Don't let them get close!"
+    ],
+    "fr": [
+      "Reste sur tes gardes. La nuit est loin d'être finie.",
+      "J'ai entendu quelque chose au bout de la rue. Bouge !",
+      "Ne les laisse pas s'approcher !"
+    ],
+    "es": [
+      "Mantente alerta. La noche aún no ha terminado.",
+      "He oído algo al final de la calle. ¡Muévete!",
+      "¡No dejes que se acerquen!"
+    ],
+    "de": [
+      "Bleib wachsam. Diese Nacht ist noch lange nicht vorbei.",
+      "Ich habe etwas am Ende der Straße gehört. Beweg dich!",
+      "Lass sie nicht zu nahe kommen!"
+    ],
+    "it": [
+      "Resta all'erta. La notte è appena iniziata.",
+      "Ho sentito qualcosa in fondo alla strada. Muoviti!",
+      "Non lasciarli avvicinare!"
+    ],
+    "tr": [
+      "Dikkatli ol. Bu gece henüz bitmedi.",
+      "Sokağın sonunda bir ses duydum. Harekete geç!",
+      "Yaklaşmalarına izin verme!"
+    ],
+    "pt_BR": [
+      "Fique atento. A noite está longe de acabar.",
+      "Ouvi algo no fim da rua. Vamos!",
+      "Não deixe que cheguem perto!"
+    ],
+    "ru": [
+      "Будь начеку. Эта ночь ещё не закончилась.",
+      "Я что-то услышал в конце улицы. Двигайся!",
+      "Не подпускай их!"
+    ]
+  }
+}
