@@ -21,6 +21,8 @@ var hud_label: Label
 var controls_layer: CanvasLayer
 var language_picker: OptionButton
 var dialogue_label: Label
+var voice_player: AudioStreamPlayer
+var voice_manifest: Dictionary = {}
 var mission_label: Label
 var next_dialogue_button: Button
 var locale_data: Dictionary = {}
@@ -29,6 +31,7 @@ var dialogue_index := 0
 
 func _ready() -> void:
 	_load_locales()
+	_load_voice_manifest()
 	_setup_input_actions()
 	_build_world()
 	_build_player()
@@ -210,6 +213,11 @@ func _build_hud() -> void:
 	dialogue_label.add_theme_color_override("font_color", Color.WHITE)
 	controls_layer.add_child(dialogue_label)
 
+	voice_player = AudioStreamPlayer.new()
+	voice_player.name = "DialogueVoicePlayer"
+	voice_player.bus = "Master"
+	add_child(voice_player)
+
 	next_dialogue_button = Button.new()
 	next_dialogue_button.anchor_left = 0.5
 	next_dialogue_button.anchor_right = 0.5
@@ -304,6 +312,7 @@ func _apply_language() -> void:
 	mission_label.text = _text("mission")
 	hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 	dialogue_label.text = _current_dialogue()
+	_play_current_dialogue_voice()
 	next_dialogue_button.text = _text("next")
 	mission_label.layout_direction = direction
 	hud_label.layout_direction = direction
@@ -324,9 +333,42 @@ func _current_dialogue() -> String:
 		return ""
 	return str(selected[dialogue_index % selected.size()])
 
+
+func _load_voice_manifest() -> void:
+	var file := FileAccess.open("res://audio/voice_manifest.json", FileAccess.READ)
+	if file == null:
+		push_warning("Voice manifest not found. Subtitles will work without voice audio.")
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		voice_manifest = parsed
+
+func _play_current_dialogue_voice() -> void:
+	if not is_instance_valid(voice_player):
+		return
+	voice_player.stop()
+	var locale_voices: Dictionary = voice_manifest.get(current_locale, {})
+	var line_key := str(dialogue_index % max(1, _current_dialogue_count()))
+	var audio_path := str(locale_voices.get(line_key, ""))
+	if audio_path.is_empty():
+		return
+	if not ResourceLoader.exists(audio_path):
+		push_warning("Dialogue audio is not installed: " + audio_path)
+		return
+	var stream := load(audio_path) as AudioStream
+	if stream != null:
+		voice_player.stream = stream
+		voice_player.play()
+
+func _current_dialogue_count() -> int:
+	var lines: Dictionary = locale_data.get("dialogue", {})
+	var selected: Array = lines.get(current_locale, lines.get("en", []))
+	return selected.size()
+
 func _next_dialogue() -> void:
 	dialogue_index += 1
 	dialogue_label.text = _current_dialogue()
+	_play_current_dialogue_voice()
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
