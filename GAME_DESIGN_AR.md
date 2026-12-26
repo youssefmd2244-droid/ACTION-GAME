@@ -69,3 +69,8 @@ The current repository contains a greybox 3D scene, capsule placeholders, raycas
 - M1: first combat loop implemented (enemy health, simple pursuit, close-range damage, player health, reload, reserve ammo and hit feedback).
 - M2: first street blockout started (buildings placed along both sides of the road, collision boxes and centre-line markings). This is still placeholder geometry, not final Cairo art.
 - Remaining validation: latest commit CI run, real Android touch/camera test, weapon feel, reload feedback, enemy navigation around obstacles and performance profiling.
+
+
+## التوسعة الإنتاجية الجديدة
+المواصفات التفصيلية للقائمة الرئيسية، شعار ELTWINS، مستويات الصعوبة الأربعة، القتال بالأسلحة والأيدي والأرجل، المشاهد السينمائية، الإعدادات، والحفظ والاستكمال موجودة في GAME_DESIGN_ELTWINS_BLUEPRINT.md.
+هذه مواصفات وخطة تنفيذ؛ لا تُعتبر الأنظمة مكتملة قبل إضافتها واختبارها داخل Godot.
