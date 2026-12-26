@@ -25,7 +25,10 @@
       "next": "التالي",
       "language": "اللغة",
       "mission": "المهمة: بداية المطاردة",
-      "intro": "خليك صاحي... الليلة دي مش هتعدّي بسهولة."
+      "intro": "خليك صاحي... الليلة دي مش هتعدّي بسهولة.",
+      "health": "الصحة",
+      "reload": "إعادة تلقيم",
+      "mission_failed": "فشلت المهمة"
     },
     "ar_SA": {
       "ammo": "الذخيرة",
@@ -35,7 +38,10 @@
       "next": "التالي",
       "language": "اللغة",
       "mission": "المهمة: بداية المطاردة",
-      "intro": "انتبه... الليلة هذي ما راح تمر بسهولة."
+      "intro": "انتبه... الليلة هذي ما راح تمر بسهولة.",
+      "health": "الصحة",
+      "reload": "إعادة تعبئة",
+      "mission_failed": "انتهت المهمة"
     },
     "en": {
       "ammo": "AMMO",
@@ -45,7 +51,10 @@
       "next": "NEXT",
       "language": "LANGUAGE",
       "mission": "MISSION: THE CHASE BEGINS",
-      "intro": "Stay sharp. This night is far from over."
+      "intro": "Stay sharp. This night is far from over.",
+      "health": "HEALTH",
+      "reload": "RELOAD",
+      "mission_failed": "MISSION FAILED"
     },
     "fr": {
       "ammo": "MUNITIONS",
@@ -55,7 +64,10 @@
       "next": "SUIVANT",
       "language": "LANGUE",
       "mission": "MISSION : LA POURSUITE COMMENCE",
-      "intro": "Reste sur tes gardes. La nuit est loin d'être finie."
+      "intro": "Reste sur tes gardes. La nuit est loin d'être finie.",
+      "health": "SANTÉ",
+      "reload": "RECHARGER",
+      "mission_failed": "MISSION ÉCHOUÉE"
     },
     "es": {
       "ammo": "MUNICIÓN",
@@ -65,7 +77,10 @@
       "next": "SIGUIENTE",
       "language": "IDIOMA",
       "mission": "MISIÓN: COMIENZA LA PERSECUCIÓN",
-      "intro": "Mantente alerta. La noche aún no ha terminado."
+      "intro": "Mantente alerta. La noche aún no ha terminado.",
+      "health": "SALUD",
+      "reload": "RECARGAR",
+      "mission_failed": "MISIÓN FALLIDA"
     },
     "de": {
       "ammo": "MUNITION",
@@ -75,7 +90,10 @@
       "next": "WEITER",
       "language": "SPRACHE",
       "mission": "MISSION: DIE JAGD BEGINNT",
-      "intro": "Bleib wachsam. Diese Nacht ist noch lange nicht vorbei."
+      "intro": "Bleib wachsam. Diese Nacht ist noch lange nicht vorbei.",
+      "health": "LEBEN",
+      "reload": "NACHLADEN",
+      "mission_failed": "MISSION GESCHEITERT"
     },
     "it": {
       "ammo": "MUNIZIONI",
@@ -85,7 +103,10 @@
       "next": "AVANTI",
       "language": "LINGUA",
       "mission": "MISSIONE: INIZIA L'INSEGUIMENTO",
-      "intro": "Resta all'erta. La notte è appena iniziata."
+      "intro": "Resta all'erta. La notte è appena iniziata.",
+      "health": "SALUTE",
+      "reload": "RICARICA",
+      "mission_failed": "MISSIONE FALLITA"
     },
     "tr": {
       "ammo": "MÜHİMMAT",
@@ -95,7 +116,10 @@
       "next": "SONRAKİ",
       "language": "DİL",
       "mission": "GÖREV: TAKİP BAŞLIYOR",
-      "intro": "Dikkatli ol. Bu gece henüz bitmedi."
+      "intro": "Dikkatli ol. Bu gece henüz bitmedi.",
+      "health": "SAĞLIK",
+      "reload": "YENİDEN DOLDUR",
+      "mission_failed": "GÖREV BAŞARISIZ"
     },
     "pt_BR": {
       "ammo": "MUNIÇÃO",
@@ -105,7 +129,10 @@
       "next": "PRÓXIMO",
       "language": "IDIOMA",
       "mission": "MISSÃO: A PERSEGUIÇÃO COMEÇA",
-      "intro": "Fique atento. A noite está longe de acabar."
+      "intro": "Fique atento. A noite está longe de acabar.",
+      "health": "VIDA",
+      "reload": "RECARREGAR",
+      "mission_failed": "MISSÃO FALHOU"
     },
     "ru": {
       "ammo": "ПАТРОНЫ",
@@ -115,7 +142,10 @@
       "next": "ДАЛЕЕ",
       "language": "ЯЗЫК",
       "mission": "МИССИЯ: ПОГОНЯ НАЧИНАЕТСЯ",
-      "intro": "Будь начеку. Эта ночь ещё не закончилась."
+      "intro": "Будь начеку. Эта ночь ещё не закончилась.",
+      "health": "ЗДОРОВЬЕ",
+      "reload": "ПЕРЕЗАРЯДКА",
+      "mission_failed": "МИССИЯ ПРОВАЛЕНА"
     },
     "en_GB": {
       "ammo": "AMMO",
@@ -125,7 +155,10 @@
       "next": "NEXT",
       "language": "LANGUAGE",
       "mission": "MISSION: THE CHASE BEGINS",
-      "intro": "Stay sharp. This night is far from over."
+      "intro": "Stay sharp. This night is far from over.",
+      "health": "HEALTH",
+      "reload": "RELOAD",
+      "mission_failed": "MISSION FAILED"
     },
     "zh_CN": {
       "ammo": "弹药",
@@ -135,7 +168,10 @@
       "next": "下一步",
       "language": "语言",
       "mission": "任务：追逐开始",
-      "intro": "保持警惕。这个夜晚还远未结束。"
+      "intro": "保持警惕。这个夜晚还远未结束。",
+      "health": "生命值",
+      "reload": "装填",
+      "mission_failed": "任务失败"
     },
     "ko": {
       "ammo": "탄약",
@@ -145,7 +181,10 @@
       "next": "다음",
       "language": "언어",
       "mission": "임무: 추격전 시작",
-      "intro": "정신 바짝 차려. 오늘 밤은 아직 끝나지 않았어."
+      "intro": "정신 바짝 차려. 오늘 밤은 아직 끝나지 않았어.",
+      "health": "체력",
+      "reload": "재장전",
+      "mission_failed": "임무 실패"
     },
     "ja": {
       "ammo": "弾薬",
@@ -155,7 +194,10 @@
       "next": "次へ",
       "language": "言語",
       "mission": "ミッション：追跡開始",
-      "intro": "気を抜くな。この夜はまだ終わっていない。"
+      "intro": "気を抜くな。この夜はまだ終わっていない。",
+      "health": "体力",
+      "reload": "リロード",
+      "mission_failed": "ミッション失敗"
     },
     "hi": {
       "ammo": "गोला-बारूद",
@@ -165,7 +207,10 @@
       "next": "आगे",
       "language": "भाषा",
       "mission": "मिशन: पीछा शुरू",
-      "intro": "सतर्क रहो। यह रात अभी खत्म नहीं हुई है।"
+      "intro": "सतर्क रहो। यह रात अभी खत्म नहीं हुई है।",
+      "health": "स्वास्थ्य",
+      "reload": "रीलोड",
+      "mission_failed": "मिशन विफल"
     }
   },
   "dialogue": {
