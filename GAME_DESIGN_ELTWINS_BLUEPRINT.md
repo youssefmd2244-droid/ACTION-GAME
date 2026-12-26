@@ -98,3 +98,7 @@ The latest code changes have been committed to GitHub. They must pass the next G
 5. Close and relaunch the app.
 6. Continue/load and return to the same mission checkpoint with correct inventory and difficulty.
 7. Change audio/control settings, restart app and verify settings persist.
+## نظام البطلين — يوسف وتوجيت
+التصميم التفصيلي للاختيار بين يوسف أو توجيت أو بدء نمط الثنائي مع التبديل أثناء اللعب محفوظ في `CHARACTER_SYSTEM_YOUSSEF_TOGET.md`. يشمل حالات Solo/Duo، تبديل الشخصية، رفيق AI، حفظ حالة البطلين، مراجع الأزياء، ومتطلبات النماذج والأنيميشن ثلاثية الأبعاد.
+
+**الحالة:** مواصفات وتصميم معتمدان مبدئيًا؛ لم تُدمج نماذج 3D نهائية أو أنيميشن إنتاجية أو ميزة تبديل مكتملة بعد. الصور المرفوعة والمفهوم السينمائي مراجع فنية وليست أصولًا قابلة للتحريك مباشرة.
