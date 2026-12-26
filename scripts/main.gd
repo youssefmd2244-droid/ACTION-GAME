@@ -3,6 +3,7 @@ extends Node3D
 const MOVE_SPEED := 5.0
 const LOOK_SENSITIVITY := 0.004
 const BULLET_RANGE := 80.0
+const LOCALE_FILE := "res://translations/locales.json"
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
@@ -11,14 +12,34 @@ var ammo := 30
 var enemies: Array[CharacterBody3D] = []
 var hud_label: Label
 var controls_layer: CanvasLayer
+var language_picker: OptionButton
+var dialogue_label: Label
+var mission_label: Label
+var next_dialogue_button: Button
+var locale_data: Dictionary = {}
+var current_locale := "ar_EG"
+var dialogue_index := 0
 
 func _ready() -> void:
+	_load_locales()
 	_setup_input_actions()
 	_build_world()
 	_build_player()
 	_build_enemies()
 	_build_hud()
+	_apply_language()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _load_locales() -> void:
+	var file := FileAccess.open(LOCALE_FILE, FileAccess.READ)
+	if file == null:
+		push_error("Could not open localization file: " + LOCALE_FILE)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		locale_data = parsed
+	else:
+		push_error("Localization JSON is invalid.")
 
 func _setup_input_actions() -> void:
 	var actions := {
@@ -70,7 +91,6 @@ func _build_world() -> void:
 	floor_body.add_child(floor_collision)
 	add_child(floor_body)
 
-	# Greybox building silhouettes for the first performance-friendly blockout.
 	for i in range(12):
 		var building := MeshInstance3D.new()
 		var block := BoxMesh.new()
@@ -94,7 +114,6 @@ func _build_player() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	player.add_child(collision)
-
 	var mesh := MeshInstance3D.new()
 	var model := CapsuleMesh.new()
 	model.radius = 0.42
@@ -107,7 +126,6 @@ func _build_player() -> void:
 	mesh.material_override = body_mat
 	player.add_child(mesh)
 	add_child(player)
-
 	camera_pivot = Node3D.new()
 	camera_pivot.position.y = 1.55
 	player.add_child(camera_pivot)
@@ -146,12 +164,54 @@ func _build_enemies() -> void:
 func _build_hud() -> void:
 	controls_layer = CanvasLayer.new()
 	add_child(controls_layer)
+
+	mission_label = Label.new()
+	mission_label.position = Vector2(20, 12)
+	mission_label.add_theme_font_size_override("font_size", 18)
+	mission_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.35))
+	controls_layer.add_child(mission_label)
+
 	hud_label = Label.new()
-	hud_label.position = Vector2(20, 16)
+	hud_label.position = Vector2(20, 42)
 	hud_label.add_theme_font_size_override("font_size", 20)
 	hud_label.add_theme_color_override("font_color", Color.WHITE)
 	controls_layer.add_child(hud_label)
-	_update_hud()
+
+	language_picker = OptionButton.new()
+	language_picker.anchor_left = 1.0
+	language_picker.anchor_right = 1.0
+	language_picker.position = Vector2(-230, 18)
+	language_picker.custom_minimum_size = Vector2(210, 46)
+	var names: Dictionary = locale_data.get("language_names", {})
+	for locale_code in names.keys():
+		language_picker.add_item(str(names[locale_code]))
+		language_picker.set_item_metadata(language_picker.item_count - 1, str(locale_code))
+	language_picker.item_selected.connect(_on_language_selected)
+	controls_layer.add_child(language_picker)
+
+	dialogue_label = Label.new()
+	dialogue_label.anchor_left = 0.5
+	dialogue_label.anchor_right = 0.5
+	dialogue_label.anchor_top = 1.0
+	dialogue_label.anchor_bottom = 1.0
+	dialogue_label.position = Vector2(-310, -230)
+	dialogue_label.size = Vector2(620, 72)
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dialogue_label.add_theme_font_size_override("font_size", 20)
+	dialogue_label.add_theme_color_override("font_color", Color.WHITE)
+	controls_layer.add_child(dialogue_label)
+
+	next_dialogue_button = Button.new()
+	next_dialogue_button.anchor_left = 0.5
+	next_dialogue_button.anchor_right = 0.5
+	next_dialogue_button.anchor_top = 1.0
+	next_dialogue_button.anchor_bottom = 1.0
+	next_dialogue_button.position = Vector2(-65, -150)
+	next_dialogue_button.custom_minimum_size = Vector2(130, 48)
+	next_dialogue_button.pressed.connect(_next_dialogue)
+	controls_layer.add_child(next_dialogue_button)
 
 	_add_hold_button("W", Vector2(92, -150), "move_forward")
 	_add_hold_button("S", Vector2(92, -78), "move_back")
@@ -159,24 +219,24 @@ func _build_hud() -> void:
 	_add_hold_button("D", Vector2(164, -78), "move_right")
 
 	var fire := Button.new()
-	fire.text = "FIRE"
 	fire.custom_minimum_size = Vector2(108, 58)
 	fire.anchor_left = 1.0
 	fire.anchor_right = 1.0
 	fire.anchor_top = 1.0
 	fire.anchor_bottom = 1.0
 	fire.position = Vector2(-132, -150)
+	fire.name = "FireButton"
 	fire.pressed.connect(_shoot)
 	controls_layer.add_child(fire)
 
 	var slow := Button.new()
-	slow.text = "BULLET TIME"
 	slow.custom_minimum_size = Vector2(132, 48)
 	slow.anchor_left = 1.0
 	slow.anchor_right = 1.0
 	slow.anchor_top = 1.0
 	slow.anchor_bottom = 1.0
 	slow.position = Vector2(-156, -82)
+	slow.name = "BulletTimeButton"
 	slow.pressed.connect(_toggle_slow_motion)
 	controls_layer.add_child(slow)
 
@@ -184,8 +244,6 @@ func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> 
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(64, 64)
-	button.anchor_left = 0.0
-	button.anchor_right = 0.0
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.position = Vector2(20, -20) + offset
@@ -193,9 +251,52 @@ func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> 
 	button.button_up.connect(func(): Input.action_release(action_name))
 	controls_layer.add_child(button)
 
+func _on_language_selected(index: int) -> void:
+	var code = language_picker.get_item_metadata(index)
+	if code is String:
+		current_locale = code
+		dialogue_index = 0
+		_apply_language()
+
+func _text(key: String) -> String:
+	var ui: Dictionary = locale_data.get("ui", {})
+	var language: Dictionary = ui.get(current_locale, ui.get("en", {}))
+	return str(language.get(key, key))
+
+func _apply_language() -> void:
+	if locale_data.is_empty():
+		return
+	var is_rtl := current_locale == "ar_EG" or current_locale == "ar_SA"
+	var direction := Control.LAYOUT_DIRECTION_RTL if is_rtl else Control.LAYOUT_DIRECTION_LTR
+	mission_label.text = _text("mission")
+	hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+	dialogue_label.text = _current_dialogue()
+	next_dialogue_button.text = _text("next")
+	mission_label.layout_direction = direction
+	hud_label.layout_direction = direction
+	dialogue_label.layout_direction = direction
+	dialogue_label.text_direction = TextServer.DIRECTION_RTL if is_rtl else TextServer.DIRECTION_LTR
+	next_dialogue_button.layout_direction = direction
+	for node_name in ["FireButton", "BulletTimeButton"]:
+		var button := controls_layer.get_node_or_null(node_name) as Button
+		if button:
+			button.text = _text("fire") if node_name == "FireButton" else _text("bullet_time")
+			button.layout_direction = direction
+
+func _current_dialogue() -> String:
+	var lines: Dictionary = locale_data.get("dialogue", {})
+	var selected: Array = lines.get(current_locale, lines.get("en", []))
+	if selected.is_empty():
+		return ""
+	return str(selected[dialogue_index % selected.size()])
+
+func _next_dialogue() -> void:
+	dialogue_index += 1
+	dialogue_label.text = _current_dialogue()
+
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
-		hud_label.text = "CAIRO SHADOWS   |   AMMO %d   |   TARGETS %d" % [ammo, enemies.size()]
+		hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -206,10 +307,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _rotate_camera(relative: Vector2) -> void:
-	if not is_instance_valid(player):
-		return
-	player.rotate_y(-relative.x * LOOK_SENSITIVITY)
-	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.35)
+	if is_instance_valid(player):
+		player.rotate_y(-relative.x * LOOK_SENSITIVITY)
+		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.35)
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
