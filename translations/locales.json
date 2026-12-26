@@ -28,7 +28,8 @@
       "intro": "خليك صاحي... الليلة دي مش هتعدّي بسهولة.",
       "health": "الصحة",
       "reload": "إعادة تلقيم",
-      "mission_failed": "فشلت المهمة"
+      "mission_failed": "فشلت المهمة",
+      "hit": "إصابة"
     },
     "ar_SA": {
       "ammo": "الذخيرة",
@@ -41,7 +42,8 @@
       "intro": "انتبه... الليلة هذي ما راح تمر بسهولة.",
       "health": "الصحة",
       "reload": "إعادة تعبئة",
-      "mission_failed": "انتهت المهمة"
+      "mission_failed": "انتهت المهمة",
+      "hit": "إصابة"
     },
     "en": {
       "ammo": "AMMO",
@@ -54,7 +56,8 @@
       "intro": "Stay sharp. This night is far from over.",
       "health": "HEALTH",
       "reload": "RELOAD",
-      "mission_failed": "MISSION FAILED"
+      "mission_failed": "MISSION FAILED",
+      "hit": "HIT"
     },
     "fr": {
       "ammo": "MUNITIONS",
@@ -67,7 +70,8 @@
       "intro": "Reste sur tes gardes. La nuit est loin d'être finie.",
       "health": "SANTÉ",
       "reload": "RECHARGER",
-      "mission_failed": "MISSION ÉCHOUÉE"
+      "mission_failed": "MISSION ÉCHOUÉE",
+      "hit": "TOUCHÉ"
     },
     "es": {
       "ammo": "MUNICIÓN",
@@ -80,7 +84,8 @@
       "intro": "Mantente alerta. La noche aún no ha terminado.",
       "health": "SALUD",
       "reload": "RECARGAR",
-      "mission_failed": "MISIÓN FALLIDA"
+      "mission_failed": "MISIÓN FALLIDA",
+      "hit": "IMPACTO"
     },
     "de": {
       "ammo": "MUNITION",
@@ -93,7 +98,8 @@
       "intro": "Bleib wachsam. Diese Nacht ist noch lange nicht vorbei.",
       "health": "LEBEN",
       "reload": "NACHLADEN",
-      "mission_failed": "MISSION GESCHEITERT"
+      "mission_failed": "MISSION GESCHEITERT",
+      "hit": "TREFFER"
     },
     "it": {
       "ammo": "MUNIZIONI",
@@ -106,7 +112,8 @@
       "intro": "Resta all'erta. La notte è appena iniziata.",
       "health": "SALUTE",
       "reload": "RICARICA",
-      "mission_failed": "MISSIONE FALLITA"
+      "mission_failed": "MISSIONE FALLITA",
+      "hit": "COLPITO"
     },
     "tr": {
       "ammo": "MÜHİMMAT",
@@ -119,7 +126,8 @@
       "intro": "Dikkatli ol. Bu gece henüz bitmedi.",
       "health": "SAĞLIK",
       "reload": "YENİDEN DOLDUR",
-      "mission_failed": "GÖREV BAŞARISIZ"
+      "mission_failed": "GÖREV BAŞARISIZ",
+      "hit": "VURUŞ"
     },
     "pt_BR": {
       "ammo": "MUNIÇÃO",
@@ -132,7 +140,8 @@
       "intro": "Fique atento. A noite está longe de acabar.",
       "health": "VIDA",
       "reload": "RECARREGAR",
-      "mission_failed": "MISSÃO FALHOU"
+      "mission_failed": "MISSÃO FALHOU",
+      "hit": "ACERTO"
     },
     "ru": {
       "ammo": "ПАТРОНЫ",
@@ -145,7 +154,8 @@
       "intro": "Будь начеку. Эта ночь ещё не закончилась.",
       "health": "ЗДОРОВЬЕ",
       "reload": "ПЕРЕЗАРЯДКА",
-      "mission_failed": "МИССИЯ ПРОВАЛЕНА"
+      "mission_failed": "МИССИЯ ПРОВАЛЕНА",
+      "hit": "ПОПАДАНИЕ"
     },
     "en_GB": {
       "ammo": "AMMO",
@@ -158,7 +168,8 @@
       "intro": "Stay sharp. This night is far from over.",
       "health": "HEALTH",
       "reload": "RELOAD",
-      "mission_failed": "MISSION FAILED"
+      "mission_failed": "MISSION FAILED",
+      "hit": "HIT"
     },
     "zh_CN": {
       "ammo": "弹药",
@@ -171,7 +182,8 @@
       "intro": "保持警惕。这个夜晚还远未结束。",
       "health": "生命值",
       "reload": "装填",
-      "mission_failed": "任务失败"
+      "mission_failed": "任务失败",
+      "hit": "命中"
     },
     "ko": {
       "ammo": "탄약",
@@ -184,7 +196,8 @@
       "intro": "정신 바짝 차려. 오늘 밤은 아직 끝나지 않았어.",
       "health": "체력",
       "reload": "재장전",
-      "mission_failed": "임무 실패"
+      "mission_failed": "임무 실패",
+      "hit": "명중"
     },
     "ja": {
       "ammo": "弾薬",
@@ -197,7 +210,8 @@
       "intro": "気を抜くな。この夜はまだ終わっていない。",
       "health": "体力",
       "reload": "リロード",
-      "mission_failed": "ミッション失敗"
+      "mission_failed": "ミッション失敗",
+      "hit": "命中"
     },
     "hi": {
       "ammo": "गोला-बारूद",
@@ -210,7 +224,8 @@
       "intro": "सतर्क रहो। यह रात अभी खत्म नहीं हुई है।",
       "health": "स्वास्थ्य",
       "reload": "रीलोड",
-      "mission_failed": "मिशन विफल"
+      "mission_failed": "मिशन विफल",
+      "hit": "निशाना"
     }
   },
   "dialogue": {
