@@ -84,9 +84,9 @@
   },
   "_readme": "The game runtime reads the locale maps below. Add licensed/generated audio files under res://audio/voices/<locale>/line_<id>.ogg and set the matching path. Empty paths use subtitles only. Keep line IDs identical across languages.",
   "ar_EG": {
-    "0": "",
-    "1": "",
-    "2": ""
+    "0": "res://audio/voices/ar_EG/line_0.ogg",
+    "1": "res://audio/voices/ar_EG/line_1.ogg",
+    "2": "res://audio/voices/ar_EG/line_2.ogg"
   },
   "ar_SA": {
     "0": "",
