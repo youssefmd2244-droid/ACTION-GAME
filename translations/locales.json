@@ -9,7 +9,12 @@
     "it": "Italiano",
     "tr": "Türkçe",
     "pt_BR": "Português (Brasil)",
-    "ru": "Русский"
+    "ru": "Русский",
+    "en_GB": "English (United Kingdom)",
+    "zh_CN": "简体中文",
+    "ko": "한국어",
+    "ja": "日本語",
+    "hi": "हिन्दी"
   },
   "ui": {
     "ar_EG": {
@@ -111,6 +116,56 @@
       "language": "ЯЗЫК",
       "mission": "МИССИЯ: ПОГОНЯ НАЧИНАЕТСЯ",
       "intro": "Будь начеку. Эта ночь ещё не закончилась."
+    },
+    "en_GB": {
+      "ammo": "AMMO",
+      "targets": "ENEMIES",
+      "fire": "FIRE",
+      "bullet_time": "BULLET TIME",
+      "next": "NEXT",
+      "language": "LANGUAGE",
+      "mission": "MISSION: THE CHASE BEGINS",
+      "intro": "Stay sharp. This night is far from over."
+    },
+    "zh_CN": {
+      "ammo": "弹药",
+      "targets": "敌人",
+      "fire": "开火",
+      "bullet_time": "子弹时间",
+      "next": "下一步",
+      "language": "语言",
+      "mission": "任务：追逐开始",
+      "intro": "保持警惕。这个夜晚还远未结束。"
+    },
+    "ko": {
+      "ammo": "탄약",
+      "targets": "적",
+      "fire": "발사",
+      "bullet_time": "불릿 타임",
+      "next": "다음",
+      "language": "언어",
+      "mission": "임무: 추격전 시작",
+      "intro": "정신 바짝 차려. 오늘 밤은 아직 끝나지 않았어."
+    },
+    "ja": {
+      "ammo": "弾薬",
+      "targets": "敵",
+      "fire": "発射",
+      "bullet_time": "バレットタイム",
+      "next": "次へ",
+      "language": "言語",
+      "mission": "ミッション：追跡開始",
+      "intro": "気を抜くな。この夜はまだ終わっていない。"
+    },
+    "hi": {
+      "ammo": "गोला-बारूद",
+      "targets": "दुश्मन",
+      "fire": "गोली चलाएँ",
+      "bullet_time": "बुलेट टाइम",
+      "next": "आगे",
+      "language": "भाषा",
+      "mission": "मिशन: पीछा शुरू",
+      "intro": "सतर्क रहो। यह रात अभी खत्म नहीं हुई है।"
     }
   },
   "dialogue": {
@@ -163,6 +218,31 @@
       "Будь начеку. Эта ночь ещё не закончилась.",
       "Я что-то услышал в конце улицы. Двигайся!",
       "Не подпускай их!"
+    ],
+    "en_GB": [
+      "Keep your wits about you. This night is far from over.",
+      "I heard something at the end of the road. Move quickly!",
+      "Don't let them get too close!"
+    ],
+    "zh_CN": [
+      "保持警惕……这个夜晚还远未结束。",
+      "我听见街道尽头有动静。快走！",
+      "别让他们靠近你！"
+    ],
+    "ko": [
+      "정신 바짝 차려… 오늘 밤은 아직 끝나지 않았어.",
+      "거리 끝에서 무슨 소리가 들렸어. 서둘러!",
+      "놈들이 가까이 오게 두지 마!"
+    ],
+    "ja": [
+      "気を抜くな……この夜はまだ終わっていない。",
+      "通りの奥で物音がした。急げ！",
+      "敵を近づけるな！"
+    ],
+    "hi": [
+      "सतर्क रहो… यह रात अभी खत्म नहीं हुई है।",
+      "सड़क के आखिर में कुछ आवाज़ आई। जल्दी चलो!",
+      "उन्हें अपने करीब मत आने दो!"
     ]
   }
 }
