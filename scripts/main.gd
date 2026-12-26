@@ -355,7 +355,7 @@ func _apply_language() -> void:
 	dialogue_label.layout_direction = direction
 	dialogue_label.text_direction = TextServer.DIRECTION_RTL if is_rtl else TextServer.DIRECTION_LTR
 	next_dialogue_button.layout_direction = direction
-	for node_name in ["FireButton", "BulletTimeButton"]:
+	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
 			if node_name == "FireButton":
@@ -420,6 +420,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_camera(event.relative)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.4:
 		_rotate_camera(event.relative)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_R:
+		_reload_weapon()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -498,7 +500,7 @@ func _shoot() -> void:
 			var target_id := target.get_instance_id()
 			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
 			enemy_health[target_id] = remaining_health
-			hit_feedback_label.text = "HIT  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
+			hit_feedback_label.text = _text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
 			hit_feedback_timer = 0.45
 			if remaining_health <= 0:
 				enemies.erase(target)
