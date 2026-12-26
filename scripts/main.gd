@@ -4,6 +4,13 @@ const MOVE_SPEED := 5.0
 const LOOK_SENSITIVITY := 0.004
 const BULLET_RANGE := 80.0
 const LOCALE_FILE := "res://translations/locales.json"
+const FONT_PATHS := {
+	"ar": "res://fonts/NotoSansArabic.ttf",
+	"zh": "res://fonts/NotoSansSC.ttf",
+	"ja": "res://fonts/NotoSansJP.ttf",
+	"ko": "res://fonts/NotoSansKR.ttf",
+	"hi": "res://fonts/NotoSansDevanagari.ttf"
+}
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
@@ -263,11 +270,37 @@ func _text(key: String) -> String:
 	var language: Dictionary = ui.get(current_locale, ui.get("en", {}))
 	return str(language.get(key, key))
 
+func _apply_locale_font(control: Control) -> void:
+	var font_path := ""
+	if current_locale.begins_with("ar"):
+		font_path = FONT_PATHS["ar"]
+	elif current_locale == "zh_CN":
+		font_path = FONT_PATHS["zh"]
+	elif current_locale == "ja":
+		font_path = FONT_PATHS["ja"]
+	elif current_locale == "ko":
+		font_path = FONT_PATHS["ko"]
+	elif current_locale == "hi":
+		font_path = FONT_PATHS["hi"]
+	if font_path.is_empty():
+		return
+	if ResourceLoader.exists(font_path):
+		var locale_font := load(font_path) as Font
+		if locale_font != null:
+			control.add_theme_font_override("font", locale_font)
+	else:
+		push_warning("Missing locale font: " + font_path + ". Add the licensed Noto font file described in fonts/README_AR.md.")
+
 func _apply_language() -> void:
 	if locale_data.is_empty():
 		return
 	var is_rtl := current_locale == "ar_EG" or current_locale == "ar_SA"
 	var direction := Control.LAYOUT_DIRECTION_RTL if is_rtl else Control.LAYOUT_DIRECTION_LTR
+	_apply_locale_font(mission_label)
+	_apply_locale_font(hud_label)
+	_apply_locale_font(dialogue_label)
+	_apply_locale_font(next_dialogue_button)
+	_apply_locale_font(language_picker)
 	mission_label.text = _text("mission")
 	hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 	dialogue_label.text = _current_dialogue()
@@ -281,6 +314,7 @@ func _apply_language() -> void:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
 			button.text = _text("fire") if node_name == "FireButton" else _text("bullet_time")
+			_apply_locale_font(button)
 			button.layout_direction = direction
 
 func _current_dialogue() -> String:
