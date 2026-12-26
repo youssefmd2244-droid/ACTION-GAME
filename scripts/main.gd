@@ -10,13 +10,29 @@ var camera: Camera3D
 var ammo := 30
 var enemies: Array[CharacterBody3D] = []
 var hud_label: Label
+var controls_layer: CanvasLayer
 
 func _ready() -> void:
+	_setup_input_actions()
 	_build_world()
 	_build_player()
 	_build_enemies()
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _setup_input_actions() -> void:
+	var actions := {
+		"move_forward": KEY_W,
+		"move_back": KEY_S,
+		"move_left": KEY_A,
+		"move_right": KEY_D
+	}
+	for action_name in actions:
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name)
+		var key_event := InputEventKey.new()
+		key_event.physical_keycode = actions[action_name]
+		InputMap.action_add_event(action_name, key_event)
 
 func _build_world() -> void:
 	var world := WorldEnvironment.new()
@@ -54,6 +70,7 @@ func _build_world() -> void:
 	floor_body.add_child(floor_collision)
 	add_child(floor_body)
 
+	# Greybox building silhouettes for the first performance-friendly blockout.
 	for i in range(12):
 		var building := MeshInstance3D.new()
 		var block := BoxMesh.new()
@@ -61,12 +78,14 @@ func _build_world() -> void:
 		building.mesh = block
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(0.16, 0.18, 0.21)
+		material.roughness = 0.9
 		building.material_override = material
 		building.position = Vector3(randf_range(-24, 24), block.size.y / 2.0, randf_range(-28, 18))
 		add_child(building)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
+	player.name = "Player"
 	player.position = Vector3(0, 1, 8)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -84,6 +103,7 @@ func _build_player() -> void:
 	mesh.position.y = 0.9
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = Color(0.08, 0.1, 0.13)
+	body_mat.metallic = 0.15
 	mesh.material_override = body_mat
 	player.add_child(mesh)
 	add_child(player)
@@ -100,6 +120,7 @@ func _build_player() -> void:
 func _build_enemies() -> void:
 	for i in range(4):
 		var enemy := CharacterBody3D.new()
+		enemy.name = "Target_%d" % i
 		enemy.position = Vector3(-7.0 + i * 4.5, 0, -8.0 - (i % 2) * 5.0)
 		var collision := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
@@ -116,56 +137,92 @@ func _build_enemies() -> void:
 		mesh.position.y = 0.9
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.35, 0.055, 0.045)
+		mat.roughness = 0.75
 		mesh.material_override = mat
 		enemy.add_child(mesh)
 		add_child(enemy)
 		enemies.append(enemy)
 
 func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	controls_layer = CanvasLayer.new()
+	add_child(controls_layer)
 	hud_label = Label.new()
-	hud_label.position = Vector2(24, 18)
-	hud_label.add_theme_font_size_override("font_size", 22)
+	hud_label.position = Vector2(20, 16)
+	hud_label.add_theme_font_size_override("font_size", 20)
 	hud_label.add_theme_color_override("font_color", Color.WHITE)
-	layer.add_child(hud_label)
+	controls_layer.add_child(hud_label)
 	_update_hud()
+
+	_add_hold_button("W", Vector2(92, -150), "move_forward")
+	_add_hold_button("S", Vector2(92, -78), "move_back")
+	_add_hold_button("A", Vector2(20, -78), "move_left")
+	_add_hold_button("D", Vector2(164, -78), "move_right")
 
 	var fire := Button.new()
 	fire.text = "FIRE"
-	fire.size = Vector2(112, 64)
-	fire.position = Vector2(0.82, 0.78) * get_viewport().get_visible_rect().size
+	fire.custom_minimum_size = Vector2(108, 58)
+	fire.anchor_left = 1.0
+	fire.anchor_right = 1.0
+	fire.anchor_top = 1.0
+	fire.anchor_bottom = 1.0
+	fire.position = Vector2(-132, -150)
 	fire.pressed.connect(_shoot)
-	layer.add_child(fire)
+	controls_layer.add_child(fire)
 
 	var slow := Button.new()
 	slow.text = "BULLET TIME"
-	slow.size = Vector2(140, 54)
-	slow.position = Vector2(0.76, 0.9) * get_viewport().get_visible_rect().size
+	slow.custom_minimum_size = Vector2(132, 48)
+	slow.anchor_left = 1.0
+	slow.anchor_right = 1.0
+	slow.anchor_top = 1.0
+	slow.anchor_bottom = 1.0
+	slow.position = Vector2(-156, -82)
 	slow.pressed.connect(_toggle_slow_motion)
-	layer.add_child(slow)
+	controls_layer.add_child(slow)
+
+func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(64, 64)
+	button.anchor_left = 0.0
+	button.anchor_right = 0.0
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.position = Vector2(20, -20) + offset
+	button.button_down.connect(func(): Input.action_press(action_name))
+	button.button_up.connect(func(): Input.action_release(action_name))
+	controls_layer.add_child(button)
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
-		hud_label.text = "CAIRO SHADOWS   AMMO %d   ENEMIES %d" % [ammo, enemies.size()]
+		hud_label.text = "CAIRO SHADOWS   |   AMMO %d   |   TARGETS %d" % [ammo, enemies.size()]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.4:
 		_rotate_camera(event.relative)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _rotate_camera(relative: Vector2) -> void:
+	if not is_instance_valid(player):
+		return
 	player.rotate_y(-relative.x * LOOK_SENSITIVITY)
-	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.45)
+	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.35)
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	var z := Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
 	player.velocity.x = direction.x * MOVE_SPEED
 	player.velocity.z = direction.z * MOVE_SPEED
-	player.velocity.y -= 18.0 * delta
+	if not player.is_on_floor():
+		player.velocity.y -= 18.0 * delta
+	else:
+		player.velocity.y = 0.0
 	player.move_and_slide()
 
 func _shoot() -> void:
