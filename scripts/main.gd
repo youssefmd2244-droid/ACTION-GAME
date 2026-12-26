@@ -38,6 +38,15 @@ var next_dialogue_button: Button
 var locale_data: Dictionary = {}
 var current_locale := "ar_EG"
 var dialogue_index := 0
+var game_started := false
+var current_difficulty := "normal"
+var melee_cooldown := 0.0
+var dodge_timer := 0.0
+var menu_layer: CanvasLayer
+var main_menu: Control
+var pause_menu: Control
+var status_label: Label
+var difficulty_picker: OptionButton
 
 func _ready() -> void:
 	_load_locales()
@@ -48,7 +57,9 @@ func _ready() -> void:
 	_build_enemies()
 	_build_hud()
 	_apply_language()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_build_frontend()
+	game_started = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _load_locales() -> void:
 	var file := FileAccess.open(LOCALE_FILE, FileAccess.READ)
@@ -449,6 +460,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_camera(event.relative)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_R:
 		_reload_weapon()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		_melee_attack(false)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_G:
+		_melee_attack(true)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+		_dodge()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		_toggle_pause()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -458,8 +477,10 @@ func _rotate_camera(relative: Vector2) -> void:
 		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.35)
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or not game_started:
 		return
+	melee_cooldown = maxf(0.0, melee_cooldown - delta)
+	dodge_timer = maxf(0.0, dodge_timer - delta)
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	if player_health <= 0:
 		player.velocity = Vector3.ZERO
@@ -495,7 +516,14 @@ func _update_enemies(delta: float) -> void:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
 			if cooldown <= 0.0:
-				player_health = maxi(0, player_health - 8)
+				var incoming := 8
+				match current_difficulty:
+					"story": incoming = 3
+					"normal": incoming = 8
+					"hard": incoming = 13
+					"extreme": incoming = 20
+				if dodge_timer <= 0.0:
+					player_health = maxi(0, player_health - incoming)
 				cooldown = 1.0
 				_update_hud()
 				if player_health <= 0:
@@ -547,3 +575,189 @@ func _toggle_slow_motion() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+
+# ELTWINS front-end, difficulty, save/load and first melee controls.
+func _build_frontend() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	main_menu = _create_menu_panel("ELTWINS  |  CAIRO SHADOWS")
+	var box := main_menu.get_node("Panel/Margin/Items") as VBoxContainer
+	_menu_button(box, "NEW GAME", _new_game)
+	_menu_button(box, "CONTINUE", _continue_game)
+	_menu_button(box, "LOAD SAVE", _continue_game)
+	difficulty_picker = OptionButton.new()
+	for item in [["مبتدئ — قصة", "story"], ["متوسط — متوازن", "normal"], ["قوي — محترف", "hard"], ["شديد القوة — أسطوري", "extreme"]]:
+		difficulty_picker.add_item(item[0])
+		difficulty_picker.set_item_metadata(difficulty_picker.item_count - 1, item[1])
+	difficulty_picker.select(1)
+	box.add_child(difficulty_picker)
+	_menu_button(box, "SETTINGS", _open_settings)
+	_menu_button(box, "QUIT", func(): get_tree().quit())
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(status_label)
+	pause_menu = _create_menu_panel("PAUSED")
+	pause_menu.visible = false
+	var pause_box := pause_menu.get_node("Panel/Margin/Items") as VBoxContainer
+	_menu_button(pause_box, "RESUME", _resume_game)
+	_menu_button(pause_box, "SAVE GAME", _save_game)
+	_menu_button(pause_box, "SETTINGS", _open_settings)
+	_menu_button(pause_box, "MAIN MENU", _back_to_menu)
+
+func _create_menu_panel(title_text: String) -> Control:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(root)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.025, 0.045, 0.96)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-220, -270)
+	panel.size = Vector2(440, 540)
+	root.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.name = "Margin"
+	margin.add_theme_constant_override("margin_left", 25)
+	margin.add_theme_constant_override("margin_right", 25)
+	margin.add_theme_constant_override("margin_top", 25)
+	margin.add_theme_constant_override("margin_bottom", 25)
+	panel.add_child(margin)
+	var items := VBoxContainer.new()
+	items.name = "Items"
+	items.add_theme_constant_override("separation", 13)
+	margin.add_child(items)
+	var heading := Label.new()
+	heading.text = title_text
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	items.add_child(heading)
+	return root
+
+func _menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 48)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _new_game() -> void:
+	current_difficulty = str(difficulty_picker.get_item_metadata(difficulty_picker.selected))
+	player.global_position = Vector3(0, 1, 8)
+	player_health = 100
+	ammo = MAGAZINE_SIZE
+	reserve_ammo = 90
+	game_started = true
+	main_menu.visible = false
+	pause_menu.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_save_game()
+	_update_hud()
+
+func _continue_game() -> void:
+	if not FileAccess.file_exists("user://save_slot_1.json"):
+		status_label.text = "No save found. Choose NEW GAME."
+		return
+	var file := FileAccess.open("user://save_slot_1.json", FileAccess.READ)
+	if file == null:
+		return
+	var data = JSON.parse_string(file.get_as_text())
+	if not data is Dictionary or int(data.get("version", 0)) != 1:
+		status_label.text = "Save data is invalid or unsupported."
+		return
+	var p: Array = data.get("position", [0, 1, 8])
+	if p.size() == 3:
+		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	player_health = clampi(int(data.get("health", 100)), 0, 100)
+	ammo = clampi(int(data.get("ammo", MAGAZINE_SIZE)), 0, MAGAZINE_SIZE)
+	reserve_ammo = maxi(0, int(data.get("reserve", 90)))
+	current_difficulty = str(data.get("difficulty", "normal"))
+	current_locale = str(data.get("locale", "ar_EG"))
+	dialogue_index = maxi(0, int(data.get("dialogue", 0)))
+	_apply_language()
+	game_started = true
+	main_menu.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_update_hud()
+
+func _save_game() -> void:
+	if not is_instance_valid(player):
+		return
+	var data := {"version": 1, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index}
+	var temp := "user://save_slot_1.tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(data))
+	file.close()
+	if FileAccess.file_exists("user://save_slot_1.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save_slot_1.json"))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path("user://save_slot_1.json"))
+	if is_instance_valid(status_label):
+		status_label.text = "GAME SAVED"
+
+func _toggle_pause() -> void:
+	if not game_started:
+		return
+	pause_menu.visible = not pause_menu.visible
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if pause_menu.visible else Input.MOUSE_MODE_CAPTURED
+
+func _resume_game() -> void:
+	pause_menu.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _back_to_menu() -> void:
+	_save_game()
+	game_started = false
+	pause_menu.visible = false
+	main_menu.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _open_settings() -> void:
+	var popup := _create_menu_panel("SETTINGS")
+	var box := popup.get_node("Panel/Margin/Items") as VBoxContainer
+	for setting in [["MASTER", 0.8], ["MUSIC", 0.7], ["SFX", 0.9]]:
+		var label := Label.new()
+		label.text = setting[0]
+		box.add_child(label)
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = setting[1]
+		slider.value_changed.connect(func(value: float):
+			AudioServer.set_bus_volume_linear(0, value)
+		)
+		box.add_child(slider)
+	_menu_button(box, "BACK", func(): popup.queue_free())
+
+func _melee_attack(heavy: bool) -> void:
+	if not game_started or melee_cooldown > 0.0:
+		return
+	melee_cooldown = 0.8 if heavy else 0.4
+	var start := camera.global_position
+	var finish := start + -camera.global_transform.basis.z * (2.7 if heavy else 1.9)
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.collider is CharacterBody3D and enemies.has(hit.collider):
+		var victim: CharacterBody3D = hit.collider
+		var id := victim.get_instance_id()
+		enemy_health[id] = int(enemy_health.get(id, ENEMY_MAX_HEALTH)) - (2 if heavy else 1)
+		if int(enemy_health[id]) <= 0:
+			enemies.erase(victim)
+			enemy_health.erase(id)
+			enemy_attack_cooldowns.erase(id)
+			victim.queue_free()
+	_update_hud()
+
+func _dodge() -> void:
+	if not game_started:
+		return
+	dodge_timer = 0.7
+	player.velocity += -player.global_transform.basis.z * 7.5
+	player.move_and_slide()
