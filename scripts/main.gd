@@ -3,6 +3,10 @@ extends Node3D
 const MOVE_SPEED := 5.0
 const LOOK_SENSITIVITY := 0.004
 const BULLET_RANGE := 80.0
+const MAGAZINE_SIZE := 30
+const ENEMY_MAX_HEALTH := 3
+const ENEMY_MOVE_SPEED := 1.65
+const ENEMY_ATTACK_RANGE := 2.0
 const LOCALE_FILE := "res://translations/locales.json"
 const FONT_PATHS := {
 	"ar": "res://fonts/NotoSansArabic.ttf",
@@ -15,7 +19,13 @@ const FONT_PATHS := {
 var player: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
-var ammo := 30
+var ammo := MAGAZINE_SIZE
+var reserve_ammo := 90
+var player_health := 100
+var enemy_health: Dictionary = {}
+var enemy_attack_cooldowns: Dictionary = {}
+var hit_feedback_timer := 0.0
+var hit_feedback_label: Label
 var enemies: Array[CharacterBody3D] = []
 var hud_label: Label
 var controls_layer: CanvasLayer
@@ -170,6 +180,8 @@ func _build_enemies() -> void:
 		enemy.add_child(mesh)
 		add_child(enemy)
 		enemies.append(enemy)
+		enemy_health[enemy.get_instance_id()] = ENEMY_MAX_HEALTH
+		enemy_attack_cooldowns[enemy.get_instance_id()] = 0.0
 
 func _build_hud() -> void:
 	controls_layer = CanvasLayer.new()
@@ -186,6 +198,19 @@ func _build_hud() -> void:
 	hud_label.add_theme_font_size_override("font_size", 20)
 	hud_label.add_theme_color_override("font_color", Color.WHITE)
 	controls_layer.add_child(hud_label)
+
+	hit_feedback_label = Label.new()
+	hit_feedback_label.anchor_left = 0.5
+	hit_feedback_label.anchor_right = 0.5
+	hit_feedback_label.anchor_top = 0.5
+	hit_feedback_label.anchor_bottom = 0.5
+	hit_feedback_label.position = Vector2(-70, -52)
+	hit_feedback_label.size = Vector2(140, 50)
+	hit_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hit_feedback_label.add_theme_font_size_override("font_size", 30)
+	hit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.2))
+	hit_feedback_label.text = ""
+	controls_layer.add_child(hit_feedback_label)
 
 	language_picker = OptionButton.new()
 	language_picker.anchor_left = 1.0
@@ -243,6 +268,17 @@ func _build_hud() -> void:
 	fire.name = "FireButton"
 	fire.pressed.connect(_shoot)
 	controls_layer.add_child(fire)
+
+	var reload := Button.new()
+	reload.custom_minimum_size = Vector2(108, 52)
+	reload.anchor_left = 1.0
+	reload.anchor_right = 1.0
+	reload.anchor_top = 1.0
+	reload.anchor_bottom = 1.0
+	reload.position = Vector2(-252, -150)
+	reload.name = "ReloadButton"
+	reload.pressed.connect(_reload_weapon)
+	controls_layer.add_child(reload)
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -310,7 +346,7 @@ func _apply_language() -> void:
 	_apply_locale_font(next_dialogue_button)
 	_apply_locale_font(language_picker)
 	mission_label.text = _text("mission")
-	hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+	_update_hud()
 	dialogue_label.text = _current_dialogue()
 	_play_current_dialogue_voice()
 	next_dialogue_button.text = _text("next")
@@ -322,7 +358,12 @@ func _apply_language() -> void:
 	for node_name in ["FireButton", "BulletTimeButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
-			button.text = _text("fire") if node_name == "FireButton" else _text("bullet_time")
+			if node_name == "FireButton":
+				button.text = _text("fire")
+			elif node_name == "ReloadButton":
+				button.text = _text("reload")
+			else:
+				button.text = _text("bullet_time")
 			_apply_locale_font(button)
 			button.layout_direction = direction
 
@@ -372,7 +413,7 @@ func _next_dialogue() -> void:
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
-		hud_label.text = _text("ammo") + ": " + str(ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+		hud_label.text = _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -391,6 +432,9 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	if player_health <= 0:
+		player.velocity = Vector3.ZERO
+		return
 	var z := Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
 	player.velocity.x = direction.x * MOVE_SPEED
@@ -400,9 +444,47 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
+	_update_enemies(delta)
+
+func _update_enemies(delta: float) -> void:
+	for enemy in enemies.duplicate():
+		if not is_instance_valid(enemy):
+			continue
+		var enemy_id := enemy.get_instance_id()
+		var to_player := player.global_position - enemy.global_position
+		to_player.y = 0.0
+		var distance := to_player.length()
+		var cooldown := float(enemy_attack_cooldowns.get(enemy_id, 0.0))
+		cooldown = maxf(0.0, cooldown - delta)
+		if distance > ENEMY_ATTACK_RANGE:
+			var direction := to_player.normalized()
+			enemy.velocity.x = direction.x * ENEMY_MOVE_SPEED
+			enemy.velocity.z = direction.z * ENEMY_MOVE_SPEED
+			if direction.length_squared() > 0.01:
+				enemy.look_at(Vector3(player.global_position.x, enemy.global_position.y, player.global_position.z), Vector3.UP)
+		else:
+			enemy.velocity.x = 0.0
+			enemy.velocity.z = 0.0
+			if cooldown <= 0.0:
+				player_health = maxi(0, player_health - 8)
+				cooldown = 1.0
+				_update_hud()
+				if player_health <= 0:
+					mission_label.text = _text("mission_failed")
+		enemy_attack_cooldowns[enemy_id] = cooldown
+		enemy.move_and_slide()
+
+func _reload_weapon() -> void:
+	if player_health <= 0 or ammo >= MAGAZINE_SIZE or reserve_ammo <= 0:
+		return
+	var needed := MAGAZINE_SIZE - ammo
+	var loaded := mini(needed, reserve_ammo)
+	ammo += loaded
+	reserve_ammo -= loaded
+	_update_hud()
 
 func _shoot() -> void:
-	if ammo <= 0:
+	if ammo <= 0 or player_health <= 0:
 		return
 	ammo -= 1
 	var origin := camera.global_position
@@ -413,9 +495,23 @@ func _shoot() -> void:
 	if not hit.is_empty():
 		var target: Object = hit.collider
 		if target is CharacterBody3D and enemies.has(target):
-			enemies.erase(target)
-			target.queue_free()
+			var target_id := target.get_instance_id()
+			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
+			enemy_health[target_id] = remaining_health
+			hit_feedback_label.text = "HIT  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
+			hit_feedback_timer = 0.45
+			if remaining_health <= 0:
+				enemies.erase(target)
+				enemy_health.erase(target_id)
+				enemy_attack_cooldowns.erase(target_id)
+				target.queue_free()
 	_update_hud()
+
+func _process(delta: float) -> void:
+	if hit_feedback_timer > 0.0:
+		hit_feedback_timer = maxf(0.0, hit_feedback_timer - delta)
+		if hit_feedback_timer == 0.0 and is_instance_valid(hit_feedback_label):
+			hit_feedback_label.text = ""
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
