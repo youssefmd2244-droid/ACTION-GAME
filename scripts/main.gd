@@ -111,17 +111,44 @@ func _build_world() -> void:
 	floor_body.add_child(floor_collision)
 	add_child(floor_body)
 
+	# Procedural Cairo street blockout: keep the central road clear.
 	for i in range(12):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var row := int(i / 2)
+		var building_size := Vector3(randf_range(4.0, 6.5), randf_range(6.0, 15.0), randf_range(5.0, 8.0))
+		var building_body := StaticBody3D.new()
+		building_body.name = "CairoBuilding_%02d" % i
+		building_body.position = Vector3(side * randf_range(11.0, 19.0), 0.0, -25.0 + row * 10.0)
 		var building := MeshInstance3D.new()
 		var block := BoxMesh.new()
-		block.size = Vector3(randf_range(3.0, 6.0), randf_range(5.0, 14.0), randf_range(3.0, 6.0))
+		block.size = building_size
 		building.mesh = block
+		building.position.y = building_size.y / 2.0
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(0.16, 0.18, 0.21)
 		material.roughness = 0.9
 		building.material_override = material
-		building.position = Vector3(randf_range(-24, 24), block.size.y / 2.0, randf_range(-28, 18))
-		add_child(building)
+		building_body.add_child(building)
+		var building_collision := CollisionShape3D.new()
+		var building_shape := BoxShape3D.new()
+		building_shape.size = building_size
+		building_collision.shape = building_shape
+		building_collision.position.y = building_size.y / 2.0
+		building_body.add_child(building_collision)
+		add_child(building_body)
+
+	# Simple painted centre-line markings to establish a readable street.
+	for i in range(9):
+		var marking := MeshInstance3D.new()
+		var stripe := BoxMesh.new()
+		stripe.size = Vector3(0.14, 0.025, 2.4)
+		marking.mesh = stripe
+		var stripe_material := StandardMaterial3D.new()
+		stripe_material.albedo_color = Color(0.78, 0.69, 0.48)
+		stripe_material.roughness = 0.8
+		marking.material_override = stripe_material
+		marking.position = Vector3(0.0, 0.015, -40.0 + i * 10.0)
+		add_child(marking)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
