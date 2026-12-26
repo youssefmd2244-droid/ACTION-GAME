@@ -72,8 +72,23 @@ D. Expand to four weapons, parry/counter, finishers, Bullet Time balance, enemy 
 E. Cinematic intro, story beats, dialogue/subtitles and mission ending.
 F. Android performance/touch validation, then PC keyboard/mouse/controller and graphics settings.
 
-## Current status — honest baseline
-The repository currently contains a greybox third-person prototype, movement/camera, raycast shooting, simple enemy pursuit/attack, health/ammo/reload, early Bullet Time, Cairo street blockout and 15 text locales. The current game code does not yet contain the complete menu flow, four difficulty modes, robust save slots, persistent settings, finished weapon roster, authored melee animations or cinematic sequences. These are planned milestones, not completed features.
+## Current status — implementation update
+Implemented in the current prototype code:
+- ELTWINS / CAIRO SHADOWS front-end panel with New Game, Continue, Load Save, difficulty selector, Settings entry and Quit.
+- Four selectable difficulty tiers. Current gameplay effect: incoming enemy melee damage is scaled across Story / Normal / Hard / Extreme.
+- A first save/resume slot under Godot user://save_slot_1.json, storing player position, health, magazine/reserve ammo, difficulty, locale and dialogue index. The save is written through a temporary file before replacement.
+- Pause menu with Resume, Save Game, Settings and Main Menu.
+- Initial melee hit and heavy melee hit mapped to F/G, plus a short dodge mapped to Space. These are prototype raycast interactions, not final animation-driven combat.
+- Basic master/music/SFX sliders are present in a settings overlay, but persistent settings and separate audio bus routing still need completion.
+
+Still not implemented / not production-ready:
+- Cinematic studio logo animation, game title sequence and authored cutscenes.
+- Full weapon roster, weapon switching, reload animations, combos, parry/counter, finishers and animation-driven hand-to-hand combat.
+- Multiple independent save slots, robust backup recovery, checkpoint graph and exact mission-state restoration.
+- Persistent audio settings on restart, functional individual music/SFX buses, touch-layout settings and graphics presets.
+- Final UI art, localization of all new menu text, Android touch QA, PC controller QA and full playtesting.
+
+The latest code changes have been committed to GitHub. They must pass the next Godot headless CI run and then be tested in an actual Android build before being described as verified gameplay.
 
 ## First complete vertical slice acceptance test
 1. Launch app and see ELTWINS then CAIRO SHADOWS.
