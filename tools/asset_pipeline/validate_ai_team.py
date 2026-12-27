@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "config" / "ai_team.json"
 EXPECTED = {
-    "producer-reviewer", "gameplay-engineer", "graphics-pipeline",
+    "studio-supervisor", "producer-reviewer", "gameplay-engineer", "graphics-pipeline",
     "character-animation", "qa-performance", "realism-3d-artist",
     "technical-animator", "performance-reliability", "backend-security",
     "code-debugger",
@@ -30,6 +30,16 @@ def main() -> int:
             raise SystemExit(f"Missing agent profile: {member['profile']}")
         if not member.get("responsibility"):
             raise SystemExit(f"Missing responsibility for {member['id']}")
+    autonomy = data.get("autonomy", {})
+    if autonomy.get("supervisor") != "studio-supervisor":
+        raise SystemExit("Autonomous supervisor is not configured")
+    if autonomy.get("charter") != "docs/AUTONOMOUS_GAME_STUDIO.md":
+        raise SystemExit("Autonomous studio charter is missing")
+    if autonomy.get("max_repair_rounds") != 2:
+        raise SystemExit("Autonomous repair loop must have a bounded retry policy")
+    charter = ROOT / autonomy["charter"]
+    if not charter.is_file():
+        raise SystemExit("Missing autonomous studio charter")
     integrations = data.get("integrations", [])
     integration_ids = [item.get("id") for item in integrations]
     if len(integration_ids) != len(set(integration_ids)):
