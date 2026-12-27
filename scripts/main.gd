@@ -91,6 +91,7 @@ var enemy_is_boss: Dictionary = {}
 var enemy_roles: Dictionary = {}
 var enemy_boss_phases: Dictionary = {}
 var enemy_attack_windups: Dictionary = {}
+var active_boss_hazards: Array[Dictionary] = []
 var enemy_last_seen_positions: Dictionary = {}
 var enemy_search_timers: Dictionary = {}
 var weapon_show_timer := 0.0
@@ -1105,6 +1106,11 @@ func _clear_enemies() -> void:
 		if is_instance_valid(grenade_node):
 			grenade_node.queue_free()
 	active_grenades.clear()
+	for hazard_data in active_boss_hazards:
+		var hazard_node := hazard_data.get("node") as Node3D
+		if is_instance_valid(hazard_node):
+			hazard_node.queue_free()
+	active_boss_hazards.clear()
 	for prop in get_tree().get_nodes_in_group("destructible_props"):
 		prop.queue_free()
 	for debris in get_tree().get_nodes_in_group("prop_debris"):
@@ -1744,6 +1750,7 @@ func _process(delta: float) -> void:
 	_update_finisher_camera_shake(delta)
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	_update_grenades(delta)
+	_update_boss_hazards(delta)
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
@@ -2465,6 +2472,101 @@ func _boss_attack_windup(phase: int, attack_kind: String) -> float:
 	return 0.68 if phase == 1 else (0.48 if phase == 2 else 0.36)
 
 
+func _boss_hazard_contains_player(distance: float, radius: float) -> bool:
+	return distance <= radius
+
+
+func _boss_hazard_damage_for_difficulty(difficulty: String) -> int:
+	match difficulty:
+		"story":
+			return 5
+		"hard":
+			return 12
+		"extreme":
+			return 16
+		_:
+			return 8
+
+
+func _spawn_boss_hazard_sequence() -> void:
+	if not is_instance_valid(player):
+		return
+	var center := player.global_position
+	var offsets := [Vector3.ZERO, Vector3(-2.8, 0.0, -0.8), Vector3(2.8, 0.0, -0.8)]
+	for offset in offsets:
+		var marker := Node3D.new()
+		marker.name = "BossArenaHazard"
+		var ring := MeshInstance3D.new()
+		ring.name = "HazardWarningRing"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.9
+		torus.outer_radius = 1.0
+		ring.mesh = torus
+		ring.rotation.x = PI * 0.5
+		ring.position.y = 0.07
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(1.0, 0.55, 0.035, 0.82)
+		material.emission_enabled = true
+		material.emission = Color(1.0, 0.22, 0.015)
+		material.emission_energy_multiplier = 2.0
+		ring.material_override = material
+		marker.add_child(ring)
+		add_child(marker)
+		marker.global_position = center + offset
+		active_boss_hazards.append({
+			"node": marker,
+			"timer": 1.15,
+			"active_timer": 0.28,
+			"radius": 1.75,
+			"damage": _boss_hazard_damage_for_difficulty(current_difficulty),
+			"triggered": false
+		})
+
+
+func _update_boss_hazards(delta: float) -> void:
+	for index in range(active_boss_hazards.size() - 1, -1, -1):
+		var hazard: Dictionary = active_boss_hazards[index]
+		var marker := hazard.get("node") as Node3D
+		if not is_instance_valid(marker):
+			active_boss_hazards.remove_at(index)
+			continue
+		var timer := float(hazard.get("timer", 0.0))
+		if timer > 0.0:
+			timer = maxf(0.0, timer - delta)
+			hazard["timer"] = timer
+			var pulse := 1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.012)
+			marker.scale = Vector3.ONE * pulse
+			if timer <= 0.0:
+				var ring := marker.get_node_or_null("HazardWarningRing") as MeshInstance3D
+				var material := ring.material_override as StandardMaterial3D if ring != null else null
+				if material != null:
+					material.albedo_color = Color(1.0, 0.035, 0.008, 0.9)
+					material.emission = Color(1.0, 0.025, 0.005)
+					material.emission_energy_multiplier = 3.0
+				marker.scale = Vector3.ONE * 1.12
+				if is_instance_valid(player) and not bool(hazard.get("triggered", false)):
+					var distance := Vector2(player.global_position.x - marker.global_position.x, player.global_position.z - marker.global_position.z).length()
+					if _boss_hazard_contains_player(distance, float(hazard.get("radius", 1.75))):
+						player_health = maxi(0, player_health - int(hazard.get("damage", 8)))
+						_rumble_gamepads(0.38, 0.78, 0.18)
+						_set_hero_animation("hit_react", true)
+						hazard["triggered"] = true
+						if player_health <= 0 and is_instance_valid(mission_label):
+							mission_label.text = _text("mission_failed")
+						_update_hud()
+		else:
+			var active_timer := maxf(0.0, float(hazard.get("active_timer", 0.0)) - delta)
+			hazard["active_timer"] = active_timer
+			marker.scale = Vector3.ONE * (1.12 + (0.2 * (1.0 - active_timer / 0.28)))
+			if active_timer <= 0.0:
+				marker.queue_free()
+				active_boss_hazards.remove_at(index)
+				continue
+		active_boss_hazards[index] = hazard
+
+
 func _boss_attack_damage(phase: int, attack_kind: String) -> int:
 	var damage := 11 if phase == 1 else (15 if phase == 2 else 18)
 	if attack_kind == "shockwave":
@@ -2606,6 +2708,8 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 		boss.set_meta("attack_count", attack_count + 1)
 		boss.set_meta("next_attack_kind", next_kind)
 		enemy_attack_windups[boss_id] = _boss_attack_windup(phase, next_kind)
+		if phase >= 3 and next_kind == "quake":
+			_spawn_boss_hazard_sequence()
 		_set_boss_attack_warning(boss, next_kind, true)
 		var telegraph := boss.get_node_or_null("BossBody") as MeshInstance3D
 		if telegraph != null:
