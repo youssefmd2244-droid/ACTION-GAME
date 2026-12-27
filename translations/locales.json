@@ -37,7 +37,8 @@
 			"run": "جري",
 			"joystick": "عصا تحكم",
 			"dpad": "أزرار الاتجاهات",
-			"switch_hero": "التبديل إلى"
+			"switch_hero": "التبديل إلى",
+			"boss": "فؤاد الميزان"
 		},
 		"ar_SA": {
 			"ammo": "الذخيرة",
@@ -59,7 +60,8 @@
 			"run": "ركض",
 			"joystick": "عصا التحكم",
 			"dpad": "أزرار الاتجاهات",
-			"switch_hero": "التبديل إلى"
+			"switch_hero": "التبديل إلى",
+			"boss": "فؤاد الميزان"
 		},
 		"en": {
 			"ammo": "AMMO",
@@ -81,7 +83,8 @@
 			"run": "RUN",
 			"joystick": "JOYSTICK",
 			"dpad": "D-PAD",
-			"switch_hero": "Switch to"
+			"switch_hero": "Switch to",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"fr": {
 			"ammo": "MUNITIONS",
@@ -103,7 +106,8 @@
 			"run": "COURIR",
 			"joystick": "JOYSTICK",
 			"dpad": "FLÈCHES",
-			"switch_hero": "Passer à"
+			"switch_hero": "Passer à",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"es": {
 			"ammo": "MUNICIÓN",
@@ -125,7 +129,8 @@
 			"run": "CORRER",
 			"joystick": "JOYSTICK",
 			"dpad": "CRUCETA",
-			"switch_hero": "Cambiar a"
+			"switch_hero": "Cambiar a",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"de": {
 			"ammo": "MUNITION",
@@ -147,7 +152,8 @@
 			"run": "RENNEN",
 			"joystick": "JOYSTICK",
 			"dpad": "STEUERKREUZ",
-			"switch_hero": "Wechseln zu"
+			"switch_hero": "Wechseln zu",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"it": {
 			"ammo": "MUNIZIONI",
@@ -169,7 +175,8 @@
 			"run": "CORSA",
 			"joystick": "JOYSTICK",
 			"dpad": "FRECCE",
-			"switch_hero": "Passa a"
+			"switch_hero": "Passa a",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"tr": {
 			"ammo": "MÜHİMMAT",
@@ -191,7 +198,8 @@
 			"run": "KOŞ",
 			"joystick": "JOYSTICK",
 			"dpad": "YÖN TUŞLARI",
-			"switch_hero": "Şuna geç:"
+			"switch_hero": "Şuna geç:",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"pt_BR": {
 			"ammo": "MUNIÇÃO",
@@ -213,7 +221,8 @@
 			"run": "CORRER",
 			"joystick": "JOYSTICK",
 			"dpad": "DIRECIONAL",
-			"switch_hero": "Trocar para"
+			"switch_hero": "Trocar para",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"ru": {
 			"ammo": "ПАТРОНЫ",
@@ -235,7 +244,8 @@
 			"run": "БЕГ",
 			"joystick": "ДЖОЙСТИК",
 			"dpad": "КРЕСТОВИНА",
-			"switch_hero": "Переключить на"
+			"switch_hero": "Переключить на",
+			"boss": "ФУАД АЛЬ-МИЗАН"
 		},
 		"en_GB": {
 			"ammo": "AMMO",
@@ -257,7 +267,8 @@
 			"run": "RUN",
 			"joystick": "JOYSTICK",
 			"dpad": "D-PAD",
-			"switch_hero": "Switch to"
+			"switch_hero": "Switch to",
+			"boss": "FOUAD AL-MIZAN"
 		},
 		"zh_CN": {
 			"ammo": "弹药",
@@ -279,7 +290,8 @@
 			"run": "奔跑",
 			"joystick": "摇杆",
 			"dpad": "方向键",
-			"switch_hero": "切换至"
+			"switch_hero": "切换至",
+			"boss": "福阿德·米赞"
 		},
 		"ko": {
 			"ammo": "탄약",
@@ -301,7 +313,8 @@
 			"run": "달리기",
 			"joystick": "조이스틱",
 			"dpad": "방향 패드",
-			"switch_hero": "전환:"
+			"switch_hero": "전환:",
+			"boss": "푸아드 알미잔"
 		},
 		"ja": {
 			"ammo": "弾薬",
@@ -323,7 +336,8 @@
 			"run": "ダッシュ",
 			"joystick": "ジョイスティック",
 			"dpad": "方向キー",
-			"switch_hero": "切り替え:"
+			"switch_hero": "切り替え:",
+			"boss": "フアード・アルミザン"
 		},
 		"hi": {
 			"ammo": "गोला-बारूद",
@@ -345,7 +359,8 @@
 			"run": "दौड़ें",
 			"joystick": "जॉयस्टिक",
 			"dpad": "दिशा बटन",
-			"switch_hero": "बदलें:"
+			"switch_hero": "बदलें:",
+			"boss": "फुआद अल-मीज़ान"
 		}
 	},
 	"dialogue": {
