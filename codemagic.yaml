@@ -15,7 +15,7 @@ workflows:
             SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Install Godot 4.4.1 and export templates
         script: |
           set -e
@@ -51,7 +51,16 @@ workflows:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$CM_BUILD_DIR/.github/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          mkdir -p build/android
+          mkdir -p build/android "$HOME/Library/Application Support/Godot"
+          cat > "$HOME/Library/Application Support/Godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_SDK_ROOT/platform-tools/adb"
+          "$GODOT_BIN" --headless --editor --path . --quit
           "$GODOT_BIN" --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk
           test -s build/android/CairoShadows-debug.apk
     artifacts:
