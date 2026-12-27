@@ -352,6 +352,18 @@ func _build_road_surface_details() -> void:
 		var patch := _box(self, "AsphaltRepairPatch_%02d" % i, Vector3(-0.65 if i % 2 == 0 else 0.65, 0.012, z + 3.0), Vector3(1.25, 0.018, 2.4), asphalt_patch)
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	# Tactile warning pads at both ends of the pedestrian crossing.
+	var tactile_mat := _mat(Color(0.62, 0.48, 0.27), 0.94)
+	for side in [-1.0, 1.0]:
+		var pad := Node3D.new()
+		pad.name = "CrosswalkTactilePad_%s" % ["Left" if side < 0.0 else "Right"]
+		pad.position = Vector3(side * 6.82, 0.035, -8.0)
+		add_child(pad)
+		_box(pad, "TactileBase", Vector3.ZERO, Vector3(1.05, 0.045, 2.15), iron_edge)
+		for row in range(4):
+			for column in range(5):
+				_box(pad, "TactileDot_%02d_%02d" % [row, column], Vector3(-0.38 + float(column) * 0.19, 0.09, -0.78 + float(row) * 0.52), Vector3(0.075, 0.075, 0.075), tactile_mat)
+
 	# Faded curb paint appears in short, irregular sections rather than a perfect stripe.
 	for side in [-1.0, 1.0]:
 		for i in range(10):
