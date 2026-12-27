@@ -59,8 +59,22 @@ func _build_shop_fronts() -> void:
 			_box(facade, "Facade", Vector3.ZERO, Vector3(2.0, 5.5, 9.5), wall_mat, true)
 			var sign_mat := _mat(WARM if i % 2 == 0 else COOL, 0.35, 1.6)
 			_box(facade, "ArabicShopSign", Vector3(-side * 1.08, 2.65, 0), Vector3(0.12, 0.62, 4.8), sign_mat)
+			var shop_names := ["MARKET", "MOBILE", "GRILL", "PHARMACY"]
+			var sign_text := Label3D.new()
+			sign_text.name = "ShopSignText"
+			sign_text.text = shop_names[i]
+			sign_text.position = Vector3(-side * 1.16, 2.64, 0)
+			sign_text.rotation_degrees.y = 90.0 if side < 0.0 else -90.0
+			sign_text.font_size = 42
+			sign_text.pixel_size = 0.009
+			sign_text.modulate = Color(1.0, 0.9, 0.72)
+			sign_text.outline_size = 6
+			sign_text.outline_modulate = Color(0.07, 0.045, 0.025)
+			facade.add_child(sign_text)
 			var shutter := _mat(Color(0.12, 0.14, 0.16), 0.58)
 			_box(facade, "RollerShutter", Vector3(-side * 1.12, 1.0, -1.55), Vector3(0.08, 2.0, 2.5), shutter)
+			for slat in range(7):
+				_box(facade, "ShutterSlat_%02d" % slat, Vector3(-side * 1.17, 0.28 + float(slat) * 0.23, -1.55), Vector3(0.025, 0.025, 2.42), _mat(Color(0.23, 0.25, 0.27), 0.7))
 			var glass := _mat(Color(0.06, 0.13, 0.18, 0.78), 0.12)
 			_box(facade, "ShopWindow", Vector3(-side * 1.13, 1.45, 1.55), Vector3(0.06, 1.7, 2.6), glass)
 
