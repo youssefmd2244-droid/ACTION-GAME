@@ -94,6 +94,14 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 		"melee": {"loop": false, "duration": 0.42, "arm": 1.15, "leg": 0.12},
 		"melee_2": {"loop": false, "duration": 0.40, "arm": 1.05, "leg": 0.16},
 		"melee_3": {"loop": false, "duration": 0.48, "arm": 1.3, "leg": 0.22},
+		"youssef_melee_1": {"loop": false, "duration": 0.34, "arm": 1.12, "leg": 0.14},
+		"youssef_melee_2": {"loop": false, "duration": 0.32, "arm": 1.0, "leg": 0.18},
+		"youssef_melee_3": {"loop": false, "duration": 0.46, "arm": 1.48, "leg": 0.28},
+		"togeet_melee_1": {"loop": false, "duration": 0.48, "arm": 1.28, "leg": 0.20},
+		"togeet_melee_2": {"loop": false, "duration": 0.52, "arm": 1.42, "leg": 0.26},
+		"togeet_melee_3": {"loop": false, "duration": 0.62, "arm": 1.68, "leg": 0.38},
+		"finisher_youssef": {"loop": false, "duration": 0.56, "arm": 1.75, "leg": 0.32},
+		"finisher_togeet": {"loop": false, "duration": 0.72, "arm": 2.05, "leg": 0.48},
 		"jump": {"loop": false, "duration": 0.55, "arm": 0.42, "leg": 0.34},
 		"slide": {"loop": false, "duration": 0.58, "arm": 0.7, "leg": 0.3},
 		"hit_react": {"loop": false, "duration": 0.34, "arm": 0.55, "leg": 0.08},
@@ -115,8 +123,8 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 				anim.track_insert_key(track, 0.0, Vector3(0, 0, 0))
 				anim.track_insert_key(track, anim.length * 0.5, Vector3(sign * amplitude, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3(0, 0, 0))
-			elif clip_name.begins_with("melee") and pivot_name == "RightArm":
-				var swing := -1.35 if clip_name == "melee" else (-1.1 if clip_name == "melee_2" else -1.55)
+			elif (clip_name.begins_with("melee") or clip_name.begins_with("youssef_melee") or clip_name.begins_with("togeet_melee") or clip_name.begins_with("finisher")) and pivot_name == "RightArm":
+				var swing := -1.35 if clip_name in ["melee", "youssef_melee_1"] else (-1.1 if clip_name in ["melee_2", "youssef_melee_2"] else (-1.55 if clip_name in ["melee_3", "youssef_melee_3"] else (-1.28 if clip_name == "togeet_melee_1" else (-1.48 if clip_name == "togeet_melee_2" else (-1.82 if clip_name == "togeet_melee_3" else (-2.0 if clip_name == "finisher_togeet" else -1.72)))))
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
 				anim.track_insert_key(track, anim.length * 0.34, Vector3(swing, 0, -0.18))
 				anim.track_insert_key(track, anim.length * 0.68, Vector3(0.25, 0, 0.08))
