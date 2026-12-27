@@ -23,6 +23,12 @@ A task is done only when the code/assets are committed to the development branch
 - Build, launch, playtest, capture fresh screenshots/logs, independently review, repair and rerun relevant tests before reporting completion.
 - Stop only for credentials, paid spend, destructive/public operations, legal ambiguity or an engine/architecture migration. Never invent access or execution evidence.
 
+## Additive toolchain policy — never remove tools to add tools
+- The tool registry is additive. Preserve every existing entry and workflow when adding a new editor, engine, AI agent, renderer or asset source. Never replace or delete an existing tool unless the owner explicitly requests it.
+- Keep Godot 4.4.1 Android as the active runtime. Keep Unreal Engine 5.9, Bloodshot, Blender, MetaHuman, PoseCap, Charbaby, Poly Haven, ambientCG, Houdini, Meshroom and UniRig registered alongside new tools.
+- Google Antigravity and Visual Studio Code are development environments/editors, not game engines. Do not claim they are installed, authenticated or connected unless verified.
+- Unity 6 is an isolated evaluation/prototype candidate alongside the already registered Unreal Engine 5.9; neither replaces Godot or the other. Any migration needs a separate approved prototype and Android device benchmarks.
+
 ## Cinematic production with Bloodshot
 - When a task requests a cinematic, trailer, motion-graphics shot, procedural 3D render or static prop prototype, consult `.github/skills/bloodshot/SKILL.md` and the pinned upstream skill at `vendor/bloodshot/skills/bloodshot/SKILL.md`.
 - Bloodshot is a separate offline/code-first film renderer, not the Godot runtime. Keep gameplay, combat, input and real-time scenes in Godot.
