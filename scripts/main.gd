@@ -73,6 +73,7 @@ var combo_stage := 0
 var combo_window := 0.0
 var enemy_hit_stun: Dictionary = {}
 var enemy_is_boss: Dictionary = {}
+var enemy_roles: Dictionary = {}
 var weapon_show_timer := 0.0
 var reload_timer := 0.0
 var reload_pending := 0
@@ -271,9 +272,17 @@ func _switch_hero() -> void:
 	_update_hud()
 
 func _build_enemies() -> void:
+	# Three readable combat roles: fast pressure, durable pressure, and flankers.
+	var roles := ["runner", "enforcer", "flanker", "runner"]
+	var role_colors := {
+		"runner": Color(0.62, 0.12, 0.055),
+		"enforcer": Color(0.20, 0.23, 0.28),
+		"flanker": Color(0.48, 0.30, 0.08)
+	}
 	for i in range(4):
+		var role: String = roles[i % roles.size()]
 		var enemy := CharacterBody3D.new()
-		enemy.name = "Target_%d" % i
+		enemy.name = "Target_%d_%s" % [i, role]
 		enemy.position = Vector3(-7.0 + i * 4.5, 0, -43.0 - (i % 2) * 4.0)
 		var collision := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
@@ -289,14 +298,17 @@ func _build_enemies() -> void:
 		mesh.mesh = model
 		mesh.position.y = 0.9
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.35, 0.055, 0.045)
+		mat.albedo_color = role_colors[role]
 		mat.roughness = 0.75
 		mesh.material_override = mat
 		enemy.add_child(mesh)
+		enemy.set_meta("combat_role", role)
 		add_child(enemy)
 		enemies.append(enemy)
-		enemy_health[enemy.get_instance_id()] = ENEMY_MAX_HEALTH
-		enemy_attack_cooldowns[enemy.get_instance_id()] = 0.0
+		var enemy_id := enemy.get_instance_id()
+		enemy_roles[enemy_id] = role
+		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (2 if role == "enforcer" else 0)
+		enemy_attack_cooldowns[enemy_id] = 0.0
 
 func _build_hud() -> void:
 	mission_marker = MeshInstance3D.new()
@@ -717,6 +729,7 @@ func _clear_enemies() -> void:
 	enemy_attack_cooldowns.clear()
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
+	enemy_roles.clear()
 
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
@@ -911,10 +924,15 @@ func _update_enemies(delta: float) -> void:
 			enemy.velocity.z = move_toward(enemy.velocity.z, 0.0, 8.0 * delta)
 			enemy.move_and_slide()
 			continue
-		var attack_range := 2.35 if is_boss else ENEMY_ATTACK_RANGE
-		var move_speed := 1.25 if is_boss else ENEMY_MOVE_SPEED
+		var role := String(enemy_roles.get(enemy_id, "runner"))
+		var attack_range := 2.35 if is_boss else (1.8 if role == "runner" else 2.15)
+		var move_speed := 1.25 if is_boss else (2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85))
 		if distance > attack_range:
 			var direction: Vector3 = to_player.normalized()
+			if role == "flanker" and not is_boss:
+				# Circle the target instead of following the same straight line.
+				var side := Vector3(-direction.z, 0.0, direction.x)
+				direction = (direction * 0.72 + side * 0.68).normalized()
 			enemy.velocity.x = direction.x * move_speed
 			enemy.velocity.z = direction.z * move_speed
 			if direction.length_squared() > 0.01:
@@ -929,12 +947,16 @@ func _update_enemies(delta: float) -> void:
 					"normal": incoming = 8
 					"hard": incoming = 13
 					"extreme": incoming = 20
+				if role == "enforcer":
+					incoming = int(round(float(incoming) * 1.25))
+				elif role == "runner":
+					incoming = int(round(float(incoming) * 0.75))
 				if is_boss:
 					incoming = int(round(float(incoming) * 1.4))
 				if dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
 					_set_hero_animation("hit_react", true)
-				cooldown = 1.0
+				cooldown = 1.0 if role != "runner" else 0.72
 				_update_hud()
 				if player_health <= 0:
 					mission_label.text = _text("mission_failed")
@@ -986,6 +1008,7 @@ func _shoot() -> void:
 				enemy_attack_cooldowns.erase(target_id)
 				enemy_hit_stun.erase(target_id)
 				enemy_is_boss.erase(target_id)
+				enemy_roles.erase(target_id)
 				target_body.queue_free()
 	_update_hud()
 
