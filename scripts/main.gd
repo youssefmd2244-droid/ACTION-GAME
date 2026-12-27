@@ -673,18 +673,38 @@ func _layout_mobile_controls() -> void:
 	var left_margin := 28.0 * scale_factor
 	var bottom_margin := 24.0 * scale_factor
 	var right_margin := 28.0 * scale_factor
+
+	# CanvasLayer children are positioned in viewport coordinates. Use top-left
+	# anchors and calculate bottom/right positions explicitly to avoid negative
+	# coordinates on Android and in headless layout tests.
 	var joystick := controls_layer.get_node_or_null("VirtualJoystick") as Control
 	if joystick:
-		joystick.position = Vector2(left_margin, -176.0 * scale_factor - bottom_margin)
+		joystick.anchor_left = 0.0
+		joystick.anchor_right = 0.0
+		joystick.anchor_top = 0.0
+		joystick.anchor_bottom = 0.0
+		joystick.scale = Vector2.ONE
 		joystick.size = Vector2.ONE * (176.0 * scale_factor)
+		joystick.position = Vector2(left_margin, height - bottom_margin - joystick.size.y)
+
 	var mode_button := controls_layer.get_node_or_null("MovementModeButton") as Control
 	if mode_button:
-		mode_button.position = Vector2(left_margin + 20.0, -42.0 * scale_factor - bottom_margin)
+		mode_button.anchor_left = 0.0
+		mode_button.anchor_right = 0.0
+		mode_button.anchor_top = 0.0
+		mode_button.anchor_bottom = 0.0
 		mode_button.scale = Vector2.ONE * scale_factor
+		mode_button.position = Vector2(left_margin + 20.0 * scale_factor, height - bottom_margin - 80.0 * scale_factor)
+
 	var switch_button := controls_layer.get_node_or_null("HeroSwitchButton") as Control
 	if switch_button:
-		switch_button.position = Vector2(-52.0 * scale_factor, -46.0 * scale_factor - bottom_margin)
+		switch_button.anchor_left = 0.0
+		switch_button.anchor_right = 0.0
+		switch_button.anchor_top = 0.0
+		switch_button.anchor_bottom = 0.0
 		switch_button.scale = Vector2.ONE * scale_factor
+		switch_button.position = Vector2((width - 104.0 * scale_factor) * 0.5, height - bottom_margin - 88.0 * scale_factor)
+
 	var right_controls := {
 		"FireButton": Vector2(-right_margin - 104.0 * scale_factor, -bottom_margin - 104.0 * scale_factor),
 		"ReloadButton": Vector2(-right_margin - 116.0 * scale_factor, -bottom_margin - 164.0 * scale_factor),
@@ -699,12 +719,32 @@ func _layout_mobile_controls() -> void:
 	for control_name in right_controls:
 		var control := controls_layer.get_node_or_null(control_name) as Control
 		if control:
-			control.position = right_controls[control_name]
+			control.anchor_left = 0.0
+			control.anchor_right = 0.0
+			control.anchor_top = 0.0
+			control.anchor_bottom = 0.0
 			control.scale = Vector2.ONE * scale_factor
+			control.position = Vector2(width, height) + right_controls[control_name]
+
+	# D-pad fallback is laid out from the same left-thumb safe area.
+	for node in controls_layer.get_children():
+		if node is Button and node.has_meta("movement_button"):
+			var base_position: Vector2 = node.get_meta("mobile_base_position", node.position)
+			node.anchor_left = 0.0
+			node.anchor_right = 0.0
+			node.anchor_top = 0.0
+			node.anchor_bottom = 0.0
+			node.scale = Vector2.ONE * scale_factor
+			node.position = Vector2(left_margin + base_position.x - 20.0, height - bottom_margin + base_position.y - 64.0)
+
 	var pause_button := controls_layer.get_node_or_null("MobilePauseButton") as Control
 	if pause_button:
-		pause_button.position = Vector2(-right_margin - 54.0 * scale_factor, 18.0 * scale_factor)
+		pause_button.anchor_left = 0.0
+		pause_button.anchor_right = 0.0
+		pause_button.anchor_top = 0.0
+		pause_button.anchor_bottom = 0.0
 		pause_button.scale = Vector2.ONE * scale_factor
+		pause_button.position = Vector2(width - right_margin - 54.0 * scale_factor, 18.0 * scale_factor)
 
 func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
 	var button := Button.new()
