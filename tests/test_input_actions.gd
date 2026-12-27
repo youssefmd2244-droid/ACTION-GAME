@@ -17,6 +17,11 @@ func _initialize() -> void:
 			push_error("Missing input action or mapping: " + action_name)
 			failures += 1
 
+	for action_name in required_actions:
+		if InputMap.has_action(action_name) and not is_equal_approx(InputMap.action_get_deadzone(action_name), 0.22):
+			push_error("Unexpected deadzone for action: " + action_name)
+			failures += 1
+
 	var keyboard_actions := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"sprint", "jump", "reload", "melee_light", "melee_heavy",
@@ -34,7 +39,7 @@ func _initialize() -> void:
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "switch_hero", "pause"
+		"melee_heavy", "dodge", "slide", "switch_hero", "pause"
 	]
 	for action_name in gamepad_actions:
 		if not (_has_event_type(action_name, "InputEventJoypadButton") or _has_event_type(action_name, "InputEventJoypadMotion")):
