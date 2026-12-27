@@ -89,6 +89,9 @@ var graphics_sample_timer := 0.0
 var graphics_fps_average := 60.0
 var graphics_quality_applied := "balanced"
 var gamepad_vibration_enabled := true
+var locked_enemy: CharacterBody3D
+var lock_target_label: Label
+var lock_refresh_timer := 0.0
 
 func _ready() -> void:
 	_load_locales()
@@ -127,13 +130,14 @@ func _setup_input_actions() -> void:
 		"reload": KEY_R, "melee_light": KEY_F,
 		"melee_heavy": KEY_G, "dodge": KEY_V,
 		"slide": KEY_C, "switch_hero": KEY_Q,
-		"pause": KEY_ESCAPE
+		"pause": KEY_ESCAPE, "lock_on": KEY_T,
+		"target_next": KEY_E, "target_previous": KEY_Z
 	}
 	var action_names := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "slide", "switch_hero", "pause"
+		"melee_heavy", "dodge", "slide", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
 	]
 	for action_name in action_names:
 		if not InputMap.has_action(action_name):
@@ -179,7 +183,10 @@ func _setup_input_actions() -> void:
 		"slide": JOY_BUTTON_RIGHT_STICK,
 		"switch_hero": JOY_BUTTON_LEFT_SHOULDER,
 		"reload": JOY_BUTTON_RIGHT_SHOULDER,
-		"pause": JOY_BUTTON_START
+		"pause": JOY_BUTTON_START,
+		"lock_on": JOY_BUTTON_DPAD_UP,
+		"target_next": JOY_BUTTON_DPAD_RIGHT,
+		"target_previous": JOY_BUTTON_DPAD_LEFT
 	}
 	for action_name in button_bindings:
 		var button_event := InputEventJoypadButton.new()
@@ -422,6 +429,17 @@ func _build_hud() -> void:
 	hud_label.add_theme_font_size_override("font_size", 20)
 	hud_label.add_theme_color_override("font_color", Color.WHITE)
 	controls_layer.add_child(hud_label)
+
+	lock_target_label = Label.new()
+	lock_target_label.anchor_left = 0.5
+	lock_target_label.anchor_right = 0.5
+	lock_target_label.position = Vector2(-170, 105)
+	lock_target_label.size = Vector2(340, 28)
+	lock_target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lock_target_label.add_theme_font_size_override("font_size", 17)
+	lock_target_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.20))
+	lock_target_label.text = ""
+	controls_layer.add_child(lock_target_label)
 
 	boss_name_label = Label.new()
 	boss_name_label.anchor_left = 0.5
@@ -857,6 +875,97 @@ func _update_hud() -> void:
 			boss_health_bar.value = active_boss_health
 			boss_name_label.text = _text("boss")
 
+
+func _toggle_lock_on() -> void:
+	if not game_started or not (mission_phase in ["combat", "boss"]):
+		return
+	if is_instance_valid(locked_enemy):
+		locked_enemy = null
+	else:
+		locked_enemy = _find_lock_target()
+	_update_lock_label()
+
+
+func _is_lock_target_valid(target: CharacterBody3D) -> bool:
+	return is_instance_valid(target) and enemies.has(target) and target.is_inside_tree()
+
+
+func _find_lock_target() -> CharacterBody3D:
+	if not is_instance_valid(player) or not is_instance_valid(camera):
+		return null
+	var best_target: CharacterBody3D
+	var best_score := INF
+	var origin := camera.global_position
+	var forward := -camera.global_transform.basis.z
+	for candidate in enemies:
+		if not _is_lock_target_valid(candidate):
+			continue
+		var aim_point := candidate.global_position + Vector3.UP * 1.0
+		var offset := aim_point - origin
+		var distance := offset.length()
+		if distance > 28.0 or distance < 0.1:
+			continue
+		var alignment := forward.dot(offset / distance)
+		if alignment < 0.18:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(origin, aim_point)
+		query.exclude = [player.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty() and hit.collider != candidate:
+			continue
+		var score := distance + (1.0 - alignment) * 9.0
+		if score < best_score:
+			best_score = score
+			best_target = candidate
+	return best_target
+
+
+func _cycle_lock_target(step: int) -> void:
+	if not game_started or enemies.is_empty():
+		return
+	var candidates: Array[CharacterBody3D] = []
+	for candidate in enemies:
+		if _is_lock_target_valid(candidate):
+			candidates.append(candidate)
+	if candidates.is_empty():
+		locked_enemy = null
+		_update_lock_label()
+		return
+	candidates.sort_custom(func(a: CharacterBody3D, b: CharacterBody3D) -> bool:
+		return player.global_position.distance_squared_to(a.global_position) < player.global_position.distance_squared_to(b.global_position)
+	)
+	var current_index := candidates.find(locked_enemy)
+	if current_index < 0:
+		locked_enemy = candidates[0] if step >= 0 else candidates[candidates.size() - 1]
+	else:
+		var next_index := posmod(current_index + step, candidates.size())
+		locked_enemy = candidates[next_index]
+	_update_lock_label()
+
+
+func _update_lock_on(delta: float) -> void:
+	lock_refresh_timer = maxf(0.0, lock_refresh_timer - delta)
+	if not _is_lock_target_valid(locked_enemy):
+		locked_enemy = null
+		if lock_refresh_timer <= 0.0:
+			lock_refresh_timer = 0.25
+			if lock_target_label != null and lock_target_label.text != "":
+				_update_lock_label()
+	elif lock_refresh_timer <= 0.0:
+		lock_refresh_timer = 0.12
+		_update_lock_label()
+
+
+func _update_lock_label() -> void:
+	if not is_instance_valid(lock_target_label):
+		return
+	if _is_lock_target_valid(locked_enemy):
+		var hp := int(enemy_health.get(locked_enemy.get_instance_id(), 0))
+		var target_name := locked_enemy.name
+		lock_target_label.text = "◉ " + target_name + "  |  " + str(hp) + " HP"
+	else:
+		lock_target_label.text = ""
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
@@ -883,6 +992,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch_hero()
 	elif event.is_action_pressed("pause") and not event.is_echo():
 		_toggle_pause()
+	elif event.is_action_pressed("lock_on") and not event.is_echo():
+		_toggle_lock_on()
+	elif event.is_action_pressed("target_next") and not event.is_echo():
+		_cycle_lock_target(1)
+	elif event.is_action_pressed("target_previous") and not event.is_echo():
+		_cycle_lock_target(-1)
 
 func _add_action_button(node_name: String, caption: String, offset: Vector2, callback: Callable) -> void:
 	var button := Button.new()
@@ -952,6 +1067,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or not game_started:
 		return
 	_update_mission_progress()
+	_update_lock_on(delta)
 	if mission_dialogue_active:
 		player.velocity = Vector3.ZERO
 		return
@@ -1128,7 +1244,10 @@ func _shoot() -> void:
 		HERO_MODELS.set_weapon_visible(active_model, true)
 	_set_hero_animation("shoot", true)
 	var origin := camera.global_position
-	var target_point := origin + -camera.global_transform.basis.z * BULLET_RANGE
+	var aim_direction := -camera.global_transform.basis.z
+	if is_instance_valid(locked_enemy):
+		aim_direction = (locked_enemy.global_position + Vector3.UP * 1.0 - origin).normalized()
+	var target_point := origin + aim_direction * BULLET_RANGE
 	var query := PhysicsRayQueryParameters3D.create(origin, target_point)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -1472,7 +1591,10 @@ func _melee_attack(heavy: bool) -> void:
 	_set_hero_animation(clip, true)
 	var reach := 2.9 if heavy else 2.15
 	var start := camera.global_position
-	var finish := start + -camera.global_transform.basis.z * reach
+	var attack_direction := -camera.global_transform.basis.z
+	if is_instance_valid(locked_enemy):
+		attack_direction = (locked_enemy.global_position + Vector3.UP * 1.0 - start).normalized()
+	var finish := start + attack_direction * reach
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
