@@ -80,6 +80,12 @@ var weapon_show_timer := 0.0
 var reload_timer := 0.0
 var reload_pending := 0
 var dodge_direction := Vector3.ZERO
+var world_environment: WorldEnvironment
+var sun_light: DirectionalLight3D
+var graphics_profile := "auto"
+var graphics_sample_timer := 0.0
+var graphics_fps_average := 60.0
+var graphics_quality_applied := "balanced"
 
 func _ready() -> void:
 	_load_locales()
@@ -126,22 +132,41 @@ func _setup_input_actions() -> void:
 		InputMap.action_add_event(action_name, key_event)
 
 func _build_world() -> void:
-	var world := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
+	world_environment.name = "CairoWorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.075, 0.13, 0.22)
+	sky_material.sky_horizon_color = Color(0.78, 0.48, 0.29)
+	sky_material.ground_bottom_color = Color(0.055, 0.06, 0.075)
+	sky_material.ground_horizon_color = Color(0.30, 0.24, 0.19)
+	sky_material.sun_angle_max = 18.0
+	sky_material.energy_multiplier = 0.85
+	sky.sky_material = sky_material
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.48, 0.58)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color(0.48, 0.43, 0.38)
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	world.environment = env
-	add_child(world)
+	env.tonemap_exposure = 1.05
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.62, 0.48, 0.37)
+	env.fog_density = 0.006
+	env.fog_sky_affect = 0.35
+	world_environment.environment = env
+	add_child(world_environment)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.3
-	sun.shadow_enabled = true
-	add_child(sun)
+	sun_light = DirectionalLight3D.new()
+	sun_light.name = "CairoSun"
+	sun_light.rotation_degrees = Vector3(-38, -28, 0)
+	sun_light.light_color = Color(1.0, 0.82, 0.65)
+	sun_light.light_energy = 1.15
+	sun_light.shadow_enabled = true
+	sun_light.directional_shadow_max_distance = 55.0
+	add_child(sun_light)
+	_apply_graphics_quality("balanced")
 
 	var floor_body := StaticBody3D.new()
 	var floor_mesh := MeshInstance3D.new()
@@ -1057,6 +1082,7 @@ func _shoot() -> void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
 		if weapon_show_timer == 0.0 and is_instance_valid(player):
@@ -1068,6 +1094,50 @@ func _process(delta: float) -> void:
 		hit_feedback_timer = maxf(0.0, hit_feedback_timer - delta)
 		if hit_feedback_timer == 0.0 and is_instance_valid(hit_feedback_label):
 			hit_feedback_label.text = ""
+
+
+func _apply_graphics_quality(profile: String) -> void:
+	graphics_quality_applied = profile
+	if not is_instance_valid(world_environment) or not is_instance_valid(sun_light):
+		return
+	var env := world_environment.environment
+	match profile:
+		"quality":
+			sun_light.shadow_enabled = true
+			sun_light.directional_shadow_max_distance = 75.0
+			env.fog_enabled = true
+			env.fog_density = 0.0045
+			env.ambient_light_energy = 0.78
+		"performance":
+			sun_light.shadow_enabled = false
+			sun_light.directional_shadow_max_distance = 28.0
+			env.fog_enabled = false
+			env.ambient_light_energy = 0.68
+		_:
+			sun_light.shadow_enabled = true
+			sun_light.directional_shadow_max_distance = 48.0
+			env.fog_enabled = true
+			env.fog_density = 0.006
+			env.ambient_light_energy = 0.72
+
+func _update_adaptive_graphics(delta: float) -> void:
+	if graphics_profile != "auto":
+		return
+	graphics_sample_timer += delta
+	if graphics_sample_timer < 2.5:
+		return
+	graphics_sample_timer = 0.0
+	var measured_fps := float(Engine.get_frames_per_second())
+	if measured_fps <= 0.0:
+		return
+	graphics_fps_average = lerpf(graphics_fps_average, measured_fps, 0.35)
+	var target_profile := "balanced"
+	if graphics_fps_average < 43.0:
+		target_profile = "performance"
+	elif graphics_fps_average > 57.0:
+		target_profile = "quality"
+	if target_profile != graphics_quality_applied:
+		_apply_graphics_quality(target_profile)
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
@@ -1293,6 +1363,22 @@ func _open_settings() -> void:
 			AudioServer.set_bus_volume_linear(0, value)
 		)
 		box.add_child(slider)
+	var graphics_label := Label.new()
+	graphics_label.text = "GRAPHICS QUALITY"
+	box.add_child(graphics_label)
+	var graphics_picker := OptionButton.new()
+	for option in [["AUTO", "auto"], ["QUALITY", "quality"], ["BALANCED", "balanced"], ["PERFORMANCE", "performance"]]:
+		graphics_picker.add_item(option[0])
+		graphics_picker.set_item_metadata(graphics_picker.item_count - 1, option[1])
+	for i in range(graphics_picker.item_count):
+		if str(graphics_picker.get_item_metadata(i)) == graphics_profile:
+			graphics_picker.select(i)
+	graphics_picker.item_selected.connect(func(index: int):
+		graphics_profile = str(graphics_picker.get_item_metadata(index))
+		if graphics_profile != "auto":
+			_apply_graphics_quality(graphics_profile)
+	)
+	box.add_child(graphics_picker)
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
