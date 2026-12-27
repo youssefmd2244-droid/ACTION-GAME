@@ -2,7 +2,7 @@ name: Godot project validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/cloud-3d-asset-pipeline]
     paths:
       - '**.gd'
       - '**.tscn'
@@ -12,7 +12,7 @@ on:
       - 'audio/**'
       - '.github/workflows/godot-check.yml'
   pull_request:
-    branches: [main]
+    branches: [main, feature/cloud-3d-asset-pipeline]
   workflow_dispatch:
 
 permissions:
@@ -39,4 +39,10 @@ jobs:
 
       - name: Run gameplay smoke tests
         run: godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Run mobile joystick, camera and HUD tests
+        run: |
+          godot --headless --path . --script res://tests/test_virtual_joystick.gd
+          godot --headless --path . --script res://tests/test_mobile_camera_touch.gd
+          godot --headless --path . --script res://tests/test_mobile_ui_layout.gd
 
