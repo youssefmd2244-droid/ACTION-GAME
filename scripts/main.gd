@@ -486,18 +486,19 @@ func _apply_language() -> void:
 	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
-			if node_name == "FireButton":
-				button.text = _text("fire")
-			elif node_name == "ReloadButton":
-				button.text = _text("reload")
-				elif node_name == "JumpButton":
+			match node_name:
+				"FireButton":
+					button.text = _text("fire")
+				"ReloadButton":
+					button.text = _text("reload")
+				"BulletTimeButton":
+					button.text = _text("bullet_time")
+				"JumpButton":
 					button.text = "قفز" if is_rtl else "JUMP"
-				elif node_name == "PunchButton":
+				"PunchButton":
 					button.text = "ضرب" if is_rtl else "PUNCH"
-				elif node_name == "HeavyPunchButton":
+				"HeavyPunchButton":
 					button.text = "ضربة قوية" if is_rtl else "HEAVY"
-			else:
-				button.text = _text("bullet_time")
 			_apply_locale_font(button)
 			button.layout_direction = direction
 
