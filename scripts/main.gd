@@ -306,6 +306,101 @@ func _build_world() -> void:
 		marking.position = Vector3(0.0, 0.015, -40.0 + i * 10.0)
 		add_child(marking)
 
+	_spawn_destructible_street_props()
+
+
+func _spawn_destructible_street_props() -> void:
+	for index in range(10):
+		var prop := RigidBody3D.new()
+		prop.name = "DestructibleStreetProp_%02d" % index
+		prop.add_to_group("destructible_props")
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var is_barrel := index % 3 == 0
+		prop.position = Vector3(side * randf_range(5.2, 7.2), 0.65, -14.0 - float(index) * 3.6)
+		prop.mass = 18.0 if is_barrel else 32.0
+		prop.linear_damp = 1.6
+		prop.angular_damp = 2.0
+		prop.set_meta("prop_health", 3 if is_barrel else 5)
+		var visual := MeshInstance3D.new()
+		var prop_material := StandardMaterial3D.new()
+		prop_material.roughness = 0.86
+		if is_barrel:
+			var barrel_mesh := CylinderMesh.new()
+			barrel_mesh.top_radius = 0.38
+			barrel_mesh.bottom_radius = 0.38
+			barrel_mesh.height = 1.15
+			visual.mesh = barrel_mesh
+			prop_material.albedo_color = Color(0.35, 0.18, 0.09)
+		else:
+			var crate_mesh := BoxMesh.new()
+			crate_mesh.size = Vector3(0.95, 0.95, 0.95)
+			visual.mesh = crate_mesh
+			prop_material.albedo_color = Color(0.34, 0.25, 0.16)
+		visual.material_override = prop_material
+		prop.add_child(visual)
+		var collision := CollisionShape3D.new()
+		if is_barrel:
+			var cylinder := CylinderShape3D.new()
+			cylinder.radius = 0.38
+			cylinder.height = 1.15
+			collision.shape = cylinder
+		else:
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.95, 0.95, 0.95)
+			collision.shape = box
+		prop.add_child(collision)
+		add_child(prop)
+
+
+func _damage_destructible(prop: RigidBody3D, damage: int, impact_point: Vector3, impulse_direction: Vector3) -> void:
+	if not is_instance_valid(prop) or not prop.is_in_group("destructible_props"):
+		return
+	var health := int(prop.get_meta("prop_health", 1)) - damage
+	prop.set_meta("prop_health", health)
+	var direction := impulse_direction.normalized()
+	if direction.length_squared() < 0.01:
+		direction = Vector3.UP
+	prop.apply_impulse(direction * (2.8 + float(damage) * 1.8), impact_point - prop.global_position)
+	_spawn_impact_effect(impact_point, Vector3.UP)
+	if health > 0:
+		var visual := prop.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if visual != null:
+			var original_scale := visual.scale
+			var tween := create_tween()
+			tween.tween_property(visual, "scale", original_scale * 0.88, 0.06)
+			tween.tween_property(visual, "scale", original_scale, 0.10)
+		return
+	_spawn_prop_debris(prop.global_position, direction)
+	prop.remove_from_group("destructible_props")
+	prop.queue_free()
+
+
+func _spawn_prop_debris(origin: Vector3, direction: Vector3) -> void:
+	for index in range(4):
+		var fragment := RigidBody3D.new()
+		fragment.name = "PropDebris"
+		fragment.mass = 0.7
+		fragment.linear_damp = 2.4
+		var mesh_instance := MeshInstance3D.new()
+		var fragment_mesh := BoxMesh.new()
+		fragment_mesh.size = Vector3(randf_range(0.12, 0.28), randf_range(0.12, 0.24), randf_range(0.12, 0.28))
+		mesh_instance.mesh = fragment_mesh
+		var debris_material := StandardMaterial3D.new()
+		debris_material.albedo_color = Color(0.31, 0.22, 0.13)
+		debris_material.roughness = 0.9
+		mesh_instance.material_override = debris_material
+		fragment.add_child(mesh_instance)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = fragment_mesh.size
+		collision.shape = shape
+		fragment.add_child(collision)
+		add_child(fragment)
+		fragment.global_position = origin + Vector3(randf_range(-0.22, 0.22), randf_range(0.2, 0.8), randf_range(-0.22, 0.22))
+		var scatter := Vector3(randf_range(-1.0, 1.0), randf_range(0.4, 1.2), randf_range(-1.0, 1.0))
+		fragment.apply_central_impulse((direction + scatter).normalized() * randf_range(2.0, 4.2))
+		get_tree().create_timer(4.0).timeout.connect(fragment.queue_free)
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -1377,6 +1472,8 @@ func _shoot() -> void:
 				enemy_boss_phases.erase(target_id)
 				enemy_attack_windups.erase(target_id)
 				target_body.queue_free()
+		elif hit.collider is RigidBody3D and (hit.collider as RigidBody3D).is_in_group("destructible_props"):
+			_damage_destructible(hit.collider as RigidBody3D, 1, hit.position, aim_direction)
 	_update_hud()
 
 func _process(delta: float) -> void:
@@ -2125,6 +2222,9 @@ func _detonate_grenade(center: Vector3) -> void:
 	tween.tween_property(flash, "scale", Vector3.ONE * 9.0, 0.34)
 	tween.parallel().tween_property(blast_material, "albedo_color:a", 0.0, 0.34)
 	tween.tween_callback(flash.queue_free)
+	for prop in get_tree().get_nodes_in_group("destructible_props"):
+		if prop is RigidBody3D and prop.global_position.distance_to(center) <= 5.2:
+			_damage_destructible(prop as RigidBody3D, 3, center, (prop.global_position - center).normalized())
 	for enemy in enemies:
 		if not is_instance_valid(enemy) or enemy.global_position.distance_to(center) > 5.2:
 			continue
