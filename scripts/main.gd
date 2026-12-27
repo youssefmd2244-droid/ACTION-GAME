@@ -615,12 +615,25 @@ func _build_hud() -> void:
 	slow.name = "BulletTimeButton"
 	slow.pressed.connect(_toggle_slow_motion)
 	controls_layer.add_child(slow)
+
+	var pause_button := Button.new()
+	pause_button.name = "MobilePauseButton"
+	pause_button.text = "Ⅱ"
+	pause_button.custom_minimum_size = Vector2(54, 48)
+	pause_button.anchor_left = 1.0
+	pause_button.anchor_right = 1.0
+	pause_button.position = Vector2(-292, 18)
+	pause_button.add_theme_font_size_override("font_size", 22)
+	pause_button.pressed.connect(_toggle_pause)
+	controls_layer.add_child(pause_button)
+
 	_mark_mobile_control(virtual_joystick)
 	_mark_mobile_control(movement_mode_button)
 	_mark_mobile_control(hero_switch_button)
 	_mark_mobile_control(fire)
 	_mark_mobile_control(reload)
 	_mark_mobile_control(slow)
+	_mark_mobile_control(pause_button)
 	get_viewport().size_changed.connect(_layout_mobile_controls)
 	_layout_mobile_controls()
 
@@ -649,6 +662,8 @@ func _layout_mobile_controls() -> void:
 			next_position.x += safe_margin
 		if control.anchor_top >= 0.9:
 			next_position.y -= safe_margin
+		elif control.anchor_bottom <= 0.1:
+			next_position.y += safe_margin
 		control.position = next_position
 		control.scale = Vector2.ONE * ui_scale
 
