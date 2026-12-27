@@ -94,7 +94,8 @@ func _setup_input_actions() -> void:
 		"move_back": KEY_S,
 		"move_left": KEY_A,
 		"move_right": KEY_D,
-		"sprint": KEY_SHIFT
+		"sprint": KEY_SHIFT,
+		"jump": KEY_SPACE
 	}
 	for action_name in actions:
 		if not InputMap.has_action(action_name):
@@ -368,6 +369,7 @@ func _build_hud() -> void:
 	_add_hold_button("S", Vector2(92, -78), "move_back")
 	_add_hold_button("A", Vector2(20, -78), "move_left")
 	_add_hold_button("D", Vector2(164, -78), "move_right")
+	_add_hold_button("RUN", Vector2(92, -222), "sprint")
 
 	hero_switch_button = Button.new()
 	hero_switch_button.name = "HeroSwitchButton"
@@ -401,6 +403,10 @@ func _build_hud() -> void:
 	reload.name = "ReloadButton"
 	reload.pressed.connect(_reload_weapon)
 	controls_layer.add_child(reload)
+
+	_add_action_button("JumpButton", "JUMP", Vector2(-104, -228), _jump)
+	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
+	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -477,13 +483,19 @@ func _apply_language() -> void:
 	dialogue_label.layout_direction = direction
 	dialogue_label.text_direction = TextServer.DIRECTION_RTL if is_rtl else TextServer.DIRECTION_LTR
 	next_dialogue_button.layout_direction = direction
-	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton"]:
+	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
 			if node_name == "FireButton":
 				button.text = _text("fire")
 			elif node_name == "ReloadButton":
 				button.text = _text("reload")
+				elif node_name == "JumpButton":
+					button.text = "قفز" if is_rtl else "JUMP"
+				elif node_name == "PunchButton":
+					button.text = "ضرب" if is_rtl else "PUNCH"
+				elif node_name == "HeavyPunchButton":
+					button.text = "ضربة قوية" if is_rtl else "HEAVY"
 			else:
 				button.text = _text("bullet_time")
 			_apply_locale_font(button)
@@ -602,6 +614,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_G:
 		_melee_attack(true)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+		_jump()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_V:
 		_dodge()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_Q:
 		_switch_hero()
@@ -609,6 +623,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _add_action_button(node_name: String, caption: String, offset: Vector2, callback: Callable) -> void:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.custom_minimum_size = Vector2(94, 64)
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.position = offset
+	button.add_theme_font_size_override("font_size", 15)
+	button.pressed.connect(callback)
+	controls_layer.add_child(button)
+
+func _jump() -> void:
+	if not game_started or mission_dialogue_active or player_health <= 0:
+		return
+	if player.is_on_floor():
+		player.velocity.y = 7.0
+		_set_hero_animation("run", true)
 
 func _rotate_camera(relative: Vector2) -> void:
 	if is_instance_valid(player):
