@@ -853,6 +853,13 @@ func _spawn_boss() -> void:
 	enemy_attack_windups[boss_id] = 0.0
 
 func _clear_enemies() -> void:
+	for cover in get_tree().get_nodes_in_group("boss_cover"):
+		cover.queue_free()
+	for grenade_data in active_grenades:
+		var grenade_node := grenade_data.get("node") as Node3D
+		if is_instance_valid(grenade_node):
+			grenade_node.queue_free()
+	active_grenades.clear()
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
@@ -1972,7 +1979,7 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 			boss.set_meta("cover_timer", cover_timer)
 		if bool(boss.get_meta("use_cover", false)):
 			var cover_side := -1.0 if player.global_position.x >= boss.global_position.x else 1.0
-			var cover_goal := Vector3(cover_side * 3.25, boss.global_position.y, -53.5)
+			var cover_goal := Vector3(cover_side * 5.1, boss.global_position.y, -53.5)
 			var cover_vector := cover_goal - boss.global_position
 			cover_vector.y = 0.0
 			if cover_vector.length() > 0.8:
@@ -2191,6 +2198,7 @@ func _spawn_boss_cover() -> void:
 	for side in [-1.0, 1.0]:
 		var cover := StaticBody3D.new()
 		cover.name = "BossStreetBarricade"
+		cover.add_to_group("boss_cover")
 		cover.position = Vector3(side * 3.25, 0.0, -53.5)
 		var block := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
