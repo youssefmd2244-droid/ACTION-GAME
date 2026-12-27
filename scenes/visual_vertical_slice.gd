@@ -149,6 +149,17 @@ func _build_ground_and_road() -> void:
 		puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _build_city_block() -> void:
+	if ResourceLoader.exists("res://assets/generated/cairo_facade.glb"):
+		var facade_pack := load("res://assets/generated/cairo_facade.glb") as PackedScene
+		if facade_pack != null:
+			for side in [-1.0, 1.0]:
+				for segment in range(5):
+					var facade := facade_pack.instantiate() as Node3D
+					facade.name = "Generated_CC0_Cairo_Facade"
+					facade.position = Vector3(side * 14.0, 0.0, -38.0 + float(segment) * 19.0)
+					facade.scale = Vector3(1.35, 1.35, 1.35)
+					add_child(facade)
+			return
 	var plaster := _material(Color(0.34, 0.29, 0.24), 0.94)
 	var aged_plaster := _material(Color(0.23, 0.22, 0.20), 0.96)
 	var dark_metal := _material(Color(0.045, 0.055, 0.065), 0.38, 0.62)
