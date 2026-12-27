@@ -1,0 +1,41 @@
+name: CodeQL Security Analysis
+
+on:
+  push:
+    branches:
+      - feature/cloud-3d-asset-pipeline
+    paths:
+      - '**.py'
+      - '.github/workflows/codeql.yml'
+  pull_request:
+    branches:
+      - feature/cloud-3d-asset-pipeline
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyze-python:
+    name: Analyze Python tooling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:python'
+
+# CodeQL does not analyze GDScript; Godot import and gameplay smoke tests remain separate.
