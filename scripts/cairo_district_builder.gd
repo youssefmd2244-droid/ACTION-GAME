@@ -73,6 +73,14 @@ func _build_shop_fronts() -> void:
 			sign_text.outline_size = 6
 			sign_text.outline_modulate = Color(0.07, 0.045, 0.025)
 			facade.add_child(sign_text)
+			# Fabric shop awning with alternating sun-faded stripes.
+			var awning_mat_a := _mat(Color(0.55, 0.16, 0.09), 0.9)
+			var awning_mat_b := _mat(Color(0.82, 0.72, 0.56), 0.92)
+			_box(facade, "ShopAwningFrame", Vector3(-side * 1.32, 2.12, 1.55), Vector3(0.82, 0.12, 2.85), wall_mat)
+			for stripe in range(7):
+				_box(facade, "AwningStripe_%02d" % stripe, Vector3(-side * 1.42, 2.02, 0.28 + float(stripe) * 0.42), Vector3(0.62, 0.08, 0.38), awning_mat_a if stripe % 2 == 0 else awning_mat_b)
+			for support_z in [-0.05, 3.15]:
+				_box(facade, "AwningSupport_%s" % str(support_z), Vector3(-side * 1.2, 2.0, support_z), Vector3(0.08, 0.72, 0.08), _mat(Color(0.18, 0.17, 0.15), 0.8))
 			var shutter := _mat(Color(0.12, 0.14, 0.16), 0.58)
 			_box(facade, "RollerShutter", Vector3(-side * 1.12, 1.0, -1.55), Vector3(0.08, 2.0, 2.5), shutter)
 			for slat in range(7):
