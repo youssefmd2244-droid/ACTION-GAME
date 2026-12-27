@@ -456,14 +456,18 @@ func _build_player() -> void:
 func _set_hero_animation(animation_name: String, one_shot: bool = false) -> void:
 	if not is_instance_valid(player):
 		return
-	var model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	var is_youssef := player == hero_youssef
+	var model_name := "Youssef_Reference_Model" if is_youssef else "Togeet_Reference_Model"
 	var model := player.get_node_or_null(model_name) as Node3D
 	if model == null:
 		return
+	var resolved_animation := animation_name
+	if not one_shot and (animation_name == "walk" or animation_name == "run"):
+		resolved_animation = ("youssef_" if is_youssef else "togeet_") + animation_name
 	if one_shot:
-		HERO_MODELS.play_oneshot(model, animation_name)
+		HERO_MODELS.play_oneshot(model, resolved_animation)
 	else:
-		HERO_MODELS.play_animation(model, animation_name)
+		HERO_MODELS.play_animation(model, resolved_animation)
 
 func _switch_hero() -> void:
 	if not game_started or not is_instance_valid(player):
