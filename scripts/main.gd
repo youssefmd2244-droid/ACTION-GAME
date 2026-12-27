@@ -1116,6 +1116,75 @@ func _spawn_boss() -> void:
 	boss.set_meta("attack_count", 0)
 	enemy_attack_windups[boss_id] = 0.0
 
+func _spawn_nour_boss() -> void:
+	_spawn_boss()
+	if enemies.is_empty():
+		return
+	var nour := enemies.back()
+	nour.name = "Nour_AlHaddad_Smoke_Assassin"
+	nour.set_meta("villain_id", "nour")
+	nour.set_meta("boss_archetype", "smoke_assassin")
+	nour.position = Vector3(3.5, 0.0, -56.0)
+	var body := nour.get_node_or_null("BossBody") as MeshInstance3D
+	if body != null:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.12, 0.075, 0.19)
+		material.metallic = 0.22
+		material.roughness = 0.42
+		body.material_override = material
+	var insignia := nour.get_node_or_null("BossInsignia") as MeshInstance3D
+	if insignia != null and insignia.material_override is StandardMaterial3D:
+		var mark := insignia.material_override as StandardMaterial3D
+		mark.albedo_color = Color(0.48, 0.12, 0.82)
+		mark.emission = Color(0.24, 0.035, 0.58)
+	var phase_light := nour.get_node_or_null("BossPhaseLight") as OmniLight3D
+	if phase_light != null:
+		phase_light.light_color = Color(0.56, 0.22, 0.92)
+	enemy_health[nour.get_instance_id()] = 24
+	enemy_armor[nour.get_instance_id()] = 0
+	boss_name_label.text = "NOUR AL-HADDAD" if not current_locale.begins_with("ar") else "نور الحداد"
+	if is_instance_valid(hit_feedback_label):
+		hit_feedback_label.text = "SMOKE ASSASSIN — WATCH THE DECOYS" if not current_locale.begins_with("ar") else "قاتلة الدخان — احذر الخدع"
+		hit_feedback_timer = 2.5
+
+func _nour_smoke_reposition_target(source: Vector3, player_position: Vector3, side: float) -> Vector3:
+	var away := (source - player_position).normalized()
+	var lateral := Vector3(-away.z, 0.0, away.x) * side
+	return source + away * 3.8 + lateral * 4.2
+
+func _spawn_nour_smoke_burst(position: Vector3) -> Node3D:
+	var cloud := Node3D.new()
+	cloud.name = "NourSmokeBurst"
+	cloud.global_position = position
+	var puff := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.35
+	sphere.height = 2.7
+	puff.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.24, 0.12, 0.34, 0.48)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = Color(0.19, 0.06, 0.32)
+	puff.material_override = material
+	cloud.add_child(puff)
+	add_child(cloud)
+	cloud.set_meta("life", 1.15)
+	cloud.add_to_group("nour_smoke_effects")
+	return cloud
+
+func _update_nour_smoke_effects(delta: float) -> void:
+	for cloud in get_tree().get_nodes_in_group("nour_smoke_effects"):
+		if not is_instance_valid(cloud):
+			continue
+		var life := float(cloud.get_meta("life", 0.0)) - delta
+		cloud.set_meta("life", life)
+		cloud.scale = Vector3.ONE * (1.0 + (1.15 - maxf(0.0, life)) * 0.35)
+		if life <= 0.0:
+			cloud.queue_free()
+
+
 func _clear_enemies() -> void:
 	for cover in get_tree().get_nodes_in_group("boss_cover"):
 		cover.queue_free()
@@ -1277,8 +1346,12 @@ func _update_side_mission_evidence() -> void:
 			if side_evidence_collected >= 3:
 				side_evidence_complete = true
 				reserve_ammo += _side_mission_reward(side_evidence_collected)
-				mission_label.text = "SIDE MISSION COMPLETE — +30 AMMO" if not current_locale.begins_with("ar") else "اكتملت المهمة الجانبية — +30 ذخيرة"
+				mission_phase = "side_boss"
+				mission_label.text = "CHAPTER 06 — NOUR AL-HADDAD: THE SMOKE TRAIL" if not current_locale.begins_with("ar") else "الفصل السادس — نور الحداد: أثر الدخان"
+				if is_instance_valid(dialogue_label):
+					dialogue_label.text = "نور: كنت بتدور على الحقيقة؟ تعالى ورايا!" if current_locale.begins_with("ar") else "Nour: Looking for the truth? Try to keep up."
 				_build_side_mission_evidence()
+				_spawn_nour_boss()
 			else:
 				mission_label.text = ("بلاغ مفقود — الأدلة: " if current_locale.begins_with("ar") else "THE LOST DISPATCH — CLUES: ") + str(side_evidence_collected) + "/3"
 			_update_hud()
@@ -1328,6 +1401,12 @@ func _update_mission_progress() -> void:
 		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
 		_spawn_rooftop_reveal()
 		_begin_ending_dialogue()
+	elif mission_phase == "side_boss" and enemies.is_empty():
+		mission_phase = "complete"
+		mission_label.text = "CHAPTER 06 COMPLETE — NOUR ESCAPED" if not current_locale.begins_with("ar") else "اكتمل الفصل السادس — نور اختفت وسط الدخان"
+		if is_instance_valid(dialogue_label):
+			dialogue_label.text = "نور: دي كانت مجرد رسالة... المحاسب مستنيك." if current_locale.begins_with("ar") else "Nour: That was only a message... The Accountant is waiting."
+		_update_hud()
 
 func _update_hud() -> void:
 	var is_arabic := current_locale.begins_with("ar")
@@ -1764,7 +1843,7 @@ func _physics_process(delta: float) -> void:
 			_set_hero_animation("run")
 		else:
 			_set_hero_animation("walk")
-	if mission_phase == "combat" or mission_phase == "boss":
+	if mission_phase in ["combat", "boss", "side_boss"]:
 		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
@@ -1930,6 +2009,7 @@ func _process(delta: float) -> void:
 	_update_grenades(delta)
 	_update_boss_hazards(delta)
 	_update_side_mission_evidence()
+	_update_nour_smoke_effects(delta)
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
@@ -2831,6 +2911,27 @@ func _trigger_boss_phase_transition(boss: CharacterBody3D, boss_id: int, phase: 
 
 func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
 	enemy_attack_cooldowns[boss_id] = cooldown
+	if String(boss.get_meta("boss_archetype", "")) == "smoke_assassin":
+		var smoke_timer := float(boss.get_meta("smoke_reposition_timer", 2.8)) - delta
+		if smoke_timer <= 0.0 and distance < 18.0 and not boss.has_meta("smoke_relocation_target"):
+			_spawn_nour_smoke_burst(boss.global_position)
+			var side := -1.0 if int(boss.get_instance_id()) % 2 == 0 else 1.0
+			boss.set_meta("smoke_relocation_target", _nour_smoke_reposition_target(boss.global_position, player.global_position, side))
+			boss.set_meta("smoke_reposition_timer", 5.2)
+		elif not boss.has_meta("smoke_relocation_target"):
+			boss.set_meta("smoke_reposition_timer", smoke_timer)
+		if boss.has_meta("smoke_relocation_target"):
+			var smoke_target: Vector3 = boss.get_meta("smoke_relocation_target")
+			var smoke_direction := smoke_target - boss.global_position
+			smoke_direction.y = 0.0
+			if smoke_direction.length() > 0.85:
+				boss.velocity.x = smoke_direction.normalized().x * 4.1
+				boss.velocity.z = smoke_direction.normalized().z * 4.1
+				boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
+				return
+			boss.remove_meta("smoke_relocation_target")
+			boss.velocity.x = 0.0
+			boss.velocity.z = 0.0
 	var attack_range := 2.35
 	var preferred_range := 3.0 if phase == 1 else (5.0 if phase == 2 else 5.8)
 	var windup := maxf(0.0, float(enemy_attack_windups.get(boss_id, 0.0)) - delta)
