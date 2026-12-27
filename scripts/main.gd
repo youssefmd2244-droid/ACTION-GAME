@@ -74,6 +74,8 @@ var movement_mode_button: Button
 var slide_timer := 0.0
 var slide_cooldown := 0.0
 var slide_direction := Vector3.ZERO
+var cover_stance := false
+var cover_status_timer := 0.0
 var combo_stage := 0
 var combo_window := 0.0
 var finisher_pulse_active := false
@@ -139,13 +141,13 @@ func _setup_input_actions() -> void:
 		"slide": KEY_C, "switch_hero": KEY_Q,
 		"pause": KEY_ESCAPE, "lock_on": KEY_T,
 		"target_next": KEY_E, "target_previous": KEY_Z,
-		"parry": KEY_X
+		"parry": KEY_X, "cover": KEY_CTRL
 	}
 	var action_names := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "parry", "slide", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
+		"melee_heavy", "dodge", "parry", "slide", "cover", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
 	]
 	for action_name in action_names:
 		if not InputMap.has_action(action_name):
@@ -173,7 +175,8 @@ func _setup_input_actions() -> void:
 		"look_down": [JOY_AXIS_RIGHT_Y, 1.0],
 		"look_left": [JOY_AXIS_RIGHT_X, -1.0],
 		"look_right": [JOY_AXIS_RIGHT_X, 1.0],
-		"fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0]
+		"fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+		"cover": [JOY_AXIS_TRIGGER_LEFT, 1.0]
 	}
 	for action_name in axis_bindings:
 		var motion := InputEventJoypadMotion.new()
@@ -358,6 +361,7 @@ func _switch_hero() -> void:
 	_rumble_gamepads(0.12, 0.28, 0.09)
 	combo_stage = 0
 	combo_window = 0.0
+	_set_cover_stance(false)
 	var old_player := player
 	var next_player := hero_togeet if player == hero_youssef else hero_youssef
 	var old_collision := old_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
@@ -596,6 +600,7 @@ func _build_hud() -> void:
 	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
 	_add_action_button("SlideButton", "SLIDE", Vector2(-214, -306), _slide)
 	_add_action_button("ParryButton", "PARRY", Vector2(-214, -384), _parry)
+	_add_action_button("CoverButton", "COVER", Vector2(-104, -384), _toggle_cover_stance)
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -1002,6 +1007,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dodge()
 	elif event.is_action_pressed("parry") and not event.is_echo():
 		_parry()
+	elif event.is_action_pressed("cover") and not event.is_echo():
+		_toggle_cover_stance()
 	elif event.is_action_pressed("slide") and not event.is_echo():
 		_slide()
 	elif event.is_action_pressed("switch_hero") and not event.is_echo():
@@ -1043,6 +1050,61 @@ func _toggle_movement_mode() -> void:
 			node.visible = not joystick_mode
 	if is_instance_valid(movement_mode_button):
 		movement_mode_button.text = _text("joystick") if joystick_mode else _text("dpad")
+
+func _is_near_cover(max_distance: float = 1.45) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var origin := player.global_position + Vector3.UP * 0.72
+	var directions := [
+		Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT,
+		(Vector3.FORWARD + Vector3.LEFT).normalized(),
+		(Vector3.FORWARD + Vector3.RIGHT).normalized(),
+		(Vector3.BACK + Vector3.LEFT).normalized(),
+		(Vector3.BACK + Vector3.RIGHT).normalized()
+	]
+	for direction in directions:
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * max_distance)
+		query.exclude = [player.get_rid()]
+		query.collide_with_areas = false
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty() and hit.get("collider") is StaticBody3D:
+			return true
+	return false
+
+
+func _set_cover_stance(enabled: bool) -> void:
+	if not is_instance_valid(player):
+		return
+	cover_stance = enabled
+	var collision := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision != null and collision.shape is CapsuleShape3D:
+		var capsule := collision.shape as CapsuleShape3D
+		capsule.height = 1.15 if enabled else 1.8
+		collision.position.y = 0.575 if enabled else 0.9
+	if is_instance_valid(camera_pivot):
+		camera_pivot.position.y = 1.02 if enabled else 1.55
+	if is_instance_valid(hit_feedback_label):
+		hit_feedback_label.text = "IN COVER" if enabled else ""
+		hit_feedback_timer = 0.7 if enabled else 0.0
+	_rumble_gamepads(0.05, 0.10, 0.05)
+
+
+func _toggle_cover_stance() -> void:
+	if not game_started or mission_dialogue_active or player_health <= 0 or slide_timer > 0.0 or dodge_timer > 0.0:
+		return
+	if cover_stance:
+		_set_cover_stance(false)
+	elif _is_near_cover():
+		_set_cover_stance(true)
+	else:
+		if is_instance_valid(hit_feedback_label):
+			hit_feedback_label.text = "NO COVER NEARBY"
+			hit_feedback_timer = 0.8
+
+
+func _cover_speed_multiplier() -> float:
+	return 0.48
+
 
 func _jump() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or slide_timer > 0.0:
@@ -1119,6 +1181,11 @@ func _physics_process(delta: float) -> void:
 	if absf(look_x) + absf(look_y) > 0.01:
 		_rotate_camera(Vector2(look_x, look_y) * GAMEPAD_LOOK_SPEED * delta)
 	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
+	if cover_stance:
+		if not _is_near_cover(1.7):
+			_set_cover_stance(false)
+		else:
+			active_speed *= _cover_speed_multiplier()
 	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
 	if sprinting:
 		active_speed *= 1.45
@@ -1706,7 +1773,7 @@ func _has_enemy_line_of_sight(enemy: CharacterBody3D) -> bool:
 	if not is_instance_valid(player):
 		return false
 	var origin := enemy.global_position + Vector3.UP * 1.1
-	var target := player.global_position + Vector3.UP * 0.9
+	var target := player.global_position + Vector3.UP * (0.48 if cover_stance else 0.9)
 	var query := PhysicsRayQueryParameters3D.create(origin, target)
 	query.exclude = [enemy.get_rid()]
 	query.collide_with_areas = false
