@@ -97,6 +97,7 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 		"jump": {"loop": false, "duration": 0.55, "arm": 0.42, "leg": 0.34},
 		"slide": {"loop": false, "duration": 0.58, "arm": 0.7, "leg": 0.3},
 		"hit_react": {"loop": false, "duration": 0.34, "arm": 0.55, "leg": 0.08},
+		"dodge": {"loop": false, "duration": 0.55, "arm": 0.82, "leg": 0.52},
 		"reload": {"loop": false, "duration": 0.9, "arm": 0.4, "leg": 0.0},
 		"shoot": {"loop": false, "duration": 0.24, "arm": 0.16, "leg": 0.0}
 	}
@@ -131,6 +132,12 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 			elif clip_name == "hit_react" and pivot_name.ends_with("Arm"):
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
 				anim.track_insert_key(track, anim.length * 0.3, Vector3(-0.65, 0, 0.25))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "dodge":
+				var side_sign := -1.0 if pivot_name == "LeftLeg" or pivot_name == "RightArm" else 1.0
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.28, Vector3(side_sign * amplitude * 0.85, 0, side_sign * 0.18))
+				anim.track_insert_key(track, anim.length * 0.72, Vector3(-side_sign * amplitude * 0.45, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3.ZERO)
 			elif clip_name == "reload" and pivot_name == "RightArm":
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
