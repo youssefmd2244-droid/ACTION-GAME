@@ -116,40 +116,71 @@ func _load_locales() -> void:
 		push_error("Localization JSON is invalid.")
 
 func _setup_input_actions() -> void:
-	var actions := {
-		"move_forward": KEY_W,
-		"move_back": KEY_S,
-		"move_left": KEY_A,
-		"move_right": KEY_D,
-		"sprint": KEY_SHIFT,
-		"jump": KEY_SPACE
+	# One shared action map keeps keyboard/mouse, gamepad and touch controls in sync.
+	var key_bindings := {
+		"move_forward": KEY_W, "move_back": KEY_S,
+		"move_left": KEY_A, "move_right": KEY_D,
+		"sprint": KEY_SHIFT, "jump": KEY_SPACE,
+		"reload": KEY_R, "melee_light": KEY_F,
+		"melee_heavy": KEY_G, "dodge": KEY_V,
+		"slide": KEY_C, "switch_hero": KEY_Q,
+		"pause": KEY_ESCAPE
 	}
-	for action_name in actions:
+	var action_names := [
+		"move_forward", "move_back", "move_left", "move_right",
+		"look_left", "look_right", "look_up", "look_down",
+		"sprint", "jump", "fire", "reload", "melee_light",
+		"melee_heavy", "dodge", "slide", "switch_hero", "pause"
+	]
+	for action_name in action_names:
 		if not InputMap.has_action(action_name):
 			InputMap.add_action(action_name)
+		InputMap.action_erase_events(action_name)
+		InputMap.action_set_deadzone(action_name, 0.2)
+
+	for action_name in key_bindings:
 		var key_event := InputEventKey.new()
-		key_event.physical_keycode = actions[action_name]
+		key_event.physical_keycode = key_bindings[action_name]
 		InputMap.action_add_event(action_name, key_event)
 
-	# Standard left-stick movement for Xbox/PlayStation-compatible controllers.
-	var stick_bindings := {
+	# Mouse remains the primary PC firing control.
+	var mouse_fire := InputEventMouseButton.new()
+	mouse_fire.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event("fire", mouse_fire)
+
+	# Left stick movement and right stick camera look.
+	var axis_bindings := {
 		"move_forward": [JOY_AXIS_LEFT_Y, -1.0],
 		"move_back": [JOY_AXIS_LEFT_Y, 1.0],
 		"move_left": [JOY_AXIS_LEFT_X, -1.0],
-		"move_right": [JOY_AXIS_LEFT_X, 1.0]
+		"move_right": [JOY_AXIS_LEFT_X, 1.0],
+		"look_up": [JOY_AXIS_RIGHT_Y, -1.0],
+		"look_down": [JOY_AXIS_RIGHT_Y, 1.0],
+		"look_left": [JOY_AXIS_RIGHT_X, -1.0],
+		"look_right": [JOY_AXIS_RIGHT_X, 1.0],
+		"fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0]
 	}
-	for action_name in stick_bindings:
+	for action_name in axis_bindings:
 		var motion := InputEventJoypadMotion.new()
-		motion.axis = stick_bindings[action_name][0]
-		motion.axis_value = stick_bindings[action_name][1]
+		motion.axis = axis_bindings[action_name][0]
+		motion.axis_value = axis_bindings[action_name][1]
 		InputMap.action_add_event(action_name, motion)
 
-	var sprint_button := InputEventJoypadButton.new()
-	sprint_button.button_index = JOY_BUTTON_LEFT_STICK
-	InputMap.action_add_event("sprint", sprint_button)
-	var jump_button := InputEventJoypadButton.new()
-	jump_button.button_index = JOY_BUTTON_A
-	InputMap.action_add_event("jump", jump_button)
+	# Standard Xbox / PlayStation face, shoulder and menu button layout.
+	var button_bindings := {
+		"sprint": JOY_BUTTON_LEFT_STICK,
+		"jump": JOY_BUTTON_A,
+		"melee_light": JOY_BUTTON_X,
+		"melee_heavy": JOY_BUTTON_Y,
+		"dodge": JOY_BUTTON_B,
+		"switch_hero": JOY_BUTTON_LEFT_SHOULDER,
+		"reload": JOY_BUTTON_RIGHT_SHOULDER,
+		"pause": JOY_BUTTON_START
+	}
+	for action_name in button_bindings:
+		var button_event := InputEventJoypadButton.new()
+		button_event.button_index = button_bindings[action_name]
+		InputMap.action_add_event(action_name, button_event)
 
 func _build_world() -> void:
 	world_environment = WorldEnvironment.new()
@@ -826,21 +857,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_camera(event.relative)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.4:
 		_rotate_camera(event.relative)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_R:
+
+	# Use actions rather than device-specific key checks so every device reaches
+	# the same gameplay functions. UI controls consume their own pointer events.
+	if event.is_action_pressed("fire") and not event.is_echo():
+		_shoot()
+	elif event.is_action_pressed("reload") and not event.is_echo():
 		_reload_weapon()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
+	elif event.is_action_pressed("melee_light") and not event.is_echo():
 		_melee_attack(false)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_G:
+	elif event.is_action_pressed("melee_heavy") and not event.is_echo():
 		_melee_attack(true)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+	elif event.is_action_pressed("jump") and not event.is_echo():
 		_jump()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_V:
+	elif event.is_action_pressed("dodge") and not event.is_echo():
 		_dodge()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_C:
+	elif event.is_action_pressed("slide") and not event.is_echo():
 		_slide()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_Q:
+	elif event.is_action_pressed("switch_hero") and not event.is_echo():
 		_switch_hero()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	elif event.is_action_pressed("pause") and not event.is_echo():
 		_toggle_pause()
 
 func _add_action_button(node_name: String, caption: String, offset: Vector2, callback: Callable) -> void:
@@ -928,6 +964,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var z := joystick_vector.y if joystick_mode else Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
+	var look_x := Input.get_action_strength("look_right") - Input.get_action_strength("look_left")
+	var look_y := Input.get_action_strength("look_down") - Input.get_action_strength("look_up")
+	if absf(look_x) + absf(look_y) > 0.01:
+		_rotate_camera(Vector2(look_x, look_y) * 1800.0 * delta)
 	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
 	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
 	if sprinting:
