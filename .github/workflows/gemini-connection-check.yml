@@ -1,3 +1,4 @@
+# Re-run trigger: verify the repository secret after configuration.
 name: Gemini API Connection Check
 
 on:
