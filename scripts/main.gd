@@ -1057,6 +1057,32 @@ func _spawn_boss() -> void:
 	red.emission = Color(0.35, 0.01, 0.02)
 	insignia.material_override = red
 	boss.add_child(insignia)
+	var phase_light := OmniLight3D.new()
+	phase_light.name = "BossPhaseLight"
+	phase_light.position = Vector3(0.0, 1.25, 0.0)
+	phase_light.omni_range = 5.5
+	phase_light.light_energy = 0.0
+	phase_light.shadow_enabled = false
+	phase_light.visible = false
+	boss.add_child(phase_light)
+	var attack_warning := MeshInstance3D.new()
+	attack_warning.name = "BossAttackWarning"
+	var warning_ring := TorusMesh.new()
+	warning_ring.inner_radius = 0.88
+	warning_ring.outer_radius = 1.0
+	attack_warning.mesh = warning_ring
+	attack_warning.rotation.x = PI * 0.5
+	attack_warning.position.y = 0.055
+	var warning_material := StandardMaterial3D.new()
+	warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	warning_material.albedo_color = Color(1.0, 0.22, 0.035, 0.78)
+	warning_material.emission_enabled = true
+	warning_material.emission = Color(1.0, 0.08, 0.015)
+	warning_material.emission_energy_multiplier = 2.2
+	attack_warning.material_override = warning_material
+	attack_warning.visible = false
+	boss.add_child(attack_warning)
 	add_child(boss)
 	_spawn_boss_cover()
 	enemies.append(boss)
@@ -1067,6 +1093,8 @@ func _spawn_boss() -> void:
 	enemy_hit_stun[boss_id] = 0.0
 	enemy_is_boss[boss_id] = true
 	enemy_boss_phases[boss_id] = 1
+	boss.set_meta("last_phase", 1)
+	boss.set_meta("attack_count", 0)
 	enemy_attack_windups[boss_id] = 0.0
 
 func _clear_enemies() -> void:
@@ -1135,7 +1163,13 @@ func _update_hud() -> void:
 		boss_name_label.visible = active_boss_health >= 0
 		if active_boss_health >= 0:
 			boss_health_bar.value = active_boss_health
-			boss_name_label.text = _text("boss")
+			var active_phase := 1
+			for enemy in enemies:
+				if is_instance_valid(enemy) and bool(enemy_is_boss.get(enemy.get_instance_id(), false)):
+					active_phase = int(enemy_boss_phases.get(enemy.get_instance_id(), 1))
+					break
+			var phase_title := ("المرحلة " + ("الأولى" if active_phase == 1 else ("الثانية" if active_phase == 2 else "الأخيرة"))) if current_locale.begins_with("ar") else ("PHASE " + ("I" if active_phase == 1 else ("II" if active_phase == 2 else "III — RAGE")))
+			boss_name_label.text = _text("boss") + "  |  " + phase_title
 
 
 func _toggle_lock_on() -> void:
@@ -1575,7 +1609,10 @@ func _update_enemies(delta: float) -> void:
 		pursuit_vector.y = 0.0
 		if is_boss:
 			var boss_hp := int(enemy_health.get(enemy_id, 28))
-			var boss_phase := 2 if boss_hp <= 14 else 1
+			var boss_phase := _boss_phase_for_health(boss_hp)
+			var previous_phase := int(enemy_boss_phases.get(enemy_id, 1))
+			if boss_phase > previous_phase:
+				_trigger_boss_phase_transition(enemy, boss_id, boss_phase)
 			enemy_boss_phases[enemy_id] = boss_phase
 			_update_boss_ai(enemy, enemy_id, delta, distance, to_player, cooldown, boss_phase)
 			enemy_attack_cooldowns[enemy_id] = float(enemy_attack_cooldowns.get(enemy_id, 0.0))
@@ -2391,15 +2428,107 @@ func _fire_sniper_shot(sniper: CharacterBody3D, damage: int, distance: float) ->
 			mission_label.text = _text("mission_failed")
 
 
+func _boss_phase_for_health(health: int) -> int:
+	if health <= 7:
+		return 3
+	if health <= 14:
+		return 2
+	return 1
+
+
 func _select_boss_attack_kind(phase: int, attack_count: int, distance: float) -> String:
-	if phase >= 2 and attack_count % 2 == 1 and distance > 3.8:
+	if phase >= 3:
+		if attack_count % 3 == 0 and distance > 3.8:
+			return "shockwave"
+		if attack_count % 3 == 1:
+			return "quake"
+	elif phase >= 2 and attack_count % 2 == 1 and distance > 3.8:
 		return "shockwave"
 	return "slam"
+
+
+func _boss_attack_reach(attack_kind: String) -> float:
+	match attack_kind:
+		"shockwave":
+			return 7.0
+		"quake":
+			return 8.5
+		_:
+			return 3.25
+
+
+func _boss_attack_windup(phase: int, attack_kind: String) -> float:
+	if attack_kind == "quake":
+		return 0.98
+	if attack_kind == "shockwave":
+		return 0.95 if phase == 1 else (0.82 if phase == 2 else 0.68)
+	return 0.68 if phase == 1 else (0.48 if phase == 2 else 0.36)
+
+
+func _boss_attack_damage(phase: int, attack_kind: String) -> int:
+	var damage := 11 if phase == 1 else (15 if phase == 2 else 18)
+	if attack_kind == "shockwave":
+		damage = 13 if phase == 2 else (16 if phase >= 3 else 11)
+	elif attack_kind == "quake":
+		damage = 20
+	match current_difficulty:
+		"story":
+			damage = maxi(3, int(round(float(damage) * 0.45)))
+		"hard":
+			damage = int(round(float(damage) * 1.25))
+		"extreme":
+			damage = int(round(float(damage) * 1.55))
+	return damage
+
+
+func _set_boss_attack_warning(boss: CharacterBody3D, attack_kind: String, enabled: bool) -> void:
+	var warning := boss.get_node_or_null("BossAttackWarning") as MeshInstance3D
+	if warning == null:
+		return
+	warning.visible = enabled
+	if not enabled:
+		return
+	var reach := _boss_attack_reach(attack_kind)
+	warning.scale = Vector3(reach, reach, reach)
+	var warning_material := warning.material_override as StandardMaterial3D
+	if warning_material != null:
+		var warning_color := Color(1.0, 0.035, 0.015) if attack_kind == "quake" else (Color(1.0, 0.32, 0.025) if attack_kind == "shockwave" else Color(1.0, 0.12, 0.015))
+		warning_material.albedo_color = Color(warning_color.r, warning_color.g, warning_color.b, 0.72)
+		warning_material.emission = warning_color
+
+
+func _trigger_boss_phase_transition(boss: CharacterBody3D, boss_id: int, phase: int) -> void:
+	boss.set_meta("last_phase", phase)
+	boss.set_meta("use_cover", false)
+	enemy_attack_windups[boss_id] = 0.0
+	enemy_attack_cooldowns[boss_id] = 0.55
+	_set_boss_attack_warning(boss, "", false)
+	var body := boss.get_node_or_null("BossBody") as MeshInstance3D
+	if body != null and body.material_override is StandardMaterial3D:
+		var material := (body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		material.emission_enabled = true
+		material.emission = Color(0.95, 0.08, 0.012) if phase == 3 else Color(0.95, 0.24, 0.025)
+		material.emission_energy_multiplier = 1.8 if phase == 3 else 1.15
+		body.material_override = material
+	var phase_light := boss.get_node_or_null("BossPhaseLight") as OmniLight3D
+	if phase_light != null:
+		phase_light.visible = true
+		phase_light.light_color = Color(1.0, 0.055, 0.018) if phase == 3 else Color(1.0, 0.28, 0.045)
+		phase_light.light_energy = 2.4 if phase == 3 else 1.35
+		var light_tween := create_tween()
+		light_tween.tween_property(phase_light, "light_energy", 0.9 if phase == 3 else 0.55, 0.7)
+	if is_instance_valid(hit_feedback_label):
+		hit_feedback_label.text = ("غضب فؤاد! المرحلة الأخيرة" if current_locale.begins_with("ar") and phase == 3 else ("فؤاد كشف نفسه! المرحلة الثانية" if current_locale.begins_with("ar") else ("FOUAD — FINAL RAGE!" if phase == 3 else "FOUAD — ARMOR BROKEN!")))
+		hit_feedback_timer = 1.8
+	_play_combat_sfx("impact", -1.5, 0.72 if phase == 3 else 0.88)
+	_trigger_combat_camera_impact(0.12 if phase == 3 else 0.075, 0.34)
+	_rumble_gamepads(0.42, 0.95, 0.32)
+
 
 func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
 	enemy_attack_cooldowns[boss_id] = cooldown
 	var attack_range := 2.35
-	var preferred_range := 3.0 if phase == 1 else 5.0
+	var preferred_range := 3.0 if phase == 1 else (5.0 if phase == 2 else 5.8)
 	var windup := maxf(0.0, float(enemy_attack_windups.get(boss_id, 0.0)) - delta)
 	var attack_kind := String(boss.get_meta("next_attack_kind", "slam"))
 	var attack_active := float(enemy_attack_windups.get(boss_id, 0.0)) > 0.0
@@ -2428,8 +2557,9 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 		if phase == 2 and distance < 8.0:
 			# Phase two deliberately holds a medium range to bait a shockwave dodge.
 			direction = -direction if distance < preferred_range - 0.8 else Vector3.ZERO
-		boss.velocity.x = direction.x * (1.25 if phase == 1 else 1.9)
-		boss.velocity.z = direction.z * (1.25 if phase == 1 else 1.9)
+		var boss_speed := 1.25 if phase == 1 else (1.9 if phase == 2 else 2.35)
+		boss.velocity.x = direction.x * boss_speed
+		boss.velocity.z = direction.z * boss_speed
 		if direction.length_squared() > 0.01:
 			boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
 	else:
@@ -2445,16 +2575,12 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 				if warning_material != null:
 					warning_material.emission_enabled = true
 					warning_material.emission = Color(0.9, 0.025, 0.008) if attack_kind == "shockwave" else Color(0.55, 0.015, 0.01)
-			if attack_kind == "shockwave" and is_instance_valid(hit_feedback_label):
-				hit_feedback_label.text = "DODGE THE SHOCKWAVE!"
+			if attack_kind != "slam" and is_instance_valid(hit_feedback_label):
+				hit_feedback_label.text = "DODGE THE " + attack_kind.to_upper() + "!"
 				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
 			return
-		var damage := 11 if phase == 1 else (13 if attack_kind == "shockwave" else 15)
-		match current_difficulty:
-			"story": damage = 5 if phase == 1 else (6 if attack_kind == "shockwave" else 7)
-			"hard": damage = 15 if phase == 1 else (17 if attack_kind == "shockwave" else 19)
-			"extreme": damage = 21 if phase == 1 else (23 if attack_kind == "shockwave" else 26)
-		var reach := 3.25 if attack_kind == "slam" else 7.0
+		var damage := _boss_attack_damage(phase, attack_kind)
+		var reach := _boss_attack_reach(attack_kind)
 		if distance <= reach:
 			if attack_kind == "slam" and distance <= 3.25 and parry_timer > 0.0:
 				_resolve_parry(boss, boss_id, true)
@@ -2463,7 +2589,8 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 				_rumble_gamepads(0.48, 0.88, 0.25)
 				_set_hero_animation("hit_react", true)
 		enemy_attack_windups[boss_id] = 0.0
-		enemy_attack_cooldowns[boss_id] = 1.15 if phase == 1 else 0.92
+		_set_boss_attack_warning(boss, attack_kind, false)
+		enemy_attack_cooldowns[boss_id] = 1.15 if phase == 1 else (0.92 if phase == 2 else 0.78)
 		var body_after := boss.get_node_or_null("BossBody") as MeshInstance3D
 		if body_after != null:
 			var material_after := body_after.material_override as StandardMaterial3D
@@ -2473,19 +2600,19 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 		if player_health <= 0:
 			mission_label.text = _text("mission_failed")
 		return
-	if cooldown <= 0.0 and distance <= (3.8 if phase == 1 else 7.5):
+	if cooldown <= 0.0 and distance <= (3.8 if phase == 1 else (7.5 if phase == 2 else 9.0)):
 		var attack_count := int(boss.get_meta("attack_count", 0))
 		var next_kind := _select_boss_attack_kind(phase, attack_count, distance)
-		if phase == 2:
-			boss.set_meta("attack_count", attack_count + 1)
+		boss.set_meta("attack_count", attack_count + 1)
 		boss.set_meta("next_attack_kind", next_kind)
-		enemy_attack_windups[boss_id] = (0.68 if next_kind == "slam" else 0.95) if phase == 1 else (0.48 if next_kind == "slam" else 0.82)
+		enemy_attack_windups[boss_id] = _boss_attack_windup(phase, next_kind)
+		_set_boss_attack_warning(boss, next_kind, true)
 		var telegraph := boss.get_node_or_null("BossBody") as MeshInstance3D
 		if telegraph != null:
 			var telegraph_material := telegraph.material_override as StandardMaterial3D
 			if telegraph_material != null:
 				telegraph_material.emission_enabled = true
-				telegraph_material.emission = Color(0.55, 0.015, 0.01)
+				telegraph_material.emission = Color(0.95, 0.035, 0.012) if phase >= 3 else Color(0.55, 0.015, 0.01)
 
 
 func _throw_grenade() -> void:
