@@ -50,10 +50,11 @@ func _run_smoke_tests() -> void:
 			_check(controls.get_node_or_null(control_name) != null, "mobile control exists: " + control_name)
 		var joystick := controls.get_node_or_null("VirtualJoystick") as Control
 		if joystick != null:
+			_check(joystick.visible, "joystick is the default mobile movement mode")
 			game.call("_toggle_movement_mode")
-			_check(joystick.visible, "joystick mode can be enabled")
+			_check(not joystick.visible, "D-pad mode can be selected")
 			game.call("_toggle_movement_mode")
-			_check(not joystick.visible, "D-pad mode can be restored")
+			_check(joystick.visible, "joystick mode can be restored")
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
