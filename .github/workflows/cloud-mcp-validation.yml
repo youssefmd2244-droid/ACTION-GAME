@@ -1,0 +1,35 @@
+name: Cloud MCP configuration validation
+
+on:
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - '.vscode/mcp.json'
+      - 'CLOUD_DEVELOPMENT_ANDROID_AR.md'
+  push:
+    branches: [main]
+    paths:
+      - '.devcontainer/**'
+      - '.vscode/mcp.json'
+      - 'CLOUD_DEVELOPMENT_ANDROID_AR.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate bootstrap shell syntax
+        run: bash -n .devcontainer/bootstrap.sh
+      - name: Validate MCP and Blender policy JSON
+        run: |
+          python -m json.tool .vscode/mcp.json >/dev/null
+          python -m json.tool .devcontainer/blender-mcp-policy.json >/dev/null
+      - name: Verify required project files
+        run: |
+          test -f project.godot
+          grep -q '4.4.1' .devcontainer/bootstrap.sh
+          grep -q 'BLENDER_MCP_HEADLESS' .vscode/mcp.json
+          grep -q '"allow_python": false' .devcontainer/blender-mcp-policy.json
