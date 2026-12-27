@@ -12,6 +12,7 @@ func _ready() -> void:
 	_build_street_lights()
 	_build_cover_props()
 	_build_mission_landmark()
+	_build_cafe_interior()
 	_build_cairo_detail_pass()
 	_build_street_life_pass()
 	_build_road_surface_details()
@@ -433,3 +434,85 @@ func _build_road_surface_details() -> void:
 			var z := -57.0 + float(i) * 6.2
 			var paint := _box(self, "WornKerbPaint_%s_%02d" % [str(side), i], Vector3(side * 6.24, 0.252, z), Vector3(0.018, 0.018, 2.8), worn_paint)
 			paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_cafe_interior() -> void:
+	# Enterable combat-ready cafe room directly behind the existing street landmark.
+	# The street-facing side stays open so the player can walk in from the road.
+	var plaster := _mat(Color(0.36, 0.29, 0.23), 0.92)
+	var floor_mat := _mat(Color(0.16, 0.14, 0.12), 0.96)
+	var dark_wood := _mat(Color(0.16, 0.075, 0.035), 0.68)
+	var brass := _mat(Color(0.52, 0.32, 0.12), 0.36, 0.18)
+	var fabric := _mat(Color(0.34, 0.075, 0.045), 0.94)
+	var warm_glow := _mat(Color(1.0, 0.48, 0.18), 0.28, 1.8)
+
+	var room := Node3D.new()
+	room.name = "LastNightCafe_Interior"
+	room.position = Vector3(0, 0, -48.0)
+	add_child(room)
+
+	# Eight-by-twelve-metre room with an open entrance facing the street.
+	_box(room, "CafeFloor", Vector3(0, 0.09, -6.0), Vector3(8.4, 0.18, 12.0), floor_mat, true)
+	_box(room, "CafeLeftWall", Vector3(-4.25, 1.85, -6.0), Vector3(0.25, 3.7, 12.0), plaster, true)
+	_box(room, "CafeRightWall", Vector3(4.25, 1.85, -6.0), Vector3(0.25, 3.7, 12.0), plaster, true)
+	_box(room, "CafeBackWall", Vector3(0, 1.85, -12.0), Vector3(8.5, 3.7, 0.25), plaster, true)
+	_box(room, "CafeCeilingBeam", Vector3(0, 3.65, -6.0), Vector3(8.2, 0.18, 11.8), dark_wood)
+
+	# Service counter and back-bar shelves.
+	_box(room, "CafeServiceCounter", Vector3(0, 0.62, -10.2), Vector3(4.2, 1.05, 0.82), dark_wood, true)
+	_box(room, "CafeCounterTop", Vector3(0, 1.18, -10.2), Vector3(4.45, 0.12, 0.96), brass)
+	for shelf in range(3):
+		_box(room, "CafeBackBarShelf_%d" % shelf, Vector3(0, 1.65 + float(shelf) * 0.48, -11.72), Vector3(3.6, 0.08, 0.42), dark_wood)
+	for bottle in range(7):
+		var bottle_mat := _mat([Color(0.12, 0.28, 0.19), Color(0.38, 0.16, 0.06), Color(0.16, 0.22, 0.34)][bottle % 3], 0.28)
+		var bottle_mesh := MeshInstance3D.new()
+		bottle_mesh.name = "CafeBottle_%02d" % bottle
+		var bottle_shape := CylinderMesh.new()
+		bottle_shape.top_radius = 0.07
+		bottle_shape.bottom_radius = 0.10
+		bottle_shape.height = 0.34
+		bottle_mesh.mesh = bottle_shape
+		bottle_mesh.position = Vector3(-1.45 + float(bottle) * 0.48, 1.42 + float(bottle % 2) * 0.48, -11.55)
+		bottle_mesh.material_override = bottle_mat
+		room.add_child(bottle_mesh)
+
+	# Two tables with chairs form cover without blocking the central combat lane.
+	for table_index in range(2):
+		var x := -2.35 if table_index == 0 else 2.35
+		var z := -5.0 if table_index == 0 else -7.5
+		var table := Node3D.new()
+		table.name = "CafeTable_%d" % table_index
+		table.position = Vector3(x, 0, z)
+		room.add_child(table)
+		_box(table, "TableTop", Vector3(0, 0.92, 0), Vector3(1.55, 0.14, 1.25), dark_wood, true)
+		for leg_x in [-0.58, 0.58]:
+			for leg_z in [-0.44, 0.44]:
+				_box(table, "TableLeg_%s_%s" % [str(leg_x), str(leg_z)], Vector3(leg_x, 0.45, leg_z), Vector3(0.11, 0.9, 0.11), brass)
+		for chair_index in range(2):
+			var chair_z := -1.05 if chair_index == 0 else 1.05
+			_box(table, "ChairSeat_%d" % chair_index, Vector3(0, 0.48, chair_z), Vector3(0.68, 0.12, 0.68), fabric, true)
+			_box(table, "ChairBack_%d" % chair_index, Vector3(0, 0.95, chair_z + (0.28 if chair_index == 0 else -0.28)), Vector3(0.68, 0.82, 0.12), fabric)
+
+	# Wall-mounted framed artwork and warm pendant lights create a readable interior.
+	for side in [-1.0, 1.0]:
+		for frame_index in range(2):
+			_box(room, "CafeWallFrame_%s_%d" % [str(side), frame_index], Vector3(side * 4.08, 2.35, -3.0 - float(frame_index) * 3.8), Vector3(0.07, 0.95, 1.35), brass)
+			_box(room, "CafeWallArt_%s_%d" % [str(side), frame_index], Vector3(side * 4.025, 2.35, -3.0 - float(frame_index) * 3.8), Vector3(0.035, 0.78, 1.18), dark_wood)
+	for light_index in range(3):
+		var pendant := Node3D.new()
+		pendant.name = "CafePendant_%d" % light_index
+		pendant.position = Vector3(-2.5 + float(light_index) * 2.5, 3.35, -3.0 - float(light_index % 2) * 3.0)
+		room.add_child(pendant)
+		_box(pendant, "PendantShade", Vector3(0, -0.22, 0), Vector3(0.48, 0.22, 0.48), brass)
+		var glow := OmniLight3D.new()
+		glow.name = "PendantLight"
+		glow.position.y = -0.42
+		glow.light_color = Color(1.0, 0.58, 0.32)
+		glow.light_energy = 0.72
+		glow.omni_range = 6.5
+		pendant.add_child(glow)
+
+	# A service doorway on the right wall creates a secondary tactical sightline.
+	_box(room, "KitchenDoorFrameTop", Vector3(4.06, 2.15, -9.4), Vector3(0.22, 0.18, 1.45), brass)
+	_box(room, "KitchenDoorFrameFront", Vector3(4.06, 1.1, -10.05), Vector3(0.22, 2.1, 0.18), brass)
+	_box(room, "KitchenDoorFrameBack", Vector3(4.06, 1.1, -8.75), Vector3(0.22, 2.1, 0.18), brass)
