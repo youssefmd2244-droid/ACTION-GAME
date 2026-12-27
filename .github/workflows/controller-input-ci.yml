@@ -34,6 +34,9 @@ jobs:
       - name: Verify mobile camera multitouch ownership
         run: godot --headless --path . --script res://tests/test_mobile_camera_touch.gd
 
+      - name: Verify responsive mobile UI layout
+        run: godot --headless --path . --script res://tests/test_mobile_ui_layout.gd
+
       - name: Verify hero combo and finisher animation clips
         run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
 
