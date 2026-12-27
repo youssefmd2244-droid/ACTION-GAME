@@ -14,6 +14,7 @@ func _ready() -> void:
 	_build_mission_landmark()
 	_build_cairo_detail_pass()
 	_build_street_life_pass()
+	_build_road_surface_details()
 
 func _mat(color: Color, roughness := 0.82, emission := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -298,3 +299,51 @@ func _build_street_life_pass() -> void:
 			wheel.material_override = rubber
 			wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			scooter.add_child(wheel)
+
+
+func _build_road_surface_details() -> void:
+	var iron := _mat(Color(0.12, 0.13, 0.14), 0.76)
+	var iron_edge := _mat(Color(0.24, 0.25, 0.24), 0.82)
+	var worn_paint := _mat(Color(0.56, 0.48, 0.34), 0.96)
+	var asphalt_patch := _mat(Color(0.075, 0.082, 0.086), 0.99)
+
+	# Recessed-looking drain grates along both curbs, built from a shared low-cost palette.
+	for side in [-1.0, 1.0]:
+		for i in range(4):
+			var z := -49.0 + float(i) * 17.0
+			var drain := Node3D.new()
+			drain.name = "RoadDrain_%s_%02d" % [str(side), i]
+			drain.position = Vector3(side * 5.95, 0.045, z)
+			add_child(drain)
+			_box(drain, "DrainFrame", Vector3.ZERO, Vector3(0.48, 0.07, 1.15), iron_edge)
+			_box(drain, "DrainDarkInset", Vector3(0, 0.04, 0), Vector3(0.39, 0.025, 1.04), iron)
+			for bar in range(7):
+				_box(drain, "DrainBar_%02d" % bar, Vector3(0, 0.065, -0.45 + float(bar) * 0.15), Vector3(0.34, 0.035, 0.045), iron_edge)
+
+	# Manhole covers and subtle patch repairs break up the otherwise uniform asphalt.
+	for i in range(3):
+		var z := -42.0 + float(i) * 29.0
+		var cover := MeshInstance3D.new()
+		cover.name = "RoadManhole_%02d" % i
+		var cover_mesh := CylinderMesh.new()
+		cover_mesh.top_radius = 0.56
+		cover_mesh.bottom_radius = 0.56
+		cover_mesh.height = 0.055
+		cover.mesh = cover_mesh
+		cover.position = Vector3(1.8 if i % 2 == 0 else -1.8, 0.035, z)
+		cover.material_override = iron_edge
+		cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cover)
+		for mark in range(4):
+			_box(self, "ManholeGrip_%02d_%02d" % [i, mark], Vector3(cover.position.x - 0.24 + float(mark) * 0.16, 0.069, z), Vector3(0.07, 0.018, 0.025), iron)
+		var patch := _box(self, "AsphaltRepairPatch_%02d" % i, Vector3(-0.65 if i % 2 == 0 else 0.65, 0.012, z + 3.0), Vector3(1.25, 0.018, 2.4), asphalt_patch)
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Faded curb paint appears in short, irregular sections rather than a perfect stripe.
+	for side in [-1.0, 1.0]:
+		for i in range(10):
+			if i % 3 == 1:
+				continue
+			var z := -57.0 + float(i) * 6.2
+			var paint := _box(self, "WornKerbPaint_%s_%02d" % [str(side), i], Vector3(side * 6.24, 0.252, z), Vector3(0.018, 0.018, 2.8), worn_paint)
+			paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
