@@ -13,6 +13,8 @@ var cinematic_time := 0.0
 var intro_active := true
 var sun: DirectionalLight3D
 var quality_label: Label3D
+var touch_buttons: Array[Button] = []
+var character_animation: AnimationPlayer
 
 func _ready() -> void:
 	_build_environment()
@@ -21,6 +23,7 @@ func _ready() -> void:
 	_build_street_lighting()
 	_build_player()
 	_build_hud()
+	_build_touch_controls()
 	print("VISUAL_SLICE_READY: Cairo rainy-night district test scene")
 
 func _build_environment() -> void:
@@ -67,6 +70,36 @@ func _material(color: Color, roughness: float = 0.8, metallic: float = 0.0) -> S
 	mat.albedo_color = color
 	mat.roughness = roughness
 	mat.metallic = metallic
+	# Procedural, runtime-generated PBR maps: no unlicensed third-party textures.
+	var albedo_noise := FastNoiseLite.new()
+	albedo_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	albedo_noise.frequency = 0.075
+	albedo_noise.fractal_octaves = 3
+	var albedo_map := NoiseTexture2D.new()
+	albedo_map.width = 256
+	albedo_map.height = 256
+	albedo_map.seamless = true
+	albedo_map.noise = albedo_noise
+	mat.albedo_texture = albedo_map
+	var rough_noise := FastNoiseLite.new()
+	rough_noise.frequency = 0.045
+	var rough_map := NoiseTexture2D.new()
+	rough_map.width = 128
+	rough_map.height = 128
+	rough_map.seamless = true
+	rough_map.noise = rough_noise
+	mat.roughness_texture = rough_map
+	var normal_noise := FastNoiseLite.new()
+	normal_noise.frequency = 0.11
+	var normal_map := NoiseTexture2D.new()
+	normal_map.width = 128
+	normal_map.height = 128
+	normal_map.seamless = true
+	normal_map.noise = normal_noise
+	normal_map.as_normal_map = true
+	mat.normal_texture = normal_map
+	mat.normal_enabled = true
+	mat.normal_scale = 0.22
 	return mat
 
 func _box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, mat: Material, collision: bool = false) -> MeshInstance3D:
@@ -177,14 +210,27 @@ func _build_player() -> void:
 	player.name = "VerticalSlicePlayer"
 	player.position = Vector3(0, 1.1, 16)
 	add_child(player)
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.42
-	capsule.height = 1.8
-	var body_mesh := MeshInstance3D.new()
-	body_mesh.mesh = capsule
-	body_mesh.material_override = _material(Color(0.18, 0.12, 0.14), 0.72)
-	body_mesh.position.y = 0.9
-	player.add_child(body_mesh)
+	var imported_character: Node3D
+	if ResourceLoader.exists("res://assets/generated/cairo_runner.glb"):
+		var character_scene := load("res://assets/generated/cairo_runner.glb") as PackedScene
+		if character_scene != null:
+			imported_character = character_scene.instantiate() as Node3D
+	if imported_character != null:
+		imported_character.name = "RiggedCairoRunner"
+		imported_character.position.y = 0.02
+		imported_character.scale = Vector3.ONE
+		player.add_child(imported_character)
+		character_animation = imported_character.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	else:
+		# Safe fallback while the Blender-generated rigged asset is being built by CI.
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.42
+		capsule.height = 1.8
+		var body_mesh := MeshInstance3D.new()
+		body_mesh.mesh = capsule
+		body_mesh.material_override = _material(Color(0.18, 0.12, 0.14), 0.72)
+		body_mesh.position.y = 0.9
+		player.add_child(body_mesh)
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
@@ -214,8 +260,54 @@ func _build_hud() -> void:
 	label.add_theme_color_override("font_color", Color(0.91, 0.91, 0.88))
 	layer.add_child(label)
 
+func _build_touch_controls() -> void:
+	var layer := get_node_or_null("VisualSliceHUD") as CanvasLayer
+	if layer == null:
+		return
+	var root := Control.new()
+	root.name = "TouchControls"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var button_size := Vector2(76.0, 68.0)
+	var base := Vector2(28.0, viewport_size.y - 230.0)
+	_add_touch_button(root, "◀", "move_left", base)
+	_add_touch_button(root, "▶", "move_right", base + Vector2(164.0, 0.0))
+	_add_touch_button(root, "▲", "move_forward", base + Vector2(82.0, -74.0))
+	_add_touch_button(root, "▼", "move_back", base + Vector2(82.0, 0.0))
+	_add_touch_button(root, "RUN", "sprint", Vector2(viewport_size.x - 126.0, viewport_size.y - 150.0), Vector2(98.0, 78.0))
+	root.visible = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+func _add_touch_button(parent: Control, caption: String, action: String, button_position: Vector2, button_size: Vector2 = Vector2(76.0, 68.0)) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var control := Button.new()
+	control.text = caption
+	control.position = button_position
+	control.size = button_size
+	control.focus_mode = Control.FOCUS_NONE
+	control.add_theme_font_size_override("font_size", 22)
+	control.modulate = Color(1.0, 1.0, 1.0, 0.78)
+	control.button_down.connect(_press_touch_action.bind(action))
+	control.button_up.connect(_release_touch_action.bind(action))
+	parent.add_child(control)
+	touch_buttons.append(control)
+
+func _press_touch_action(action: String) -> void:
+	Input.action_press(action)
+
+func _release_touch_action(action: String) -> void:
+	Input.action_release(action)
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventScreenDrag:
+		var screen_size := get_viewport().get_visible_rect().size
+		if event.position.x > screen_size.x * 0.43:
+			player.rotate_y(-event.relative.x * 0.004)
+			camera.rotate_x(-event.relative.y * 0.003)
+			camera.rotation.x = clampf(camera.rotation.x, -0.55, 0.35)
+	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -228,17 +320,18 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	var input_vector := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or Input.is_action_pressed("move_left"):
 		input_vector.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or Input.is_action_pressed("move_right"):
 		input_vector.x += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_action_pressed("move_forward"):
 		input_vector.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or Input.is_action_pressed("move_back"):
 		input_vector.y += 1.0
 	input_vector = input_vector.normalized()
 	var direction := (player.global_transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
+	var is_sprinting := Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed("sprint")
+	var speed := SPRINT_SPEED if is_sprinting else WALK_SPEED
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
 	if not player.is_on_floor():
@@ -246,6 +339,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = -0.2
 	player.move_and_slide()
+	if character_animation != null:
+		var clip := "Walk" if input_vector.length() > 0.05 else "Idle"
+		if character_animation.has_animation(clip) and character_animation.current_animation != clip:
+			character_animation.play(clip)
 
 func _process(delta: float) -> void:
 	cinematic_time += delta
