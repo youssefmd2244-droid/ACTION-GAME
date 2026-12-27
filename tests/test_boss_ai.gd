@@ -24,6 +24,49 @@ func _initialize() -> void:
 				test_case.phase, test_case.count, test_case.distance, test_case.expected, actual
 			])
 			failures += 1
+
+	var phase_cases := [
+		{"health": 28, "expected": 1},
+		{"health": 15, "expected": 1},
+		{"health": 14, "expected": 2},
+		{"health": 8, "expected": 2},
+		{"health": 7, "expected": 3},
+		{"health": 1, "expected": 3},
+		{"health": 0, "expected": 3}
+	]
+	for phase_case in phase_cases:
+		var actual_phase: int = controller.call("_boss_phase_for_health", phase_case.health)
+		if actual_phase != phase_case.expected:
+			push_error("Boss phase threshold mismatch: HP %d expected phase %d got %d" % [phase_case.health, phase_case.expected, actual_phase])
+			failures += 1
+	var rage_cases := [
+		{"count": 0, "distance": 6.0, "expected": "shockwave"},
+		{"count": 1, "distance": 6.0, "expected": "quake"},
+		{"count": 2, "distance": 6.0, "expected": "slam"},
+		{"count": 3, "distance": 6.0, "expected": "shockwave"},
+		{"count": 4, "distance": 3.0, "expected": "quake"}
+	]
+	for rage_case in rage_cases:
+		var rage_attack: String = controller.call("_select_boss_attack_kind", 3, rage_case.count, rage_case.distance)
+		if rage_attack != rage_case.expected:
+			push_error("Rage attack mismatch: count %d expected %s got %s" % [rage_case.count, rage_case.expected, rage_attack])
+			failures += 1
+	var expected_reaches := {"slam": 3.25, "shockwave": 7.0, "quake": 8.5}
+	for attack_name in expected_reaches:
+		var actual_reach: float = controller.call("_boss_attack_reach", attack_name)
+		if not is_equal_approx(actual_reach, float(expected_reaches[attack_name])):
+			push_error("Boss attack reach mismatch for %s" % attack_name)
+			failures += 1
+	var rage_quake_windup: float = controller.call("_boss_attack_windup", 3, "quake")
+	var rage_slam_windup: float = controller.call("_boss_attack_windup", 3, "slam")
+	if rage_quake_windup <= rage_slam_windup:
+		push_error("Quake must have a longer readable telegraph than the rage slam.")
+		failures += 1
+	var rage_quake_damage: int = controller.call("_boss_attack_damage", 3, "quake")
+	var rage_slam_damage: int = controller.call("_boss_attack_damage", 3, "slam")
+	if rage_quake_damage <= rage_slam_damage:
+		push_error("Final phase quake should be more dangerous than the final phase slam.")
+		failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: boss phase attack patterns select slam and shockwave correctly.")
