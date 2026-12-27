@@ -71,6 +71,9 @@ var difficulty_picker: OptionButton
 var virtual_joystick: Control
 var joystick_vector := Vector2.ZERO
 var joystick_mode := false
+var fire_hold_active := false
+var fire_repeat_timer := 0.0
+var aim_mode := false
 var movement_mode_button: Button
 var slide_timer := 0.0
 var slide_cooldown := 0.0
@@ -115,6 +118,7 @@ func _ready() -> void:
 	_build_player()
 	_build_enemies()
 	_build_hud()
+	_configure_mobile_controls()
 	_apply_language()
 	_build_frontend()
 	game_started = false
@@ -582,7 +586,9 @@ func _build_hud() -> void:
 	fire.anchor_bottom = 1.0
 	fire.position = Vector2(-132, -150)
 	fire.name = "FireButton"
-	fire.pressed.connect(_shoot)
+	fire.button_down.connect(_on_fire_button_down)
+	fire.button_up.connect(_on_fire_button_up)
+	fire.text = "FIRE"
 	controls_layer.add_child(fire)
 	_mark_mobile_control(fire)
 
@@ -598,6 +604,7 @@ func _build_hud() -> void:
 	controls_layer.add_child(reload)
 	_mark_mobile_control(reload)
 
+	_add_action_button("AimButton", "AIM", Vector2(-320, -228), _toggle_aim_mode)
 	_add_action_button("JumpButton", "JUMP", Vector2(-104, -228), _jump)
 	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
 	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
@@ -1098,6 +1105,37 @@ func _add_action_button(node_name: String, caption: String, offset: Vector2, cal
 	controls_layer.add_child(button)
 	_mark_mobile_control(button)
 
+func _configure_mobile_controls() -> void:
+	# Touch devices start with the familiar left-thumb joystick; desktop keeps keyboard controls.
+	var touch_device := DisplayServer.is_touchscreen_available()
+	joystick_mode = touch_device
+	if is_instance_valid(virtual_joystick):
+		virtual_joystick.visible = touch_device
+	if is_instance_valid(movement_mode_button):
+		movement_mode_button.visible = touch_device
+	if touch_device:
+		for node in controls_layer.get_children():
+			if node is Button and node.has_meta("movement_button"):
+				node.visible = false
+
+func _on_fire_button_down() -> void:
+	fire_hold_active = true
+	fire_repeat_timer = 0.0
+	_shoot()
+
+func _on_fire_button_up() -> void:
+	fire_hold_active = false
+	fire_repeat_timer = 0.0
+
+func _toggle_aim_mode() -> void:
+	aim_mode = not aim_mode
+	if is_instance_valid(camera):
+		camera.fov = 48.0 if aim_mode else 75.0
+		camera.position = Vector3(0.0, 0.2, 3.15) if aim_mode else Vector3(0.0, 0.35, 4.8)
+	var aim_button := controls_layer.get_node_or_null("AimButton") as Button
+	if aim_button != null:
+		aim_button.text = "AIM ON" if aim_mode else "AIM"
+
 func _on_joystick_changed(value: Vector2) -> void:
 	joystick_vector = value
 
@@ -1421,7 +1459,11 @@ func _shoot() -> void:
 				target_body.queue_free()
 	_update_hud()
 
-func _process(delta: float) -> void:
+	if fire_hold_active:
+		fire_repeat_timer -= delta
+		if fire_repeat_timer <= 0.0:
+			_shoot()
+			fire_repeat_timer = 0.12
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
