@@ -183,7 +183,7 @@ static func _add_talk_animation(root: Node3D, mouth: MeshInstance3D) -> void:
 	animation.length = 0.42
 	animation.loop_mode = Animation.LOOP_LINEAR
 	var track := animation.add_track(Animation.TYPE_VALUE)
-	animation.track_set_path(track, NodePath("../SpeechMouth:scale"))
+	animation.track_set_path(track, NodePath("SpeechMouth:scale"))
 	animation.track_insert_key(track, 0.0, Vector3(1.0, 0.35, 1.0))
 	animation.track_insert_key(track, 0.12, Vector3(1.0, 1.0, 1.0))
 	animation.track_insert_key(track, 0.24, Vector3(1.0, 0.45, 1.0))
