@@ -21,8 +21,6 @@ func _run_smoke_tests() -> void:
 
 	var game := packed.instantiate()
 	root.add_child(game)
-	await process_frame
-	await process_frame
 
 	var youssef := game.get("hero_youssef") as CharacterBody3D
 	var togeet := game.get("hero_togeet") as CharacterBody3D
@@ -71,7 +69,6 @@ func _run_smoke_tests() -> void:
 	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
 
 	game.queue_free()
-	await process_frame
 	if failures == 0:
 		print("ALL SMOKE TESTS PASSED")
 		quit(0)
