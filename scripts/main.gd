@@ -57,6 +57,9 @@ var current_locale := "ar_EG"
 var dialogue_index := 0
 var mission_phase := "approach_cafe"
 var mission_wave_index := 1
+var side_evidence_collected := 0
+var side_evidence_complete := false
+var side_evidence_markers: Array[Node3D] = []
 var mission_dialogue_active := false
 var mission_dialogue_index := 0
 var mission_dialogue_lines: Array[String] = []
@@ -133,6 +136,7 @@ func _ready() -> void:
 	_load_voice_manifest()
 	_setup_input_actions()
 	_build_world()
+	_build_side_mission_evidence()
 	var cairo_district := Node3D.new()
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
@@ -1207,6 +1211,79 @@ func _begin_ending_dialogue() -> void:
 	dialogue_label.text = ending_dialogue_lines[0]
 	next_dialogue_button.visible = true
 
+func _side_mission_contract_profile() -> Dictionary:
+	return {
+		"id": "lost_dispatch",
+		"title_ar": "بلاغ مفقود",
+		"title_en": "THE LOST DISPATCH",
+		"description_ar": "اجمع 3 أدلة من شوارع وسط البلد لكشف شبكة فؤاد.",
+		"description_en": "Collect 3 clues around downtown to expose Fouad's network.",
+		"clue_count": 3
+	}
+
+func _villain_roster_profile(villain_id: String) -> Dictionary:
+	match villain_id:
+		"fouad":
+			return {"name_ar": "فؤاد الميزان", "name_en": "Fouad Al-Mizan", "archetype": "armored_brawler", "chapter": 4, "signature": "three_phase_arena_control"}
+		"nour":
+			return {"name_ar": "نور الحداد", "name_en": "Nour Al-Haddad", "archetype": "smoke_assassin", "chapter": 6, "signature": "smoke_and_decoys"}
+		"the_accountant":
+			return {"name_ar": "المحاسب", "name_en": "The Accountant", "archetype": "drone_controller", "chapter": 8, "signature": "surveillance_drone_network"}
+		_:
+			return {}
+
+func _side_mission_reward(clue_count: int) -> int:
+	return 30 if clue_count >= 3 else 0
+
+func _build_side_mission_evidence() -> void:
+	for marker in side_evidence_markers:
+		if is_instance_valid(marker):
+			marker.queue_free()
+	side_evidence_markers.clear()
+	if side_evidence_complete:
+		return
+	var positions := [Vector3(-9.0, 0.12, -24.0), Vector3(8.5, 0.12, -36.0), Vector3(-3.5, 0.12, -57.0)]
+	for index in range(side_evidence_collected, positions.size()):
+		var marker := Node3D.new()
+		marker.name = "LostDispatchClue_%d" % (index + 1)
+		marker.position = positions[index]
+		var clue := MeshInstance3D.new()
+		clue.name = "EvidenceBeacon"
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.12
+		mesh.bottom_radius = 0.12
+		mesh.height = 0.34
+		clue.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.08, 0.72, 0.95)
+		material.emission_enabled = true
+		material.emission = Color(0.02, 0.48, 0.9)
+		material.emission_energy_multiplier = 2.4
+		clue.material_override = material
+		marker.add_child(clue)
+		add_child(marker)
+		side_evidence_markers.append(marker)
+
+func _update_side_mission_evidence() -> void:
+	if not game_started or side_evidence_complete or not is_instance_valid(player):
+		return
+	for marker in side_evidence_markers.duplicate():
+		if not is_instance_valid(marker):
+			continue
+		if player.global_position.distance_to(marker.global_position) <= 2.2:
+			marker.queue_free()
+			side_evidence_markers.erase(marker)
+			side_evidence_collected = mini(3, side_evidence_collected + 1)
+			if side_evidence_collected >= 3:
+				side_evidence_complete = true
+				reserve_ammo += _side_mission_reward(side_evidence_collected)
+				mission_label.text = "SIDE MISSION COMPLETE — +30 AMMO" if not current_locale.begins_with("ar") else "اكتملت المهمة الجانبية — +30 ذخيرة"
+				_build_side_mission_evidence()
+			else:
+				mission_label.text = ("بلاغ مفقود — الأدلة: " if current_locale.begins_with("ar") else "THE LOST DISPATCH — CLUES: ") + str(side_evidence_collected) + "/3"
+			_update_hud()
+			break
+
 func _mission_chapter_profile(phase: String, wave: int = 1) -> Dictionary:
 	match phase:
 		"approach_cafe":
@@ -1852,6 +1929,7 @@ func _process(delta: float) -> void:
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	_update_grenades(delta)
 	_update_boss_hazards(delta)
+	_update_side_mission_evidence()
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
@@ -2004,6 +2082,9 @@ func _new_game() -> void:
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
 	mission_wave_index = 1
+	side_evidence_collected = 0
+	side_evidence_complete = false
+	_build_side_mission_evidence()
 	if is_instance_valid(rooftop_reveal):
 		rooftop_reveal.queue_free()
 	rooftop_reveal = null
@@ -2058,7 +2139,7 @@ func _continue_game() -> void:
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2, 3]):
+	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2, 3, 4]):
 		status_label.text = "Save data is invalid or unsupported."
 		return
 	var p: Array = data.get("position", [0, 1, 8])
@@ -2073,6 +2154,9 @@ func _continue_game() -> void:
 			hero_togeet.global_position = Vector3(float(tp[0]), float(tp[1]), float(tp[2]))
 		mission_phase = str(data.get("mission_phase", "approach_cafe"))
 		mission_wave_index = clampi(int(data.get("mission_wave_index", 1)), 1, 2)
+		side_evidence_collected = clampi(int(data.get("side_evidence_collected", 0)), 0, 3)
+		side_evidence_complete = bool(data.get("side_evidence_complete", side_evidence_collected >= 3))
+		_build_side_mission_evidence()
 		if mission_phase == "combat":
 			_clear_enemies()
 			_build_enemies()
@@ -2121,7 +2205,7 @@ func _continue_game() -> void:
 func _save_game() -> void:
 	if not is_instance_valid(player):
 		return
-	var data := {"version": 3, "mission_wave_index": mission_wave_index, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
+	var data := {"version": 4, "mission_wave_index": mission_wave_index, "side_evidence_collected": side_evidence_collected, "side_evidence_complete": side_evidence_complete, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
 	var temp := "user://save_slot_1.tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
