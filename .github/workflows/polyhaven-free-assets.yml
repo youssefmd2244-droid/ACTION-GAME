@@ -21,7 +21,7 @@ on:
         options: ["1k", "2k", "4k"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch-and-convert:
@@ -79,6 +79,20 @@ jobs:
             gltf-transform validate "$file"
             gltf-transform inspect "$file" > "build/polyhaven/reports/$(basename "$file").txt"
           done
+
+      - name: Commit generated GLB assets to the project branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/generated/polyhaven/*.glb
+          if git diff --cached --quiet; then
+            echo "No generated asset changes to commit"
+          else
+            git commit -m "Add generated Poly Haven CC0 GLB assets"
+            git push origin HEAD:feature/cloud-3d-asset-pipeline
+          fi
 
       - name: Upload source files, GLB exports and provenance
         uses: actions/upload-artifact@v4
