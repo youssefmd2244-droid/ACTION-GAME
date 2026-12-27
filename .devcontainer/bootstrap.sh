@@ -1,31 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+
 sudo apt-get update
-sudo apt-get install -y git curl unzip python3-venv python3-pip blender
+sudo apt-get install -y --no-install-recommends git curl unzip ca-certificates python3-venv python3-pip blender
+
 GODOT_VERSION="4.4.1"
 TOOLS_DIR="$HOME/.local/share/eltwins-tools"
+GODOT_BIN="$HOME/.local/bin/godot"
 mkdir -p "$TOOLS_DIR" "$HOME/.local/bin"
-if ! command -v godot >/dev/null 2>&1 || ! godot --version 2>/dev/null | grep -q "^4\\.4\\.1"; then
-  ARCHIVE="$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-  curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o "$ARCHIVE"
-  unzip -oq "$ARCHIVE" -d "$TOOLS_DIR"
-  chmod +x "$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-  ln -sfn "$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-fi
-python3 -m venv "$ROOT/.venv-blender-mcp"
-"$ROOT/.venv-blender-mcp/bin/python" -m pip install --upgrade pip
-"$ROOT/.venv-blender-mcp/bin/pip" install "git+https://github.com/djeada/blender-mcp-server.git@v0.5.0"
-# Add the upstream Blender MCP server as a second, independent option.
-# The existing headless Blender MCP server and its policy are retained.
-if ! command -v uvx >/dev/null 2>&1; then
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-fi
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
-uvx mcp-for-blender install-addon || echo "Blender add-on install deferred; check Blender addon paths after setup."
 
-echo "ELTWINS cloud bootstrap complete."
-echo "Godot: $(godot --version)"
-echo "Blender: $(blender --version | head -n 1)"
-echo "MCP launch definitions are in .vscode/mcp.json; start both from the VS Code MCP panel."
+if ! command -v godot >/dev/null 2>&1 || ! godot --version 2>/dev/null | grep -q "^4\.4\.1"; then
+  ARCH="$(dpkg --print-architecture)"
+  case "$ARCH" in
+    amd64) GODOT_ARCH="linux.x86_64" ;;
+    arm64) GODOT_ARCH="linux.arm64" ;;
+    *) echo "Unsupported CPU architecture for Godot: $ARCH" >&2; exit 1 ;;
+  esac
+  ARCHIVE="$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_${GODOT_ARCH}.zip"
+  curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_${GODOT_ARCH}.zip" -o "$ARCHIVE"
+  mkdir -p "$TOOLS_DIR/godot"
+  unzip -oq "$ARCHIVE" -d "$TOOLS_DIR/godot"
+  GODOT_EXE="$(find "$TOOLS_DIR/godot" -maxdepth 2 -type f -name 'Godot*' -perm -u+x | head -n 1)"
+  test -n "$GODOT_EXE"
+  install -m 0755 "$GODOT_EXE" "$GODOT_BIN"
+fi
+
+# Install a single, pinned headless-capable Blender MCP server.
+# The separate UI-only Blender add-on is intentionally not registered in Codespaces.
+VENV="$ROOT/.venv-blender-mcp"
+python3 -m venv "$VENV"
+"$VENV/bin/python" -m pip install --upgrade pip
+"$VENV/bin/python" -m pip install "blender-mcp-server==0.5.0"
+test -x "$VENV/bin/blender-mcp-server"
+
+# Validate both native applications before reporting setup success.
+"$GODOT_BIN" --version
+blender --background --factory-startup --python-expr 'import bpy; print("BLENDER_HEADLESS_OK", bpy.app.version_string)' --quit
+"$VENV/bin/blender-mcp-server" --help >/dev/null
+
+echo "Cairo Shadows cloud tools installed and command checks passed."
