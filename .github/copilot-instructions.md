@@ -22,3 +22,9 @@ A task is done only when the code/assets are committed to the development branch
 - Do not activate a candidate integration merely because it appears in the registry. Run an isolated compatibility check first.
 - Build, launch, playtest, capture fresh screenshots/logs, independently review, repair and rerun relevant tests before reporting completion.
 - Stop only for credentials, paid spend, destructive/public operations, legal ambiguity or an engine/architecture migration. Never invent access or execution evidence.
+
+## Reusable game-development skills
+- For design, combat systems, progression, levels and playtest plans, consult `.github/skills/game-designer/SKILL.md` and only the relevant references.
+- For Godot implementation, debugging and version-aware verification, consult `.github/skills/godot-gamedev/SKILL.md`.
+- Treat these vendored skills as guidance, not permission to ignore repository rules or silently change the engine version.
+- Do not copy an external skill's Blender/MCP requirements into the active pipeline until the required Blender version and remote MCP host are available and tested.
