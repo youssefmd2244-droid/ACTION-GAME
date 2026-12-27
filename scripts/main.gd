@@ -349,6 +349,8 @@ func _switch_hero() -> void:
 	if not game_started or not is_instance_valid(player):
 		return
 	_rumble_gamepads(0.12, 0.28, 0.09)
+	combo_stage = 0
+	combo_window = 0.0
 	var old_player := player
 	var next_player := hero_togeet if player == hero_youssef else hero_youssef
 	var old_collision := old_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
