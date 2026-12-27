@@ -48,7 +48,7 @@ def main() -> int:
         for field in ("project", "role", "status", "license"):
             if not item.get(field):
                 raise SystemExit(f"Integration {item.get('id')} missing {field}")
-        if item.get("status", "").endswith("_connected") and not item.get("connection_evidence"):
+        if item.get("status") == "connected" and not item.get("connection_evidence"):
             raise SystemExit(f"Connected integration {item['id']} requires evidence")
     print(f"PASS AI team registry: {len(team)} roles, {len(integrations)} integration records")
     return 0
