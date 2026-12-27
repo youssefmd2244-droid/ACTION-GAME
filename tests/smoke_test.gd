@@ -82,6 +82,8 @@ func _run_smoke_tests() -> void:
 		_check(rooftop_found, "Cairo rooftop water tank details exist")
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
+		var scooter_detail := cairo_district.get_node_or_null("ParkedScooter_00")
+		_check(scooter_detail != null and scooter_detail.get_node_or_null("ScooterHeadlamp") != null and scooter_detail.get_node_or_null("ScooterSeat") != null, "parked scooter has seat and headlamp details")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
 		var cable_found := false
 		for child in cairo_district.get_children():
