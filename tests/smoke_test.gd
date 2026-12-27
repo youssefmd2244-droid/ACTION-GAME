@@ -61,7 +61,11 @@ func _run_smoke_tests() -> void:
 	_check(cairo_district != null, "Cairo district detail scene is instantiated")
 	if cairo_district != null:
 		_check(cairo_district.get_node_or_null("LastNightCafe_Landmark") != null, "mission cafe landmark exists")
-		_check(cairo_district.get_node_or_null("CairoRooftopDetails_1.0_0") != null, "Cairo rooftop water tank details exist")
+		var rooftop_found := false
+		for child in cairo_district.get_children():
+			if str(child.name).begins_with("CairoRooftopDetails_") and child.get_node_or_null("WaterTank") != null:
+				rooftop_found = true
+		_check(rooftop_found, "Cairo rooftop water tank details exist")
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
