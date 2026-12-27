@@ -551,6 +551,9 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or not game_started:
 		return
 	_update_mission_progress()
+	if mission_dialogue_active:
+		player.velocity = Vector3.ZERO
+		return
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
