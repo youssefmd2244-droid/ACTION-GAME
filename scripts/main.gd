@@ -995,7 +995,6 @@ func _spawn_boss() -> void:
 	enemy_attack_windups[boss_id] = 0.0
 
 func _clear_enemies() -> void:
-	enemy_armor.clear()
 	for cover in get_tree().get_nodes_in_group("boss_cover"):
 		cover.queue_free()
 	for grenade_data in active_grenades:
