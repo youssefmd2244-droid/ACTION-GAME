@@ -11,6 +11,7 @@ on:
       - 'config/cinematic_toolchain.json'
       - 'config/ai_team.json'
       - '.github/agents/**'
+      - '.github/skills/**'
       - '.github/copilot-instructions.md'
       - '.github/workflows/ai-asset-intake.yml'
 
