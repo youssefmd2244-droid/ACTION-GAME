@@ -1612,7 +1612,7 @@ func _update_enemies(delta: float) -> void:
 			var boss_phase := _boss_phase_for_health(boss_hp)
 			var previous_phase := int(enemy_boss_phases.get(enemy_id, 1))
 			if boss_phase > previous_phase:
-				_trigger_boss_phase_transition(enemy, boss_id, boss_phase)
+				_trigger_boss_phase_transition(enemy, enemy_id, boss_phase)
 			enemy_boss_phases[enemy_id] = boss_phase
 			_update_boss_ai(enemy, enemy_id, delta, distance, to_player, cooldown, boss_phase)
 			enemy_attack_cooldowns[enemy_id] = float(enemy_attack_cooldowns.get(enemy_id, 0.0))
