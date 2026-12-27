@@ -84,6 +84,7 @@ var cover_status_timer := 0.0
 var combo_stage := 0
 var combo_window := 0.0
 var finisher_pulse_active := false
+var finisher_previous_time_scale := 1.0
 var finisher_feedback_timer := 0.0
 var enemy_hit_stun: Dictionary = {}
 var enemy_is_boss: Dictionary = {}
@@ -1949,6 +1950,7 @@ func _melee_attack(heavy: bool) -> void:
 func _play_finisher_effect(victim: CharacterBody3D, is_togeet: bool) -> void:
 	if not finisher_pulse_active:
 		finisher_pulse_active = true
+		finisher_previous_time_scale = Engine.time_scale
 		Engine.time_scale = 0.22
 		_restore_finisher_time_scale()
 	_trigger_finisher_camera_shake(0.42 if is_togeet else 0.28, 0.24 if is_togeet else 0.18)
@@ -2027,7 +2029,7 @@ func _update_finisher_camera_shake(delta: float) -> void:
 
 func _restore_finisher_time_scale() -> void:
 	await get_tree().create_timer(0.075, true, false, true).timeout
-	Engine.time_scale = 1.0
+	Engine.time_scale = finisher_previous_time_scale
 	finisher_pulse_active = false
 
 
