@@ -8,6 +8,7 @@ on:
     paths:
       - 'assets/incoming/**'
       - 'tools/asset_pipeline/**'
+      - 'config/cinematic_toolchain.json'
       - '.github/workflows/ai-asset-intake.yml'
 
 permissions:
@@ -39,6 +40,9 @@ jobs:
       - name: Compile asset pipeline Python tools
         run: |
           python3 -m py_compile tools/asset_pipeline/*.py
+
+      - name: Validate cinematic toolchain registry
+        run: python3 tools/asset_pipeline/validate_cinematic_toolchain.py
 
       - name: Validate asset provenance manifests
         run: |
