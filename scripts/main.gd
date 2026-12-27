@@ -1687,6 +1687,7 @@ func _new_game() -> void:
 			enemy.queue_free()
 	enemies.clear()
 	enemy_health.clear()
+	enemy_armor.clear()
 	enemy_attack_cooldowns.clear()
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
@@ -1923,6 +1924,7 @@ func _melee_attack(heavy: bool) -> void:
 		victim.queue_free()
 	elif int(enemy_health[id]) <= 0:
 		enemy_health.erase(id)
+		enemy_armor.erase(id)
 		enemy_attack_cooldowns.erase(id)
 		enemy_hit_stun.erase(id)
 		enemy_is_boss.erase(id)
@@ -2317,7 +2319,7 @@ func _detonate_grenade(center: Vector3) -> void:
 			continue
 		var enemy_id := enemy.get_instance_id()
 		var damage := 4 if not bool(enemy_is_boss.get(enemy_id, false)) else 6
-		enemy_health[enemy_id] = maxi(0, int(enemy_health.get(enemy_id, ENEMY_MAX_HEALTH)) - damage)
+		_apply_enemy_damage(enemy, damage)
 		var away := enemy.global_position - center
 		away.y = 0.0
 		if away.length_squared() < 0.01:
@@ -2328,6 +2330,7 @@ func _detonate_grenade(center: Vector3) -> void:
 		if int(enemy_health[enemy_id]) <= 0:
 			enemies.erase(enemy)
 			enemy_health.erase(enemy_id)
+			enemy_armor.erase(enemy_id)
 			enemy_attack_cooldowns.erase(enemy_id)
 			enemy_hit_stun.erase(enemy_id)
 			enemy_is_boss.erase(enemy_id)
