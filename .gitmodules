@@ -1,0 +1,3 @@
+[submodule "vendor/bloodshot"]
+	path = vendor/bloodshot
+	url = https://github.com/anomalyco/bloodshot.git
