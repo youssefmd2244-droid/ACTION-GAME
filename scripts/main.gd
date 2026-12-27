@@ -1332,6 +1332,9 @@ func _melee_attack(heavy: bool) -> void:
 			enemy_attack_cooldowns.erase(id)
 			enemy_hit_stun.erase(id)
 			enemy_is_boss.erase(id)
+			enemy_roles.erase(id)
+			enemy_boss_phases.erase(id)
+			enemy_attack_windups.erase(id)
 			victim.queue_free()
 	_update_hud()
 
