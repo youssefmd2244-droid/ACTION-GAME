@@ -43,6 +43,11 @@ workflows:
           curl -fL --retry 3 -o fonts/NotoSansJP.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf"
           curl -fL --retry 3 -o fonts/NotoSansKR.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
           curl -fL --retry 3 -o fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansArabic.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansSC.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansJP.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansKR.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansDevanagari.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt"
           test -s fonts/NotoSansArabic.ttf
           test -s fonts/NotoSansSC.ttf
           test -s fonts/NotoSansJP.ttf
