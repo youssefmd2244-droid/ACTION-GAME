@@ -1,20 +1,43 @@
 # ELTWINS cloud development from Android
 
-This repository can be opened in GitHub Codespaces from an Android browser. Codespaces is a cloud Linux development container; it is not a permanently running game server and its free quota is limited.
+Open this repository in GitHub Codespaces from Chrome on Android (desktop-site mode helps). Create the Codespace from branch `feature/complete-cloud-mcp-bootstrap`.
 
-## Start
-1. Open https://github.com/youssefmd2244-droid/ACTION-GAME
-2. Select the `feature/free-cloud-dev-environment` branch (or this PR's branch).
-3. Select **Code → Codespaces → Create codespace on feature/free-cloud-dev-environment**.
-4. Open the integrated terminal and wait for `.devcontainer/bootstrap.sh` to finish.
-5. Run `blender --version`, `python --version`, `node --version`, and `git status` to verify the base tools.
+## Automated setup
 
-## Important limits
-- This container installs Blender and general Python/Node/Git tooling. It does not claim to have started or connected any MCP server.
-- Godot 4.4.1 must be installed separately after verifying the matching Linux headless/editor binary for the project. Do not substitute Godot 3 or an unverified engine version.
-- MCP servers (Godot, Blender, filesystem, Git) are separate processes. They require an MCP-capable client configuration and must be tested with a real initialize/tools-list handshake. Merely installing a package or exposing a port does not establish an MCP connection.
-- A browser-based Codespace is not automatically connected to this ChatGPT conversation. Do not paste access tokens, passwords, signing keys, or private credentials into chat.
-- Codespaces free personal-account quota is limited and may stop when idle. Check GitHub billing/usage before choosing a machine or leaving it running.
+The devcontainer post-create script installs:
+- Blender from the Ubuntu package repository.
+- Godot **4.4.1** Linux binary in `~/.local/bin/godot`.
+- Godot MCP via the VS Code MCP definition and `npx @coding-solo/godot-mcp`.
+- Blender MCP server **v0.5.0** in the isolated `.venv-blender-mcp` environment.
 
-## Android workflow
-Use Chrome in desktop-site mode if the Codespaces editor layout is cramped. Keep the codespace on the smallest machine that can handle the task. Blender GUI and real-time 3D preview may be impractical in a phone browser; use Blender headless for batch asset processing when possible.
+The VS Code MCP client reads `.vscode/mcp.json`. Open the MCP panel and start/enable both servers; installation alone is not a connection. The Godot MCP package requires Node.js 18+ and an installed Godot executable.
+
+## Blender safety
+
+Blender MCP runs headless with a restrictive policy:
+- arbitrary Python execution is disabled;
+- network access is disabled;
+- file output is limited to this workspace;
+- only scene/project inspection, save, still render and glTF export are enabled initially.
+
+Expand `.devcontainer/blender-mcp-policy.json` only after reviewing the exact commands required. The upstream project warns that Python execution runs with the Blender process user's permissions; do not enable it for untrusted prompts.
+
+## Verify
+
+Run in the Codespace terminal:
+
+```bash
+godot --version
+blender --version
+.venv-blender-mcp/bin/blender-mcp-server --help
+godot --headless --path . --editor --quit
+```
+
+Then open the VS Code MCP panel and verify that both servers start and expose tools. A successful package installation is not proof of a successful MCP handshake.
+
+## Important boundaries
+
+- This does not create a Codespace on your behalf or connect the cloud MCP processes to this ChatGPT conversation.
+- TripoSR image-to-3D inference still needs the two original reference images and suitable compute. The current pipeline produces static reconstruction meshes, not production-rigged animated humans.
+- Android device testing, APK installation and visual QA still require a device-side action.
+- Check your Codespaces quota and billing before starting a machine.
