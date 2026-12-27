@@ -972,6 +972,10 @@ func _clear_enemies() -> void:
 	enemy_roles.clear()
 	enemy_boss_phases.clear()
 	enemy_attack_windups.clear()
+	enemy_last_seen_positions.clear()
+	enemy_search_timers.clear()
+	sniper_reposition_timers.clear()
+	enemy_squad_attack_timer = 0.0
 
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
@@ -1387,10 +1391,15 @@ func _update_enemies(delta: float) -> void:
 		if tactical_state == "advance" or tactical_state == "flank":
 			var direction: Vector3 = pursuit_vector.normalized() if not has_line_of_sight else to_player.normalized()
 			if tactical_state == "flank":
+				# Keep a stable left/right assignment so flankers approach from different lanes.
 				var side_sign := 1.0 if enemy_id % 2 == 0 else -1.0
 				var side := Vector3(-direction.z, 0.0, direction.x) * side_sign
 				var orbit_goal := player.global_position - direction * 1.8 + side * 4.0
 				direction = (orbit_goal - enemy.global_position).normalized()
+			# Squad members avoid stacking in one point, preserving readable attack lanes.
+			var separation := _enemy_squad_separation(enemy)
+			if separation.length_squared() > 0.001:
+				direction = (direction + separation * 0.9).normalized()
 			enemy.velocity.x = direction.x * move_speed
 			enemy.velocity.z = direction.z * move_speed
 			if direction.length_squared() > 0.01:
@@ -1636,6 +1645,13 @@ func _new_game() -> void:
 	enemy_attack_cooldowns.clear()
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
+	enemy_roles.clear()
+	enemy_boss_phases.clear()
+	enemy_attack_windups.clear()
+	enemy_last_seen_positions.clear()
+	enemy_search_timers.clear()
+	sniper_reposition_timers.clear()
+	enemy_squad_attack_timer = 0.0
 	_build_enemies()
 	if is_instance_valid(mission_marker):
 		mission_marker.visible = true
@@ -1929,6 +1945,23 @@ func _enemy_can_attack(has_line_of_sight: bool, cooldown: float, squad_timer: fl
 
 func _enemy_search_timer_after_visibility(current_timer: float, has_line_of_sight: bool, delta: float) -> float:
 	return 3.0 if has_line_of_sight else maxf(0.0, current_timer - delta)
+
+
+func _enemy_squad_separation(source: CharacterBody3D) -> Vector3:
+	var separation := Vector3.ZERO
+	var neighbors := 0
+	for other in enemies:
+		if other == source or not is_instance_valid(other):
+			continue
+		var offset := source.global_position - other.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance > 0.01 and distance < 1.65:
+			separation += offset.normalized() * ((1.65 - distance) / 1.65)
+			neighbors += 1
+	if neighbors > 0:
+		separation /= float(neighbors)
+	return separation
 
 
 func _select_enemy_tactical_state(role: String, distance: float) -> String:
