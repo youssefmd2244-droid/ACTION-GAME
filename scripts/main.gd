@@ -1,6 +1,8 @@
 extends Node3D
 
 const MOVE_SPEED := 5.0
+const YOUSSEF_MOVE_SPEED := 5.0
+const TOGEET_MOVE_SPEED := 5.6
 const LOOK_SENSITIVITY := 0.004
 const BULLET_RANGE := 80.0
 const MAGAZINE_SIZE := 30
@@ -235,14 +237,11 @@ func _switch_hero() -> void:
 	if not game_started or not is_instance_valid(player):
 		return
 	var old_player := player
-	var old_position := old_player.global_position
 	var next_player := hero_togeet if player == hero_youssef else hero_youssef
 	var old_collision := old_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if old_collision:
 		old_collision.set_deferred("disabled", true)
 	old_player.visible = false
-	next_player.global_position = old_position
-	next_player.velocity = old_player.velocity
 	next_player.visible = true
 	var next_collision := next_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if next_collision:
@@ -627,8 +626,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var z := Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
-	player.velocity.x = direction.x * MOVE_SPEED
-	player.velocity.z = direction.z * MOVE_SPEED
+	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
+	player.velocity.x = direction.x * active_speed
+	player.velocity.z = direction.z * active_speed
 	if not player.is_on_floor():
 		player.velocity.y -= 18.0 * delta
 	else:
@@ -903,7 +903,8 @@ func _melee_attack(heavy: bool) -> void:
 	if not hit.is_empty() and hit.collider is CharacterBody3D and enemies.has(hit.collider):
 		var victim: CharacterBody3D = hit.collider
 		var id := victim.get_instance_id()
-		enemy_health[id] = int(enemy_health.get(id, ENEMY_MAX_HEALTH)) - (2 if heavy else 1)
+		var damage := 3 if player == hero_togeet and heavy else (2 if heavy else 1)
+		enemy_health[id] = int(enemy_health.get(id, ENEMY_MAX_HEALTH)) - damage
 		if int(enemy_health[id]) <= 0:
 			enemies.erase(victim)
 			enemy_health.erase(id)
@@ -914,6 +915,7 @@ func _melee_attack(heavy: bool) -> void:
 func _dodge() -> void:
 	if not game_started:
 		return
-	dodge_timer = 0.7
-	player.velocity += -player.global_transform.basis.z * 7.5
+	dodge_timer = 0.85 if player == hero_togeet else 0.7
+	var dodge_strength := 8.5 if player == hero_youssef else 7.5
+	player.velocity += -player.global_transform.basis.z * dodge_strength
 	player.move_and_slide()
