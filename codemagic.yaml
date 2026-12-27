@@ -1,0 +1,100 @@
+workflows:
+  godot-android-debug:
+    name: Cairo Shadows - Android Debug APK
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+      java: 17
+    scripts:
+      - name: Install Android SDK components
+        script: |
+          set -e
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Install Godot 4.4.1 and export templates
+        script: |
+          set -e
+          mkdir -p "$HOME/godot" "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+          curl -L --fail --retry 3 -o "$HOME/godot/godot.zip" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_macos.universal.zip"
+          unzip -oq "$HOME/godot/godot.zip" -d "$HOME/godot"
+          GODOT_BIN="$(find "$HOME/godot" -type f -name Godot -perm -111 | head -n 1)"
+          if [ -z "$GODOT_BIN" ]; then
+            GODOT_APP="$(find "$HOME/godot" -type d -name 'Godot.app' | head -n 1)"
+            GODOT_BIN="$GODOT_APP/Contents/MacOS/Godot"
+          fi
+          test -x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$CM_ENV"
+          curl -L --fail --retry 3 -o "$HOME/godot/templates.tpz" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
+          unzip -oq "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -R "$HOME/godot/templates/templates/." "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable/"
+          "$GODOT_BIN" --version
+      - name: Download licensed Noto fonts for all game languages
+        script: |
+          set -e
+          mkdir -p fonts
+          curl -fL --retry 3 -o fonts/NotoSansArabic.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansSC.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansJP.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansKR.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansArabic.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansSC.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansJP.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansKR.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/OFL.txt"
+          curl -fL --retry 3 -o fonts/OFL-NotoSansDevanagari.txt "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt"
+          test -s fonts/NotoSansArabic.ttf
+          test -s fonts/NotoSansSC.ttf
+          test -s fonts/NotoSansJP.ttf
+          test -s fonts/NotoSansKR.ttf
+          test -s fonts/NotoSansDevanagari.ttf
+          echo "All locale font files downloaded successfully."
+      - name: Import project resources
+        script: |
+          set -e
+          "$GODOT_BIN" --headless --editor --path . --import
+      - name: Create temporary Android debug signing key
+        script: |
+          set -e
+          mkdir -p "$HOME/.android" .github build/android
+          rm -f "$HOME/.android/debug.keystore" .github/debug.keystore
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cp "$HOME/.android/debug.keystore" .github/debug.keystore
+      - name: Export Android debug APK
+        script: |
+          set -e
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$CM_BUILD_DIR/.github/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build/android "$HOME/Library/Application Support/Godot"
+          JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+          export JAVA_HOME
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_SDK_ROOT/platform-tools/adb"
+          test -x "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner"
+          test -d "$ANDROID_SDK_ROOT/platforms/android-34"
+          test -d "$ANDROID_SDK_ROOT/ndk/23.2.8568313"
+          grep -Fqx 'textures/vram_compression/import_etc2_astc=true' project.godot
+          cat > "$HOME/Library/Application Support/Godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          test -s "$HOME/Library/Application Support/Godot/editor_settings-4.4.tres"
+          echo "Using Godot 4.4 editor settings:"
+          cat "$HOME/Library/Application Support/Godot/editor_settings-4.4.tres"
+          echo "Android SDK: $ANDROID_SDK_ROOT"
+          echo "Java SDK: $JAVA_HOME"
+          echo "Checking Godot project import and Android export configuration..."
+          "$GODOT_BIN" --headless --editor --path . --quit --verbose
+          "$GODOT_BIN" --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk --verbose
+          test -s build/android/CairoShadows-debug.apk
+    artifacts:
+      - build/android/*.apk

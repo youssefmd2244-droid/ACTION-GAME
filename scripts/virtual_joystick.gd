@@ -2,6 +2,9 @@ extends Control
 ## Touch joystick for the left thumb. Emits a normalized vector in the range [-1, 1].
 signal vector_changed(value: Vector2)
 
+const DEADZONE := 0.08
+const EDGE_PADDING := 14.0
+
 var finger_index := -1
 var value := Vector2.ZERO
 var knob_position := Vector2.ZERO
@@ -9,7 +12,14 @@ var knob_position := Vector2.ZERO
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(160, 160)
+	knob_position = size * 0.5
 	queue_redraw()
+
+## Releases any active pointer and emits a neutral movement vector.
+## Call this whenever the joystick is hidden or the control mode changes.
+func reset_input() -> void:
+	finger_index = -1
+	_set_value(Vector2.ZERO)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -18,36 +28,35 @@ func _gui_input(event: InputEvent) -> void:
 			_update_from_position(event.position)
 			accept_event()
 		elif not event.pressed and event.index == finger_index:
-			finger_index = -1
-			_set_value(Vector2.ZERO)
+			reset_input()
 			accept_event()
 	elif event is InputEventScreenDrag and event.index == finger_index:
 		_update_from_position(event.position)
 		accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
+		if event.pressed and finger_index == -1:
 			finger_index = -2
 			_update_from_position(get_local_mouse_position())
-		else:
-			finger_index = -1
-			_set_value(Vector2.ZERO)
-		accept_event()
+			accept_event()
+		elif not event.pressed and finger_index == -2:
+			reset_input()
+			accept_event()
 	elif event is InputEventMouseMotion and finger_index == -2:
 		_update_from_position(get_local_mouse_position())
 		accept_event()
 
 func _update_from_position(point: Vector2) -> void:
 	var center := size * 0.5
-	var radius := minf(size.x, size.y) * 0.5 - 14.0
+	var radius := maxf(1.0, minf(size.x, size.y) * 0.5 - EDGE_PADDING)
 	var offset := point - center
 	if offset.length() > radius:
 		offset = offset.normalized() * radius
 	knob_position = center + offset
-	_set_value(Vector2(offset.x / radius, offset.y / radius))
+	_set_value(offset / radius)
 
 func _set_value(next_value: Vector2) -> void:
 	value = next_value.limit_length(1.0)
-	if value.length() < 0.08:
+	if value.length() < DEADZONE:
 		value = Vector2.ZERO
 		knob_position = size * 0.5
 	vector_changed.emit(value)
