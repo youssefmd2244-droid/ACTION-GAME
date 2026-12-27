@@ -48,7 +48,7 @@ func _build_shop_fronts() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			var z := -25.0 + i * 12.0
-			var x := side * 8.0
+			var x: float = float(side) * 8.0
 			var facade := Node3D.new()
 			facade.name = "ShopFront_%s_%02d" % [str(side), i]
 			facade.position = Vector3(x, 0, z)
@@ -70,7 +70,7 @@ func _build_windows() -> void:
 			for floor_index in range(2, 5):
 				for window_index in range(3):
 					var z := -31.0 + building_index * 12.0 + window_index * 2.6
-					var x := side * 13.1
+					var x: float = float(side) * 13.1
 					var lit := rng.randf() > 0.48
 					var c := Color(1.0, 0.66, 0.32) if lit else Color(0.035, 0.055, 0.075)
 					var material := _mat(c, 0.22, 0.7 if lit else 0.0)
