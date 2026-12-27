@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "purpose": "Provider-neutral image/video generation routing for ACTION-GAME. This records integration options and current account availability; it does not store credentials or start paid jobs.",
+  "checked_at": "2026-12-27",
+  "providers": [
+    {
+      "id": "magnific_chatgpt",
+      "kind": "connected_hosted_generator",
+      "status": "connected_and_available",
+      "free_quota_snapshot": {
+        "images_per_day": 20,
+        "videos_per_day": 2,
+        "video_model": "Grok Imagine 1.5",
+        "video_limit": "5 seconds, 720p"
+      },
+      "paid_features": "Other video models and higher-end tools may require credits or a paid plan; check live catalog before each job.",
+      "use_for": [
+        "concept_art",
+        "character_reference_sheets",
+        "environment_concepts",
+        "key_art",
+        "short_video_previs"
+      ],
+      "credential_storage": "managed_by_connected_plugin",
+      "policy": "Use only the free daily quota unless the user explicitly approves paid spend."
+    },
+    {
+      "id": "fal_ai",
+      "kind": "connected_hosted_generator",
+      "status": "connected_but_no_free_models_listed_for_this_account",
+      "use_for": [
+        "image_generation",
+        "video_generation",
+        "3d_generation"
+      ],
+      "policy": "Do not submit jobs unless a free allowance is confirmed for the exact request or the user explicitly approves the estimated paid cost.",
+      "credential_storage": "managed_by_connected_plugin"
+    },
+    {
+      "id": "comfyui",
+      "kind": "open_source_orchestrator",
+      "repo": "https://github.com/Comfy-Org/ComfyUI",
+      "license": "GPL-3.0",
+      "status": "not_hosted_by_this_repository",
+      "use_for": [
+        "image_generation",
+        "image_editing",
+        "video_generation",
+        "3d_workflows"
+      ],
+      "requirements": "A reachable ComfyUI API endpoint and GPU compute; model weights have separate licenses.",
+      "integration_target": "HTTP API adapter to be enabled only after a real endpoint is supplied or provisioned."
+    },
+    {
+      "id": "wan2_2",
+      "kind": "open_video_model",
+      "repo": "https://github.com/Wan-Video/Wan2.2",
+      "license": "Apache-2.0 (repository states code and model weights)",
+      "status": "not_installed_or_running",
+      "use_for": [
+        "text_to_video",
+        "image_to_video",
+        "character_animation"
+      ],
+      "requirements": "Substantial NVIDIA GPU compute and model storage; not suitable for GitHub-hosted CPU runners."
+    },
+    {
+      "id": "ltx_2_5",
+      "kind": "open_video_model",
+      "repo": "https://github.com/Lightricks/LTX-2",
+      "license": "LTX-2.x Community License for weights; check terms separately from code",
+      "status": "not_installed_or_running",
+      "use_for": [
+        "text_to_video",
+        "image_to_video",
+        "multi_shot",
+        "synchronized_audio_video"
+      ],
+      "requirements": "GPU compute and model storage; verify commercial rights in the current model license."
+    },
+    {
+      "id": "huggingface_spaces",
+      "kind": "hosted_compute_option",
+      "docs": "https://huggingface.co/docs/hub/spaces-overview",
+      "status": "free_cpu_default_gpu_not_guaranteed",
+      "use_for": [
+        "demo_hosting",
+        "small_inference_tests"
+      ],
+      "policy": "Default free CPU hardware is not a free GPU guarantee; GPU hardware is generally billed, with limited grant exceptions."
+    },
+    {
+      "id": "google_colab",
+      "kind": "hosted_compute_option",
+      "docs": "https://research.google.com/colaboratory/faq.html",
+      "status": "free_tier_dynamic_limits",
+      "use_for": [
+        "prototype_inference",
+        "notebook_tests"
+      ],
+      "policy": "Free GPU availability, type and runtime are not guaranteed; never treat as always-on production infrastructure."
+    }
+  ],
+  "production_rules": [
+    "Generate concept art and short previs through the connected free Magnific allowance first.",
+    "Do not generate or upload paid work without an exact cost check and explicit user approval.",
+    "Keep AI-generated concept art separate from final in-game assets until a human review, consistency pass, topology/rigging work, optimization and license check are complete.",
+    "Store generated outputs in versioned asset folders and record prompt, provider, model, generation date, license/terms and SHA-256 in the asset manifest.",
+    "Never put API keys, OAuth tokens or private endpoint credentials in GitHub files or workflow logs.",
+    "GitHub Actions CPU runners can validate assets and run Godot tests; they are not a free GPU render farm."
+  ]
+}
