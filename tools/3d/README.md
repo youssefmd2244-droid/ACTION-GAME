@@ -8,17 +8,17 @@ Upstream: https://github.com/VAST-AI-Research/TripoSR
 
 1. Put the exact combined reference image in the project (or any local path) as `hero_reference.png`. The script expects the 1536x1024 image supplied for these two heroes.
 2. Install Git and Python 3.8+.
-3. Run `bash tools/3d/setup_triposr.sh`.
-4. Install PyTorch for your hardware from https://pytorch.org/get-started/locally/, then install TripoSR dependencies:
+3. Create an isolated environment and install PyTorch plus TripoSR dependencies:
+   - Linux/macOS with NVIDIA GPU: `bash tools/3d/setup_environment.sh cuda`
+   - Linux/macOS CPU-only: `bash tools/3d/setup_environment.sh cpu`
+   - Linux/macOS automatic detection: `bash tools/3d/setup_environment.sh auto`
+   - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File tools/3d/setup_environment.ps1 -Mode cuda` (or `cpu` / `auto`). Git and a working C++ build toolchain may be needed for dependencies such as torchmcubes.
+   These scripts create `.venv-triposr`, install a CUDA 12.1 or CPU PyTorch wheel, clone the official TripoSR source into `.tools/TripoSR`, and install its requirements. For GPUs requiring a different CUDA wheel, install the matching PyTorch build from https://pytorch.org/get-started/locally/ before installing the TripoSR requirements manually.
+4. Run from the repository root:
    ```bash
-   python -m pip install -r .tools/TripoSR/requirements.txt
-   python -m pip install Pillow
+   source .venv-triposr/bin/activate  # Windows: .venv-triposr\\Scripts\\Activate.ps1\npython tools/3d/prepare_hero_models.py /path/to/hero_reference.png --device cuda:0
    ```
-5. Run from the repository root:
-   ```bash
-   python tools/3d/prepare_hero_models.py /path/to/hero_reference.png --device cuda:0
-   ```
-   For CPU-only machines use `--device cpu`.
+   For CPU-only machines use `--device cpu`. The GitHub workflow checks Python syntax, CLI startup and crop bounds only; it does not run GPU inference because standard hosted runners do not provide a guaranteed CUDA GPU.
 
 The script crops the first full-body burgundy-suit man as **Youssef** and the first full-body masked black-clad man as **Togeet**, then runs TripoSR separately for each. It requests textured GLB output and writes:
 - `assets/characters/generated/youssef/youssef.glb`
