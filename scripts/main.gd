@@ -1203,7 +1203,7 @@ func _update_enemies(delta: float) -> void:
 		else:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
-			if cooldown <= 0.0 and enemy_squad_attack_timer <= 0.0:
+			if has_line_of_sight and cooldown <= 0.0 and enemy_squad_attack_timer <= 0.0:
 				var incoming := 8
 				match current_difficulty:
 					"story": incoming = 3
