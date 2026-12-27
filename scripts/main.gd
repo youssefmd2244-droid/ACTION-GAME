@@ -34,6 +34,8 @@ var hit_feedback_timer := 0.0
 var hit_feedback_label: Label
 var enemies: Array[CharacterBody3D] = []
 var hud_label: Label
+var boss_name_label: Label
+var boss_health_bar: ProgressBar
 var controls_layer: CanvasLayer
 var language_picker: OptionButton
 var dialogue_label: Label
@@ -325,6 +327,29 @@ func _build_hud() -> void:
 	hud_label.add_theme_font_size_override("font_size", 20)
 	hud_label.add_theme_color_override("font_color", Color.WHITE)
 	controls_layer.add_child(hud_label)
+
+	boss_name_label = Label.new()
+	boss_name_label.anchor_left = 0.5
+	boss_name_label.anchor_right = 0.5
+	boss_name_label.position = Vector2(-160, 44)
+	boss_name_label.size = Vector2(320, 24)
+	boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_name_label.add_theme_font_size_override("font_size", 18)
+	boss_name_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
+	boss_name_label.visible = false
+	controls_layer.add_child(boss_name_label)
+
+	boss_health_bar = ProgressBar.new()
+	boss_health_bar.anchor_left = 0.5
+	boss_health_bar.anchor_right = 0.5
+	boss_health_bar.position = Vector2(-160, 70)
+	boss_health_bar.size = Vector2(320, 16)
+	boss_health_bar.min_value = 0
+	boss_health_bar.max_value = 28
+	boss_health_bar.value = 28
+	boss_health_bar.show_percentage = false
+	boss_health_bar.visible = false
+	controls_layer.add_child(boss_health_bar)
 
 	hit_feedback_label = Label.new()
 	hit_feedback_label.anchor_left = 0.5
@@ -702,6 +727,7 @@ func _update_mission_progress() -> void:
 		_spawn_boss()
 		mission_phase = "boss"
 		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
+		_update_hud()
 		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
 		next_dialogue_button.visible = false
 	elif mission_phase == "boss" and enemies.is_empty():
@@ -718,6 +744,17 @@ func _update_hud() -> void:
 		hud_label.text = active_name + "   |   " + _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 	if is_instance_valid(hero_switch_button):
 		hero_switch_button.text = _text("switch_hero") + " " + next_name
+	if is_instance_valid(boss_health_bar):
+		var active_boss_health := -1
+		for enemy in enemies:
+			if is_instance_valid(enemy) and bool(enemy_is_boss.get(enemy.get_instance_id(), false)):
+				active_boss_health = int(enemy_health.get(enemy.get_instance_id(), 0))
+				break
+		boss_health_bar.visible = active_boss_health >= 0
+		boss_name_label.visible = active_boss_health >= 0
+		if active_boss_health >= 0:
+			boss_health_bar.value = active_boss_health
+			boss_name_label.text = _text("boss")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
