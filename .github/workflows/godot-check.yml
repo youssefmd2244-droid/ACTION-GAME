@@ -37,3 +37,6 @@ jobs:
       - name: Run main scene headlessly
         run: godot --headless --path . --quit-after 5
 
+      - name: Run gameplay smoke tests
+        run: godot --headless --path . --script res://tests/smoke_test.gd
+
