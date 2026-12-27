@@ -73,6 +73,24 @@ func _initialize() -> void:
 		if can_attack != attack_case.expected:
 			push_error("Enemy attack eligibility mismatch.")
 			failures += 1
+	var cover_speed: float = controller.call("_cover_speed_multiplier")
+	if not is_equal_approx(cover_speed, 0.48):
+		push_error("Cover movement multiplier should be 0.48.")
+		failures += 1
+	var cover_attack_cases := [
+		{"visible": true, "cooldown": 0.0, "squad": 0.0, "expected": true},
+		{"visible": false, "cooldown": 0.0, "squad": 0.0, "expected": false}
+	]
+	for cover_case in cover_attack_cases:
+		var can_attack: bool = controller.call(
+			"_enemy_can_attack",
+			cover_case.visible,
+			cover_case.cooldown,
+			cover_case.squad
+		)
+		if can_attack != cover_case.expected:
+			push_error("Cover attack visibility guard failed.")
+			failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: runner, enforcer, flanker and sniper tactical states.")
