@@ -1055,7 +1055,7 @@ func _is_near_cover(max_distance: float = 1.45) -> bool:
 	if not is_instance_valid(player):
 		return false
 	var origin := player.global_position + Vector3.UP * 0.72
-	var directions := [
+	var directions: Array[Vector3] = [
 		Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT,
 		(Vector3.FORWARD + Vector3.LEFT).normalized(),
 		(Vector3.FORWARD + Vector3.RIGHT).normalized(),
@@ -1115,6 +1115,7 @@ func _jump() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or slide_timer > 0.0:
 		return
 	if player.is_on_floor():
+		_set_cover_stance(false)
 		player.velocity.y = 7.0
 		hero_action_lock = 0.38
 		_set_hero_animation("jump", true)
