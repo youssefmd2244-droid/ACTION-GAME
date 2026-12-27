@@ -1,0 +1,79 @@
+name: Six phase production gates
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/free-studio-toolkit-catalog
+    paths:
+      - 'scenes/visual_vertical_slice.*'
+      - 'tools/pipeline/**'
+      - 'docs/SIX_PHASE_PRODUCTION_PLAN.md'
+      - '.github/workflows/six-phase-production.yml'
+      - 'project.godot'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: six-phase-production-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  six-phase-gates:
+    name: Run all six isolated gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+
+      - name: Phase 1 — project integrity
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Phase 1 — verify repository structure
+        run: python -m py_compile tools/pipeline/validate_six_phase.py
+
+      - name: Phase 2 — asset provenance and license gate
+        run: python tools/pipeline/validate_six_phase.py
+
+      - name: Phase 3 — visual environment source gate
+        run: |
+          grep -q 'func _build_environment' scenes/visual_vertical_slice.gd
+          grep -q 'func _build_city_block' scenes/visual_vertical_slice.gd
+          grep -q 'glow_enabled' scenes/visual_vertical_slice.gd
+
+      - name: Phase 4 — gameplay and collision source gate
+        run: |
+          grep -q 'CharacterBody3D' scenes/visual_vertical_slice.gd
+          grep -q 'CollisionShape3D' scenes/visual_vertical_slice.gd
+          grep -q 'move_and_slide' scenes/visual_vertical_slice.gd
+
+      - name: Phase 5 — cinematic source gate
+        run: |
+          grep -q 'intro_active' scenes/visual_vertical_slice.gd
+          grep -q 'camera.look_at' scenes/visual_vertical_slice.gd
+          grep -q 'cinematic_time' scenes/visual_vertical_slice.gd
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Phase 6 — headless project import
+        run: godot --headless --editor --path . --quit
+
+      - name: Phase 6 — boot isolated visual slice
+        run: godot --headless --path . res://scenes/visual_vertical_slice.tscn --quit-after 8
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: six-phase-validation-${{ github.run_number }}
+          path: |
+            .godot/imported/
+          if-no-files-found: ignore
+          retention-days: 7
