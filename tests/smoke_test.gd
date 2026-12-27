@@ -258,6 +258,8 @@ func _run_smoke_tests() -> void:
 	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
 	game.call("_save_game")
 	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
+	var saved_payload: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://save_slot_1.json"))
+	_check(int(saved_payload.get("version", 0)) == 5 and str(saved_payload.get("completion_kind", "")) == "", "save format v5 records the completion route field")
 	game.call("_continue_game")
 	_check(str(game.get("mission_phase")) == "boss", "saved boss phase is restored")
 	enemies = game.get("enemies")
