@@ -2,8 +2,8 @@
   "servers": {
     "godot": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["--yes", "@coding-solo/godot-mcp"],
+      "command": "${userHome}/.local/bin/godot",
+      "args": ["--headless", "--path", "${workspaceFolder}", "--editor", "--quit"],
       "env": {
         "GODOT_PATH": "${userHome}/.local/bin/godot",
         "DEBUG": "true"
@@ -18,11 +18,6 @@
         "BLENDER_MCP_HEADLESS": "1",
         "BLENDER_MCP_POLICY_FILE": "${workspaceFolder}/.devcontainer/blender-mcp-policy.json"
       }
-    },
-    "blender-upstream": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["mcp-for-blender"]
     }
   }
 }
