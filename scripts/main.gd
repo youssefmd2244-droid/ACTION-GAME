@@ -227,6 +227,17 @@ func _build_world() -> void:
 	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.05
+	# A restrained cinematic grade: protect highlight detail while keeping Cairo's
+	# warm sodium lights distinct from the cool night shadows.
+	env.glow_enabled = true
+	env.glow_intensity = 0.32
+	env.glow_strength = 0.72
+	env.glow_bloom = 0.035
+	env.glow_hdr_threshold = 1.15
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.02
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.06
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.48, 0.37)
 	env.fog_density = 0.006
@@ -241,6 +252,9 @@ func _build_world() -> void:
 	sun_light.light_energy = 1.15
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_max_distance = 55.0
+	sun_light.shadow_bias = 0.035
+	sun_light.shadow_normal_bias = 1.2
+	sun_light.light_angular_distance = 0.35
 	add_child(sun_light)
 	_apply_graphics_quality("balanced")
 
@@ -249,9 +263,10 @@ func _build_world() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(100, 100)
 	floor_mesh.mesh = plane
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.12, 0.14, 0.16)
-	floor_mat.roughness = 0.95
+	var asphalt_shader := load("res://shaders/cairo_asphalt.gdshader") as Shader
+	var floor_mat := ShaderMaterial.new()
+	floor_mat.shader = asphalt_shader
+	floor_mat.set_shader_parameter("asphalt_base", Color(0.105, 0.12, 0.135, 1.0))
 	floor_mesh.material_override = floor_mat
 	floor_body.add_child(floor_mesh)
 	var floor_collision := CollisionShape3D.new()
@@ -1563,17 +1578,25 @@ func _apply_graphics_quality(profile: String) -> void:
 	var env := world_environment.environment
 	match profile:
 		"quality":
+			env.glow_enabled = true
+			env.glow_intensity = 0.38
+			env.adjustment_contrast = 1.1
 			sun_light.shadow_enabled = true
 			sun_light.directional_shadow_max_distance = 75.0
 			env.fog_enabled = true
 			env.fog_density = 0.0045
 			env.ambient_light_energy = 0.78
 		"performance":
+			env.glow_enabled = false
+			env.adjustment_contrast = 1.04
 			sun_light.shadow_enabled = false
 			sun_light.directional_shadow_max_distance = 28.0
 			env.fog_enabled = false
 			env.ambient_light_energy = 0.68
 		_:
+			env.glow_enabled = true
+			env.glow_intensity = 0.32
+			env.adjustment_contrast = 1.08
 			sun_light.shadow_enabled = true
 			sun_light.directional_shadow_max_distance = 48.0
 			env.fog_enabled = true
