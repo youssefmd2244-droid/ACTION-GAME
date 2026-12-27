@@ -45,6 +45,7 @@ func _run_smoke_tests() -> void:
 	if controls != null:
 		for control_name in ["VirtualJoystick", "MovementModeButton", "HeroSwitchButton", "FireButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton"]:
 			_check(controls.get_node_or_null(control_name) != null, "mobile control exists: " + control_name)
+	_check(controls.get_node_or_null("BossHealthBar") != null or game.get("boss_health_bar") != null, "boss health bar is created")
 		var joystick := controls.get_node("VirtualJoystick") as Control
 		game.call("_toggle_movement_mode")
 		_check(joystick.visible, "joystick mode can be enabled")
@@ -57,7 +58,7 @@ func _run_smoke_tests() -> void:
 		var locales = JSON.parse_string(locale_file.get_as_text())
 		var ui: Dictionary = locales.get("ui", {})
 		for locale in ui:
-			for key in ["jump", "punch", "heavy", "slide", "run", "joystick", "dpad", "switch_hero"]:
+			for key in ["jump", "punch", "heavy", "slide", "run", "joystick", "dpad", "switch_hero", "boss"]:
 				_check(ui[locale].has(key), "localized control key " + key + " exists for " + str(locale))
 
 	game.call("_new_game")
