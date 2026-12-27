@@ -379,6 +379,7 @@ func _spawn_prop_debris(origin: Vector3, direction: Vector3) -> void:
 	for index in range(4):
 		var fragment := RigidBody3D.new()
 		fragment.name = "PropDebris"
+		fragment.add_to_group("prop_debris")
 		fragment.mass = 0.7
 		fragment.linear_damp = 2.4
 		var mesh_instance := MeshInstance3D.new()
@@ -955,6 +956,11 @@ func _clear_enemies() -> void:
 		if is_instance_valid(grenade_node):
 			grenade_node.queue_free()
 	active_grenades.clear()
+	for prop in get_tree().get_nodes_in_group("destructible_props"):
+		prop.queue_free()
+	for debris in get_tree().get_nodes_in_group("prop_debris"):
+		debris.queue_free()
+	_spawn_destructible_street_props()
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
