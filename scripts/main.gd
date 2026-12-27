@@ -718,8 +718,10 @@ func _apply_locale_font(control: Control) -> void:
 		var locale_font := load(font_path) as Font
 		if locale_font != null:
 			control.add_theme_font_override("font", locale_font)
-	else:
+	elif not current_locale.begins_with("ar"):
 		push_warning("Missing locale font: " + font_path + ". Add the licensed Noto font file described in fonts/README_AR.md.")
+	# Arabic falls back to Godot's built-in theme font until the licensed Noto
+	# Arabic font asset is bundled; do not emit one warning per HUD control.
 
 func _apply_language() -> void:
 	if locale_data.is_empty():
@@ -1051,7 +1053,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
 	elif event is InputEventScreenTouch:
-		var right_side_boundary := get_viewport().get_visible_rect().size.x * 0.4
+		# Headless tests can report a zero-sized visible rect; use the window size,
+		# then a stable landscape fallback so left/right touch ownership stays deterministic.
+		var viewport_width := get_viewport().get_visible_rect().size.x
+		if viewport_width <= 1.0:
+			viewport_width = float(DisplayServer.window_get_size().x)
+		if viewport_width <= 1.0:
+			viewport_width = 1280.0
+		var right_side_boundary := viewport_width * 0.4
 		if event.pressed and camera_touch_index == -1 and event.position.x >= right_side_boundary:
 			camera_touch_index = event.index
 		elif not event.pressed and event.index == camera_touch_index:
