@@ -132,10 +132,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Another workflow or a manual edit may advance the branch while this job runs.
-          # Rebase before staging generated binaries so the push remains fast-forward.
-          git fetch origin feature/cloud-3d-asset-pipeline
-          git rebase origin/feature/cloud-3d-asset-pipeline
           git add assets/generated/polyhaven/
           if git diff --cached --quiet; then
             echo "No generated asset changes to commit"
@@ -143,13 +139,14 @@ jobs:
             git commit -m "Add generated Poly Haven CC0 GLB assets"
             pushed=false
             for attempt in 1 2 3; do
+              # Commit first so the worktree is clean before rebasing.
               git fetch origin feature/cloud-3d-asset-pipeline
               git rebase origin/feature/cloud-3d-asset-pipeline
               if git push origin HEAD:feature/cloud-3d-asset-pipeline; then
                 pushed=true
                 break
               fi
-              echo "Push attempt $attempt failed; retrying after refreshing the branch"
+              echo "Push attempt $attempt failed; refreshing the branch before retry"
               sleep 3
             done
             if [[ "$pushed" != true ]]; then
