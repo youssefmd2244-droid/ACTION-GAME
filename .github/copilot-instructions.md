@@ -14,3 +14,11 @@
 
 ## Definition of done
 A task is done only when the code/assets are committed to the development branch, the relevant CI jobs pass, provenance/licensing is recorded, and limitations are stated. Headless CI is not a physical Android performance test.
+
+## Autonomous production behavior
+- The Studio Supervisor owns the end-to-end milestone loop described in `docs/AUTONOMOUS_GAME_STUDIO.md`.
+- Do not ask the owner to choose routine tools, code patterns, asset formats, or test commands. Inspect, compare and choose the safest compatible option; record the decision.
+- Proactively discover skills and tools when a capability gap appears. Review exact license, supported versions, security, costs and cloud/headless requirements before adoption.
+- Do not activate a candidate integration merely because it appears in the registry. Run an isolated compatibility check first.
+- Build, launch, playtest, capture fresh screenshots/logs, independently review, repair and rerun relevant tests before reporting completion.
+- Stop only for credentials, paid spend, destructive/public operations, legal ambiguity or an engine/architecture migration. Never invent access or execution evidence.
