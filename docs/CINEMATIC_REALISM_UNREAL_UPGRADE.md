@@ -98,6 +98,25 @@ Unreal Editor is a substantial desktop application and needs a compatible workst
 
 Unreal Engine is free to use under Epic's terms, with royalties generally applying to qualifying game-product gross revenue above the stated US$1 million threshold; read the current agreement before release: https://www.unrealengine.com/license. MetaHuman, capture models, marketplace assets, scans, fonts, music and AI model weights each have separate terms. Preserve license/provenance for every shipped asset.
 
-## Current repository status
+## Repository handoff integration
 
-This document is an evaluation blueprint only. It does not install Unreal, migrate the Godot project, add MetaHuman runtime content, or prove an Android Unreal build. Continue all work on `feature/cloud-3d-asset-pipeline`; do not touch `main`.
+The repository now contains:
+- `config/cinematic_toolchain.json`: machine-readable registry for Unreal, MetaHuman, PoseCap, Blender, Charbaby, Poly Haven, ambientCG, Houdini, Meshroom and UniRig, including their current integration status.
+- `tools/asset_pipeline/validate_cinematic_toolchain.py`: CI gate that checks the registry and prevents an unreviewed change to the current Android runtime.
+- `tools/asset_pipeline/prepare_cinematic_delivery.py`: common intake bridge for reviewed GLB exports from Unreal, MetaHuman, PoseCap/Blender and other listed authoring tools.
+- `assets/incoming/cinematic/`: staging location for delivered cinematic assets.
+- `.github/workflows/ai-asset-intake.yml`: validates provenance, compiles the pipeline scripts, validates incoming GLBs and tests Blender import.
+
+Example external handoff command (run only after exporting a reviewed, self-contained GLB):
+```bash
+python3 tools/asset_pipeline/prepare_cinematic_delivery.py \\
+  --glb /path/to/reviewed-export.glb \\
+  --name hero_cinematic_v01 \\
+  --tool metahuman \\
+  --source "Unreal project / MetaHuman export" \\
+  --license "List the confirmed licenses for the character, textures and dependencies"
+```
+
+The bridge only stages and validates files. It does not remotely install Unreal, log into MetaHuman, run PoseCap, download gated model weights, or generate a character. Those tools require their own workstation, account, model setup or GPU environment. Their output is connected to the game through the common GLB intake route, then still requires visual, rig/animation, Godot import and physical Android review.
+
+This is an integration layer, not a completed engine migration or proof that every external application is installed. All changes remain on `feature/cloud-3d-asset-pipeline`; `main` is untouched.
