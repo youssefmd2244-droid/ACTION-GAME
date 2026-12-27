@@ -39,6 +39,7 @@ var voice_player: AudioStreamPlayer
 var voice_manifest: Dictionary = {}
 var mission_label: Label
 var next_dialogue_button: Button
+var hero_switch_button: Button
 var locale_data: Dictionary = {}
 var current_locale := "ar_EG"
 var dialogue_index := 0
@@ -368,17 +369,16 @@ func _build_hud() -> void:
 	_add_hold_button("A", Vector2(20, -78), "move_left")
 	_add_hold_button("D", Vector2(164, -78), "move_right")
 
-	var hero_switch := Button.new()
-	hero_switch.name = "HeroSwitchButton"
-	hero_switch.text = "يوسف / توجيت"
-	hero_switch.custom_minimum_size = Vector2(150, 48)
-	hero_switch.anchor_left = 0.5
-	hero_switch.anchor_right = 0.5
-	hero_switch.anchor_top = 1.0
-	hero_switch.anchor_bottom = 1.0
-	hero_switch.position = Vector2(-75, -88)
-	hero_switch.pressed.connect(_switch_hero)
-	controls_layer.add_child(hero_switch)
+	hero_switch_button = Button.new()
+	hero_switch_button.name = "HeroSwitchButton"
+	hero_switch_button.custom_minimum_size = Vector2(150, 48)
+	hero_switch_button.anchor_left = 0.5
+	hero_switch_button.anchor_right = 0.5
+	hero_switch_button.anchor_top = 1.0
+	hero_switch_button.anchor_bottom = 1.0
+	hero_switch_button.position = Vector2(-75, -88)
+	hero_switch_button.pressed.connect(_switch_hero)
+	controls_layer.add_child(hero_switch_button)
 
 	var fire := Button.new()
 	fire.custom_minimum_size = Vector2(108, 58)
@@ -583,8 +583,12 @@ func _update_mission_progress() -> void:
 			next_dialogue_button.visible = false
 
 func _update_hud() -> void:
+	var active_name := "يوسف" if player == hero_youssef else "توجيت"
+	var next_name := "توجيت" if player == hero_youssef else "يوسف"
 	if is_instance_valid(hud_label):
-		hud_label.text = ("يوسف" if player == hero_youssef else "توجيت") + "   |   " + _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+		hud_label.text = active_name + "   |   " + _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+	if is_instance_valid(hero_switch_button):
+		hero_switch_button.text = ("التبديل إلى " + next_name) if current_locale.begins_with("ar") else ("Switch to " + next_name)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
