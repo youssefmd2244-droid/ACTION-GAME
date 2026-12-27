@@ -549,6 +549,9 @@ func _apply_enemy_damage(target: CharacterBody3D, damage: int) -> int:
 				armor_visual = target.get_node_or_null("BossArmorPlate") as MeshInstance3D
 			if armor_visual != null:
 				armor_visual.visible = false
+			var boss_insignia := target.get_node_or_null("BossInsignia") as MeshInstance3D
+			if boss_insignia != null:
+				boss_insignia.visible = false
 			var armor_body := target.get_node_or_null("BossBody") as MeshInstance3D
 			if armor_body != null and armor_body.material_override is StandardMaterial3D:
 				var exposed_material := (armor_body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -968,6 +971,7 @@ func _spawn_boss() -> void:
 	chest.material_override = armor
 	boss.add_child(chest)
 	var insignia := MeshInstance3D.new()
+	insignia.name = "BossInsignia"
 	var insignia_mesh := BoxMesh.new()
 	insignia_mesh.size = Vector3(0.38, 0.09, 0.025)
 	insignia.mesh = insignia_mesh
@@ -1010,7 +1014,7 @@ func _clear_enemies() -> void:
 	enemies.clear()
 	enemy_health.clear()
 	enemy_armor.clear()
-	 enemy_attack_cooldowns.clear()
+	enemy_attack_cooldowns.clear()
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
 	enemy_roles.clear()
