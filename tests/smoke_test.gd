@@ -57,6 +57,11 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
+	_check(game.get("combat_sfx_streams").size() == 7, "procedural combat sound cues are initialized")
+	_check(game.get("combat_sfx_players").size() == 4, "combat sound pool is initialized")
+	_check(game.has_method("_apply_weapon_recoil"), "weapon recoil feedback method exists")
+	_check(game.has_method("_trigger_combat_camera_impact"), "combat camera impact method exists")
+	_check(game.has_method("_flash_enemy_hit"), "enemy hit flash method exists")
 	for action_name in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump"]:
 		_check(InputMap.action_get_events(action_name).size() > 1, "keyboard and gamepad bindings exist: " + action_name)
 	var cairo_district := game.get_node_or_null("CairoDowntownDistrict") as Node3D
