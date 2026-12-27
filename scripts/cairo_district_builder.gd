@@ -229,7 +229,7 @@ func _build_street_life_pass() -> void:
 			cable_mesh.height = start.distance_to(finish)
 			cable.mesh = cable_mesh
 			cable.position = (start + finish) * 0.5
-			cable.basis = Basis(Vector3.UP, (finish - start).normalized())
+			cable.basis = Basis(Quaternion(Vector3.UP, (finish - start).normalized()))
 			cable.material_override = wire_mat
 			cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(cable)
