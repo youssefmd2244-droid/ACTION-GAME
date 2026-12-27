@@ -1,0 +1,30 @@
+{
+  "name": "ELTWINS Godot Cloud Dev",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {},
+    "ghcr.io/devcontainers/features/node:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "geequlim.godot-tools",
+        "ms-python.python"
+      ]
+    }
+  },
+  "forwardPorts": [
+    6007,
+    6008
+  ],
+  "portsAttributes": {
+    "6007": {
+      "label": "Godot MCP (local to codespace)"
+    },
+    "6008": {
+      "label": "Blender MCP (local to codespace)"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/bootstrap.sh",
+  "remoteUser": "codespace"
+}
