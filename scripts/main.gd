@@ -58,6 +58,8 @@ var game_started := false
 var current_difficulty := "normal"
 var melee_cooldown := 0.0
 var dodge_timer := 0.0
+var parry_timer := 0.0
+var parry_cooldown := 0.0
 var hero_action_lock := 0.0
 var menu_layer: CanvasLayer
 var main_menu: Control
@@ -133,13 +135,14 @@ func _setup_input_actions() -> void:
 		"melee_heavy": KEY_G, "dodge": KEY_V,
 		"slide": KEY_C, "switch_hero": KEY_Q,
 		"pause": KEY_ESCAPE, "lock_on": KEY_T,
-		"target_next": KEY_E, "target_previous": KEY_Z
+		"target_next": KEY_E, "target_previous": KEY_Z,
+		"parry": KEY_X
 	}
 	var action_names := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "slide", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
+		"melee_heavy", "dodge", "parry", "slide", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
 	]
 	for action_name in action_names:
 		if not InputMap.has_action(action_name):
@@ -188,7 +191,8 @@ func _setup_input_actions() -> void:
 		"pause": JOY_BUTTON_START,
 		"lock_on": JOY_BUTTON_DPAD_UP,
 		"target_next": JOY_BUTTON_DPAD_RIGHT,
-		"target_previous": JOY_BUTTON_DPAD_LEFT
+		"target_previous": JOY_BUTTON_DPAD_LEFT,
+		"parry": JOY_BUTTON_DPAD_DOWN
 	}
 	for action_name in button_bindings:
 		var button_event := InputEventJoypadButton.new()
@@ -990,6 +994,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_jump()
 	elif event.is_action_pressed("dodge") and not event.is_echo():
 		_dodge()
+	elif event.is_action_pressed("parry") and not event.is_echo():
+		_parry()
 	elif event.is_action_pressed("slide") and not event.is_echo():
 		_slide()
 	elif event.is_action_pressed("switch_hero") and not event.is_echo():
@@ -1077,6 +1083,8 @@ func _physics_process(delta: float) -> void:
 		return
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	parry_timer = maxf(0.0, parry_timer - delta)
+	parry_cooldown = maxf(0.0, parry_cooldown - delta)
 	hero_action_lock = maxf(0.0, hero_action_lock - delta)
 	slide_timer = maxf(0.0, slide_timer - delta)
 	slide_cooldown = maxf(0.0, slide_cooldown - delta)
@@ -1190,7 +1198,9 @@ func _update_enemies(delta: float) -> void:
 						"story": incoming_boss = 5 if boss_phase == 1 else 7
 						"hard": incoming_boss = 15 if boss_phase == 1 else 19
 						"extreme": incoming_boss = 21 if boss_phase == 1 else 26
-					if distance <= 3.25 and dodge_timer <= 0.0:
+					if distance <= 3.25 and parry_timer > 0.0:
+						_resolve_parry(enemy, enemy_id, true)
+					elif distance <= 3.25 and dodge_timer <= 0.0:
 						player_health = maxi(0, player_health - incoming_boss)
 						_rumble_gamepads(0.45, 0.82, 0.24)
 						_set_hero_animation("hit_react", true)
@@ -1217,7 +1227,9 @@ func _update_enemies(delta: float) -> void:
 					incoming = int(round(float(incoming) * 1.25))
 				elif role == "runner":
 					incoming = int(round(float(incoming) * 0.75))
-				if dodge_timer <= 0.0:
+				if parry_timer > 0.0:
+					_resolve_parry(enemy, enemy_id, false)
+				elif dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
 					_rumble_gamepads(0.30, 0.62, 0.16)
 					_set_hero_animation("hit_react", true)
@@ -1699,6 +1711,38 @@ func _restore_finisher_time_scale() -> void:
 	await get_tree().create_timer(0.075, true, false, true).timeout
 	Engine.time_scale = 1.0
 	finisher_pulse_active = false
+
+func _parry() -> void:
+	if not game_started or mission_dialogue_active or player_health <= 0 or parry_cooldown > 0.0 or dodge_timer > 0.0 or slide_timer > 0.0:
+		return
+	parry_timer = 0.42
+	parry_cooldown = 0.82
+	_rumble_gamepads(0.08, 0.18, 0.06)
+
+func _resolve_parry(enemy: CharacterBody3D, enemy_id: int, is_boss: bool) -> void:
+	parry_timer = 0.0
+	var counter_damage := 3 if is_boss else 2
+	enemy_health[enemy_id] = maxi(0, int(enemy_health.get(enemy_id, 0)) - counter_damage)
+	enemy_hit_stun[enemy_id] = 0.95 if is_boss else 0.75
+	enemy_attack_cooldowns[enemy_id] = 1.25
+	enemy_attack_windups[enemy_id] = 0.0
+	var recoil := (enemy.global_position - player.global_position).normalized()
+	enemy.velocity.x = recoil.x * 4.2
+	enemy.velocity.z = recoil.z * 4.2
+	hit_feedback_label.text = "PERFECT PARRY  +%d" % counter_damage
+	hit_feedback_timer = 0.8
+	_rumble_gamepads(0.35, 0.72, 0.18)
+	if int(enemy_health[enemy_id]) <= 0:
+		enemies.erase(enemy)
+		enemy_health.erase(enemy_id)
+		enemy_attack_cooldowns.erase(enemy_id)
+		enemy_hit_stun.erase(enemy_id)
+		enemy_is_boss.erase(enemy_id)
+		enemy_roles.erase(enemy_id)
+		enemy_boss_phases.erase(enemy_id)
+		enemy_attack_windups.erase(enemy_id)
+		enemy.queue_free()
+	_update_hud()
 
 func _dodge() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or dodge_timer > 0.0 or slide_timer > 0.0:
