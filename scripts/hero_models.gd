@@ -38,6 +38,105 @@ static func _capsule(parent: Node3D, part_name: String, at: Vector3, radius: flo
 	mesh.height = height
 	return _part(parent, part_name, mesh, at, Vector3.ONE, material, wardrobe_slot)
 
+
+static func _animated_capsule(parent: Node3D, pivot: Node3D, part_name: String, local_at: Vector3, radius: float, height: float, material: Material, wardrobe_slot: String = "") -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	return _part(pivot, part_name, mesh, local_at, Vector3.ONE, material, wardrobe_slot)
+
+static func _add_rig_and_animations(root: Node3D) -> void:
+	var rig := Node3D.new()
+	rig.name = "Rig"
+	root.add_child(rig)
+	var skeleton := Skeleton3D.new()
+	skeleton.name = "Skeleton3D"
+	rig.add_child(skeleton)
+	var bone_names := ["Root", "Spine", "Head", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg"]
+	for bone_name in bone_names:
+		skeleton.add_bone(bone_name)
+	skeleton.set_bone_parent(1, 0)
+	skeleton.set_bone_parent(2, 1)
+	skeleton.set_bone_parent(3, 1)
+	skeleton.set_bone_parent(4, 1)
+	skeleton.set_bone_parent(5, 0)
+	skeleton.set_bone_parent(6, 0)
+	skeleton.set_bone_rest(0, Transform3D.IDENTITY)
+	skeleton.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0, 1.0, 0)))
+	skeleton.set_bone_rest(2, Transform3D(Basis.IDENTITY, Vector3(0, 0.55, 0)))
+	skeleton.set_bone_rest(3, Transform3D(Basis.IDENTITY, Vector3(-0.42, 0.35, 0)))
+	skeleton.set_bone_rest(4, Transform3D(Basis.IDENTITY, Vector3(0.42, 0.35, 0)))
+	skeleton.set_bone_rest(5, Transform3D(Basis.IDENTITY, Vector3(-0.19, 0.95, 0)))
+	skeleton.set_bone_rest(6, Transform3D(Basis.IDENTITY, Vector3(0.19, 0.95, 0)))
+	for pivot_name in ["LeftArm", "RightArm", "LeftLeg", "RightLeg"]:
+		var pivot := Node3D.new()
+		pivot.name = pivot_name
+		rig.add_child(pivot)
+		match pivot_name:
+			"LeftArm":
+				pivot.position = Vector3(-0.46, 1.43, 0)
+			"RightArm":
+				pivot.position = Vector3(0.46, 1.43, 0)
+			"LeftLeg":
+				pivot.position = Vector3(-0.19, 0.98, 0)
+			"RightLeg":
+				pivot.position = Vector3(0.19, 0.98, 0)
+
+	var player := AnimationPlayer.new()
+	player.name = "AnimationPlayer"
+	player.root_node = NodePath(".")
+	root.add_child(player)
+	var library := AnimationLibrary.new()
+	var clips := {
+		"idle": {"loop": true, "duration": 1.6, "arm": 0.025, "leg": 0.0},
+		"walk": {"loop": true, "duration": 0.72, "arm": 0.42, "leg": 0.58},
+		"run": {"loop": true, "duration": 0.48, "arm": 0.72, "leg": 0.88},
+		"melee": {"loop": false, "duration": 0.42, "arm": 1.15, "leg": 0.12},
+		"shoot": {"loop": false, "duration": 0.24, "arm": 0.16, "leg": 0.0}
+	}
+	for clip_name in clips:
+		var config: Dictionary = clips[clip_name]
+		var anim := Animation.new()
+		anim.length = float(config["duration"])
+		anim.loop_mode = Animation.LOOP_LINEAR if bool(config["loop"]) else Animation.LOOP_NONE
+		for pivot_name in ["LeftArm", "RightArm", "LeftLeg", "RightLeg"]:
+			var track := anim.add_track(Animation.TYPE_VALUE)
+			anim.track_set_path(track, NodePath("Rig/" + pivot_name + ":rotation"))
+			var sign := -1.0 if pivot_name == "LeftArm" or pivot_name == "RightLeg" else 1.0
+			var amplitude := float(config["arm"]) if pivot_name.ends_with("Arm") else float(config["leg"])
+			if clip_name == "idle":
+				anim.track_insert_key(track, 0.0, Vector3(0, 0, 0))
+				anim.track_insert_key(track, anim.length * 0.5, Vector3(sign * amplitude, 0, 0))
+				anim.track_insert_key(track, anim.length, Vector3(0, 0, 0))
+			elif clip_name == "melee" and pivot_name == "RightArm":
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.38, Vector3(-1.35, 0, -0.18))
+				anim.track_insert_key(track, anim.length * 0.68, Vector3(0.25, 0, 0.08))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "shoot" and pivot_name.ends_with("Arm"):
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.35, Vector3(-0.12, 0, 0))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			else:
+				anim.track_insert_key(track, 0.0, Vector3(sign * amplitude, 0, 0))
+				anim.track_insert_key(track, anim.length * 0.5, Vector3(-sign * amplitude, 0, 0))
+				anim.track_insert_key(track, anim.length, Vector3(sign * amplitude, 0, 0))
+		library.add_animation(clip_name, anim)
+	player.add_animation_library("", library)
+
+static func play_animation(root: Node3D, animation_name: String) -> void:
+	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if player == null or not player.has_animation(animation_name):
+		return
+	if player.current_animation != animation_name or not player.is_playing():
+		player.play(animation_name)
+
+static func play_oneshot(root: Node3D, animation_name: String) -> void:
+	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if player == null or not player.has_animation(animation_name):
+		return
+	player.play(animation_name)
+
 static func build_youssef() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Youssef_Reference_Model"
@@ -54,11 +153,18 @@ static func build_youssef() -> Node3D:
 	_box(root, "Youssef_Shirt", Vector3(0, 1.19, -0.188), Vector3(0.25, 0.58, 0.035), white)
 	_box(root, "Youssef_Tie", Vector3(0, 1.15, -0.215), Vector3(0.075, 0.39, 0.025), tie_mat)
 	_box(root, "Youssef_Tie_Knot", Vector3(0, 1.43, -0.22), Vector3(0.09, 0.08, 0.04), tie_mat)
-	for side in [-1.0, 1.0]:
-		_capsule(root, "Youssef_Trousers", Vector3(side * 0.19, 0.57, 0.015), 0.13, 0.86, burgundy, "youssef_suit")
-		_box(root, "Youssef_Dress_Shoe", Vector3(side * 0.19, 0.105, -0.075), Vector3(0.22, 0.16, 0.38), shoe_mat)
-		_capsule(root, "Youssef_Suit_Sleeve", Vector3(side * 0.46, 1.12, 0), 0.105, 0.66, burgundy, "youssef_suit")
-		_capsule(root, "Youssef_Hand", Vector3(side * 0.46, 0.76, -0.005), 0.065, 0.17, skin)
+	_add_rig_and_animations(root)
+	var rig := root.get_node("Rig") as Node3D
+	var left_arm := rig.get_node("LeftArm") as Node3D
+	var right_arm := rig.get_node("RightArm") as Node3D
+	var left_leg := rig.get_node("LeftLeg") as Node3D
+	var right_leg := rig.get_node("RightLeg") as Node3D
+	for arm in [left_arm, right_arm]:
+		_animated_capsule(root, arm, "Youssef_Suit_Sleeve", Vector3(0, -0.19, 0), 0.105, 0.66, burgundy, "youssef_suit")
+		_animated_capsule(root, arm, "Youssef_Hand", Vector3(0, -0.54, -0.005), 0.065, 0.17, skin)
+	for leg in [left_leg, right_leg]:
+		_animated_capsule(root, leg, "Youssef_Trousers", Vector3(0, -0.22, 0.015), 0.13, 0.86, burgundy, "youssef_suit")
+		_box(leg, "Youssef_Dress_Shoe", Vector3(0, -0.79, -0.075), Vector3(0.22, 0.16, 0.38), shoe_mat)
 	_box(root, "Youssef_Lapel_L", Vector3(-0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = -0.24
 	_box(root, "Youssef_Lapel_R", Vector3(0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = 0.24
 
@@ -91,18 +197,25 @@ static func build_togeet() -> Node3D:
 	# Black tactical jacket, cargo trousers, gloves and combat boots.
 	_box(root, "Togeet_Tactical_Jacket", Vector3(0, 1.12, 0), Vector3(0.76, 0.72, 0.39), black_leather, "togeet_clothing")
 	_box(root, "Togeet_Zipper", Vector3(0, 1.13, -0.205), Vector3(0.018, 0.58, 0.018), _mat(Color(0.32, 0.32, 0.31), 0.35, 0.7))
-	for side in [-1.0, 1.0]:
-		_capsule(root, "Togeet_Cargo_Leg", Vector3(side * 0.2, 0.57, 0.025), 0.145, 0.86, cargo, "togeet_clothing")
-		_box(root, "Togeet_Cargo_Pocket", Vector3(side * 0.29, 0.62, -0.12), Vector3(0.16, 0.22, 0.09), black_leather, "togeet_clothing")
-		_box(root, "Togeet_Combat_Boot", Vector3(side * 0.2, 0.13, -0.07), Vector3(0.25, 0.24, 0.39), glove)
-		_capsule(root, "Togeet_Jacket_Sleeve", Vector3(side * 0.49, 1.1, 0), 0.115, 0.68, black_leather, "togeet_clothing")
-		_capsule(root, "Togeet_Glove", Vector3(side * 0.49, 0.73, -0.005), 0.075, 0.18, glove)
+	_add_rig_and_animations(root)
+	var rig := root.get_node("Rig") as Node3D
+	var left_arm := rig.get_node("LeftArm") as Node3D
+	var right_arm := rig.get_node("RightArm") as Node3D
+	var left_leg := rig.get_node("LeftLeg") as Node3D
+	var right_leg := rig.get_node("RightLeg") as Node3D
+	for arm in [left_arm, right_arm]:
+		_animated_capsule(root, arm, "Togeet_Jacket_Sleeve", Vector3(0, -0.19, 0), 0.115, 0.68, black_leather, "togeet_clothing")
+		_animated_capsule(root, arm, "Togeet_Glove", Vector3(0, -0.54, -0.005), 0.075, 0.18, glove)
+	for leg in [left_leg, right_leg]:
+		_animated_capsule(root, leg, "Togeet_Cargo_Leg", Vector3(0, -0.22, 0.025), 0.145, 0.86, cargo, "togeet_clothing")
+		_box(leg, "Togeet_Cargo_Pocket", Vector3(0.09, -0.25, -0.12), Vector3(0.16, 0.22, 0.09), black_leather, "togeet_clothing")
+		_box(leg, "Togeet_Combat_Boot", Vector3(0, -0.79, -0.07), Vector3(0.25, 0.24, 0.39), glove)
 	# Signature red armband on the left upper arm.
 	var band := CylinderMesh.new()
 	band.top_radius = 0.13
 	band.bottom_radius = 0.13
 	band.height = 0.12
-	_part(root, "Togeet_Red_Armband", band, Vector3(-0.49, 1.29, 0), Vector3(1, 1, 1), red, "togeet_accent")
+	_part(left_arm, "Togeet_Red_Armband", band, Vector3(0, -0.08, 0), Vector3(1, 1, 1), red, "togeet_accent")
 	_box(root, "Togeet_Chest_Pocket_L", Vector3(-0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_box(root, "Togeet_Chest_Pocket_R", Vector3(0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_capsule(root, "Togeet_Neck", Vector3(0, 1.53, 0), 0.11, 0.2, black)
