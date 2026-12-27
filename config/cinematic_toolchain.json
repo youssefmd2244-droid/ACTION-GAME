@@ -6,7 +6,16 @@
     "current_runtime": "Godot 4.4.1 Android",
     "cinematic_candidate": "Unreal Engine 5.9",
     "migration_status": "not_migrated",
-    "rule": "Keep Godot runtime and Android APK workflow until a separate Unreal Android prototype passes device benchmarks."
+    "rule": "Keep Godot runtime and Android APK workflow until a separate Unreal Android prototype passes device benchmarks.",
+    "additional_candidates": [
+      "Unity 6 (isolated comparative prototype only; no migration)",
+      "Unreal Engine 5.9 (existing cinematic/technical prototype candidate; retain)",
+      "Godot 4.4.1 Android (active runtime; retain)"
+    ],
+    "editor_tooling": [
+      "Google Antigravity (optional AI-first development workspace; not connected merely by registration)",
+      "Visual Studio Code (optional code editor; not a runtime engine)"
+    ]
   },
   "tools": [
     {
@@ -115,6 +124,47 @@
         "Rendered video and static GLB props require separate review and Godot/mobile compatibility tests.",
         "Do not automatically import or promote output into gameplay scenes."
       ]
+    },
+    {
+      "id": "google_antigravity",
+      "name": "Google Antigravity",
+      "role": "AI-first development environment and agent orchestration for repository-wide coding, task planning, implementation and verification",
+      "upstream": "https://antigravity.google/",
+      "integration": "optional IDE/agent workspace for the existing GitHub repository; changes must follow branch protection, review and CI policies",
+      "execution": "desktop environment and user-authorized account/session required; no account connected by repository registration",
+      "status": "catalogued_not_connected_or_executed",
+      "constraints": [
+        "Does not replace the GitHub repository or CI.",
+        "Agents must work only on feature/cloud-3d-asset-pipeline unless explicitly approved.",
+        "Never expose secrets to prompts, agents, logs or committed files."
+      ]
+    },
+    {
+      "id": "visual_studio_code",
+      "name": "Visual Studio Code",
+      "role": "primary lightweight code editor, debugging workspace, extensions and project navigation",
+      "upstream": "https://code.visualstudio.com/",
+      "integration": "open the existing Godot project and repository; optional extensions for Godot, GDScript, Python, Git and JSON",
+      "execution": "desktop installation required; GitHub integration remains subject to repository permissions",
+      "status": "catalogued_editor_not_installed_or_connected",
+      "constraints": [
+        "Editor only; not a game engine or replacement for Godot.",
+        "Extensions must be reviewed for publisher, permissions and compatibility."
+      ]
+    },
+    {
+      "id": "unity",
+      "name": "Unity 6",
+      "role": "optional secondary game-engine prototype and comparative rendering/gameplay evaluation",
+      "upstream": "https://unity.com/",
+      "integration": "isolated prototype only; reviewed GLB/FBX interchange through Blender; no migration of the active Godot game",
+      "execution": "desktop Unity Hub/editor installation, license/account and target-platform build setup required",
+      "status": "evaluation_candidate_not_installed_or_runtime_integrated",
+      "constraints": [
+        "Godot 4.4.1 Android remains the active game runtime.",
+        "Unity and Unreal are parallel evaluation/prototype options, not replacements by registry addition.",
+        "Any engine migration requires a separate approved prototype and Android device benchmarks."
+      ]
     }
   ],
   "handoff": {
@@ -140,6 +190,8 @@
     "No MetaHuman or PoseCap account/session is connected by this repository manifest.",
     "No third-party model weights are downloaded automatically.",
     "No automatic promotion of incoming assets into gameplay scenes.",
-    "No edits to main."
+    "No edits to main.",
+    "Adding tools is additive only: preserve every existing tool entry and do not replace or remove Godot, Unreal, Blender, MetaHuman, PoseCap, Houdini, Meshroom, UniRig, Poly Haven, ambientCG, Charbaby or Bloodshot.",
+    "Antigravity and Visual Studio Code are editor/agent tools; Unity and Unreal are separate prototype candidates. None is automatically installed, authenticated or activated by registry entry."
   ]
 }
