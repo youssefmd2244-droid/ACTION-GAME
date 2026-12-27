@@ -110,6 +110,16 @@ func _build_mission_landmark() -> void:
 	arch.position = Vector3(0, 0, -48)
 	add_child(arch)
 	_box(arch, "CafeSign", Vector3(0, 3.1, 0), Vector3(7.0, 0.75, 0.18), _mat(Color(0.8, 0.23, 0.08), 0.35, 1.4))
+	var cafe_title := Label3D.new()
+	cafe_title.name = "CafeTitle"
+	cafe_title.text = "LAST NIGHT CAFE"
+	cafe_title.position = Vector3(0, 3.08, 0.105)
+	cafe_title.font_size =  48
+	cafe_title.pixel_size = 0.008
+	cafe_title.modulate = Color(1.0, 0.82, 0.58)
+	cafe_title.outline_size = 8
+	cafe_title.outline_modulate = Color(0.12, 0.025, 0.015)
+	arch.add_child(cafe_title)
 	_box(arch, "CafeDoorLeft", Vector3(-1.3, 1.1, 0), Vector3(1.0, 2.2, 0.18), _mat(Color(0.08, 0.10, 0.12), 0.35))
 	_box(arch, "CafeDoorRight", Vector3(1.3, 1.1, 0), Vector3(1.0, 2.2, 0.18), _mat(Color(0.08, 0.10, 0.12), 0.35))
 
