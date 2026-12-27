@@ -1094,6 +1094,11 @@ func _continue_game() -> void:
 		if tp.size() == 3:
 			hero_togeet.global_position = Vector3(float(tp[0]), float(tp[1]), float(tp[2]))
 		mission_phase = str(data.get("mission_phase", "approach_cafe"))
+		if mission_phase == "boss":
+			_clear_enemies()
+			_spawn_boss()
+		elif mission_phase == "complete":
+			_clear_enemies()
 		var active_hero := str(data.get("active_hero", "youssef"))
 		player = hero_togeet if active_hero == "togeet" else hero_youssef
 		hero_youssef.visible = player == hero_youssef
