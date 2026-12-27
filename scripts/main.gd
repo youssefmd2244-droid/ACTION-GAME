@@ -83,6 +83,8 @@ var enemy_is_boss: Dictionary = {}
 var enemy_roles: Dictionary = {}
 var enemy_boss_phases: Dictionary = {}
 var enemy_attack_windups: Dictionary = {}
+var enemy_last_seen_positions: Dictionary = {}
+var enemy_search_timers: Dictionary = {}
 var weapon_show_timer := 0.0
 var reload_timer := 0.0
 var reload_pending := 0
@@ -1166,6 +1168,10 @@ func _update_enemies(delta: float) -> void:
 			enemy.move_and_slide()
 			continue
 		var role := String(enemy_roles.get(enemy_id, "runner"))
+		var has_line_of_sight := _has_enemy_line_of_sight(enemy)
+		var pursuit_target := _update_enemy_last_seen(enemy_id, has_line_of_sight, delta)
+		var pursuit_vector: Vector3 = pursuit_target - enemy.global_position
+		pursuit_vector.y = 0.0
 		if is_boss:
 			var boss_hp := int(enemy_health.get(enemy_id, 28))
 			var boss_phase := 2 if boss_hp <= 14 else 1
@@ -1175,13 +1181,18 @@ func _update_enemies(delta: float) -> void:
 			enemy.move_and_slide()
 			continue
 		if role == "sniper":
-			_update_sniper_ai(enemy, enemy_id, delta, distance, to_player, cooldown)
+			_update_sniper_ai(enemy, enemy_id, delta, distance, to_player, cooldown, has_line_of_sight)
 			enemy.move_and_slide()
 			continue
 		var tactical_state := _select_enemy_tactical_state(role, distance)
 		var move_speed := 2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85)
+		if not has_line_of_sight:
+			if float(enemy_search_timers.get(enemy_id, 0.0)) > 0.0 and pursuit_vector.length() > 1.25:
+				tactical_state = "advance"
+			else:
+				tactical_state = "search"
 		if tactical_state == "advance" or tactical_state == "flank":
-			var direction: Vector3 = to_player.normalized()
+			var direction: Vector3 = pursuit_vector.normalized() if not has_line_of_sight else to_player.normalized()
 			if tactical_state == "flank":
 				var side := Vector3(-direction.z, 0.0, direction.x)
 				direction = (direction * 0.72 + side * 0.68).normalized()
@@ -1691,6 +1702,31 @@ func _restore_finisher_time_scale() -> void:
 
 
 
+func _has_enemy_line_of_sight(enemy: CharacterBody3D) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var origin := enemy.global_position + Vector3.UP * 1.1
+	var target := player.global_position + Vector3.UP * 0.9
+	var query := PhysicsRayQueryParameters3D.create(origin, target)
+	query.exclude = [enemy.get_rid()]
+	query.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or hit.get("collider") == player
+
+
+func _update_enemy_last_seen(enemy_id: int, has_line_of_sight: bool, delta: float) -> Vector3:
+	if has_line_of_sight and is_instance_valid(player):
+		enemy_last_seen_positions[enemy_id] = player.global_position
+		enemy_search_timers[enemy_id] = 3.0
+	else:
+		enemy_search_timers[enemy_id] = maxf(0.0, float(enemy_search_timers.get(enemy_id, 0.0)) - delta)
+	return enemy_last_seen_positions.get(enemy_id, player.global_position if is_instance_valid(player) else Vector3.ZERO)
+
+
+func _enemy_search_timer_after_visibility(current_timer: float, has_line_of_sight: bool, delta: float) -> float:
+	return 3.0 if has_line_of_sight else maxf(0.0, current_timer - delta)
+
+
 func _select_enemy_tactical_state(role: String, distance: float) -> String:
 	if role == "sniper":
 		if distance < 7.0:
@@ -1704,11 +1740,16 @@ func _select_enemy_tactical_state(role: String, distance: float) -> String:
 	return "advance" if distance > attack_range else "attack"
 
 
-func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float) -> void:
+func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, has_line_of_sight: bool) -> void:
 	# Persist the reduced cooldown every frame; otherwise the sniper can stall forever.
 	cooldown = maxf(0.0, cooldown)
 	enemy_attack_cooldowns[sniper_id] = cooldown
 	var state := _select_enemy_tactical_state("sniper", distance)
+	if not has_line_of_sight:
+		enemy_attack_windups[sniper_id] = 0.0
+		sniper.velocity.x = 0.0
+		sniper.velocity.z = 0.0
+		return
 	if state == "advance" or state == "retreat":
 		var direction := to_player.normalized()
 		if state == "retreat":
