@@ -286,6 +286,19 @@ func _build_street_life_pass() -> void:
 		add_child(scooter)
 		var body := _box(scooter, "ScooterBody", Vector3(0, 0.62, 0), Vector3(0.38, 0.42, 1.25), painted_metal)
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var seat := _box(scooter, "ScooterSeat", Vector3(0, 0.91, 0.12), Vector3(0.34, 0.12, 0.62), rubber)
+		seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lamp_mat := _mat(Color(0.92, 0.78, 0.48), 0.32, true)
+		var lamp := _box(scooter, "ScooterHeadlamp", Vector3(0, 0.68, -0.64), Vector3(0.22, 0.16, 0.045), lamp_mat)
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rear_lamp := _box(scooter, "ScooterRearLamp", Vector3(0, 0.68, 0.64), Vector3(0.16, 0.12, 0.04), _mat(Color(0.62, 0.08, 0.055), 0.4))
+		rear_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for mirror_side in [-1.0, 1.0]:
+			var mirror_stem := _box(scooter, "MirrorStem_%s" % str(mirror_side), Vector3(mirror_side * 0.2, 1.13, -0.36), Vector3(0.035, 0.34, 0.035), rubber)
+			mirror_stem.rotation_degrees.z = mirror_side * -18.0
+			mirror_stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mirror := _box(scooter, "Mirror_%s" % str(mirror_side), Vector3(mirror_side * 0.25, 1.29, -0.36), Vector3(0.16, 0.12, 0.045), iron_edge)
+			mirror.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for wheel_z in [-0.43, 0.43]:
 			var wheel := MeshInstance3D.new()
 			wheel.name = "ScooterWheel"
