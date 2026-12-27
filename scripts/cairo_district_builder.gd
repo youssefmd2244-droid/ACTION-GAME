@@ -13,6 +13,7 @@ func _ready() -> void:
 	_build_cover_props()
 	_build_mission_landmark()
 	_build_cairo_detail_pass()
+	_build_street_life_pass()
 
 func _mat(color: Color, roughness := 0.82, emission := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -188,3 +189,89 @@ func _build_cairo_detail_pass() -> void:
 		for i in range(4):
 			var glow := _box(self, "ShopInteriorGlow_%s_%d" % [str(side), i], Vector3(side * 7.88, 1.45, -25.0 + float(i) * 12.0 + 1.55), Vector3(0.025, 1.25, 1.9), warm_glass)
 			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_street_life_pass() -> void:
+	var asphalt_mark := _mat(Color(0.72, 0.64, 0.48), 0.96)
+	var rubber := _mat(Color(0.035, 0.04, 0.045), 0.98)
+	var painted_metal := _mat(Color(0.78, 0.58, 0.18), 0.72)
+	var wire_mat := _mat(Color(0.045, 0.05, 0.055), 0.68)
+	var bag_mat := _mat(Color(0.075, 0.12, 0.085), 0.98)
+	var stone := _mat(Color(0.38, 0.34, 0.29), 0.98)
+
+	# Faded lane dashes and a worn pedestrian crossing make the road readable.
+	for i in range(9):
+		var z := -56.0 + float(i) * 8.0
+		var dash := _box(self, "FadedLaneDash_%02d" % i, Vector3(0, 0.018, z), Vector3(0.12, 0.035, 3.0), asphalt_mark)
+		dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in range(7):
+		var stripe := _box(self, "CrosswalkStripe_%02d" % i, Vector3(-2.7 + float(i) * 0.9, 0.025, -8.0), Vector3(0.52, 0.035, 2.1), asphalt_mark)
+		stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Short protective bollards protect shopfronts without blocking the combat route.
+	for side in [-1.0, 1.0]:
+		for i in range(8):
+			var z := -53.0 + float(i) * 7.0
+			var post := _box(self, "StreetBollard_%s_%02d" % [str(side), i], Vector3(side * 5.85, 0.48, z), Vector3(0.22, 0.96, 0.22), painted_metal)
+			post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_box(self, "BollardBase_%s_%02d" % [str(side), i], Vector3(side * 5.85, 0.12, z), Vector3(0.42, 0.24, 0.42), stone)
+
+	# Utility cables are thin cylinders between existing street-light positions.
+	for side in [-1.0, 1.0]:
+		for i in range(2):
+			var start := Vector3(side * 5.7, 6.15, -28.0 + float(i) * 27.0)
+			var finish := Vector3(side * 5.7, 6.15, -1.0 + float(i) * 27.0)
+			var cable := MeshInstance3D.new()
+			cable.name = "OverheadUtilityCable_%s_%d" % [str(side), i]
+			var cable_mesh := CylinderMesh.new()
+			cable_mesh.top_radius = 0.018
+			cable_mesh.bottom_radius = 0.018
+			cable_mesh.height = start.distance_to(finish)
+			cable.mesh = cable_mesh
+			cable.position = (start + finish) * 0.5
+			cable.look_at(finish, Vector3.UP)
+			cable.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+			cable.material_override = wire_mat
+			cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(cable)
+
+	# Small street-side clutter: tied refuse bags and rough stone piles.
+	for i in range(6):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := -45.0 + float(i) * 14.0
+		var bag := MeshInstance3D.new()
+		bag.name = "StreetRefuseBag_%02d" % i
+		var bag_mesh := SphereMesh.new()
+		bag_mesh.radius = 0.34
+		bag_mesh.height = 0.62
+		bag.mesh = bag_mesh
+		bag.position = Vector3(side * 6.75, 0.32, z)
+		bag.scale = Vector3(1.0, 0.82, 1.25)
+		bag.material_override = bag_mat
+		bag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bag)
+		var rubble := _box(self, "CurbStone_%02d" % i, Vector3(side * 6.45, 0.12, z + 1.0), Vector3(0.36, 0.22, 0.42), stone)
+		rubble.rotation.y = float(i) * 0.37
+		rubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# A few parked scooters add scale and visual storytelling, kept as low-poly props.
+	for i in range(2):
+		var scooter := Node3D.new()
+		scooter.name = "ParkedScooter_%02d" % i
+		scooter.position = Vector3(-5.25 if i == 0 else 5.25, 0.0, -39.0 + float(i) * 34.0)
+		add_child(scooter)
+		var body := _box(scooter, "ScooterBody", Vector3(0, 0.62, 0), Vector3(0.38, 0.42, 1.25), painted_metal)
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for wheel_z in [-0.43, 0.43]:
+			var wheel := MeshInstance3D.new()
+			wheel.name = "ScooterWheel"
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.25
+			wheel_mesh.bottom_radius = 0.25
+			wheel_mesh.height = 0.13
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90.0
+			wheel.position = Vector3(0, 0.25, wheel_z)
+			wheel.material_override = rubber
+			wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			scooter.add_child(wheel)
