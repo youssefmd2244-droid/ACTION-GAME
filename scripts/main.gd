@@ -1121,7 +1121,7 @@ func _spawn_nour_boss() -> void:
 	_spawn_boss()
 	if enemies.is_empty():
 		return
-	var nour := enemies.back()
+	var nour: CharacterBody3D = enemies.back() as CharacterBody3D
 	nour.name = "Nour_AlHaddad_Smoke_Assassin"
 	nour.set_meta("villain_id", "nour")
 	nour.set_meta("boss_archetype", "smoke_assassin")
@@ -1153,7 +1153,7 @@ func _spawn_accountant_boss() -> void:
 	_spawn_boss()
 	if enemies.is_empty():
 		return
-	var accountant := enemies.back()
+	var accountant: CharacterBody3D = enemies.back() as CharacterBody3D
 	accountant.name = "The_Accountant_Drone_Controller"
 	accountant.set_meta("villain_id", "the_accountant")
 	accountant.set_meta("boss_archetype", "drone_controller")
