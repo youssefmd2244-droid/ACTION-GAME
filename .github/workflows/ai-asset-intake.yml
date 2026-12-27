@@ -23,8 +23,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - name: Checkout experimental branch
+      - name: Checkout experimental branch and pinned Bloodshot submodule
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Blender and Node.js
         run: |
@@ -40,6 +42,15 @@ jobs:
       - run: |
           npm install --global @gltf-transform/cli
           gltf-transform --help
+
+      - name: Verify pinned Bloodshot source checkout
+        run: |
+          test -f vendor/bloodshot/LICENSE
+          test -f vendor/bloodshot/skills/bloodshot/SKILL.md
+          actual="$(git -C vendor/bloodshot rev-parse HEAD)"
+          expected="fdb63f553a41497c4aac94d79197ad6786ad1d55"
+          test "$actual" = "$expected"
+          echo "Bloodshot source pin verified: $actual (MIT)"
 
       - name: Compile asset pipeline Python tools
         run: |
