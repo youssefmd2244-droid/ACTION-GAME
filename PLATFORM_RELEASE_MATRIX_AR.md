@@ -38,3 +38,12 @@
 ## الحالة الحالية
 
 المشروع ما زال Prototype على Godot 4. فحص GitHub Actions هو فحص آلي للمشهد واختبارات smoke، وليس بناءً نهائيًا لأي منصة. لا توجد حتى الآن حزم Android أو Windows أو Linux أو macOS أو PlayStation أو Xbox مثبتة النجاح.
+
+## ملفات الإعداد الحالية
+يوجد الآن export_presets.cfg بأهداف مستقلة:
+- Android: build/android/CairoShadows.apk (إعداد اختبار غير موقّع؛ يلزم إعداد التوقيع وقوالب Android قبل النشر).
+- Windows: build/windows/CairoShadows.exe.
+- Linux/X11: build/linux/CairoShadows.x86_64.
+- macOS: build/macos/CairoShadows.zip (التوقيع وNotarization غير مفعّلين في إعداد التطوير).
+
+لا تُنشأ الحزم بمجرد وجود الملف؛ يلزم تثبيت Export Templates المطابقة لـ Godot 4.4.1. لا توجد إعدادات تصدير PlayStation أو Xbox قابلة للتنفيذ داخل هذا المستودع حاليًا، إلى أن تتوفر الموافقات وSDKs وأدوات المطورين الرسمية. PS3 يحتاج دراسة منفذ منفصل ولا يفترض توافقه مع Godot 4.
