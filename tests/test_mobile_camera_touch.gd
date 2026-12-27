@@ -15,6 +15,8 @@ func _initialize() -> void:
 	call_deferred("_run_tests")
 
 func _run_tests() -> void:
+	# Make synthetic touch coordinates deterministic in headless CI.
+	root.size = Vector2i(1280, 720)
 	var game := MAIN_SCENE.instantiate()
 	root.add_child(game)
 	await process_frame
