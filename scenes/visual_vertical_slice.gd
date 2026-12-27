@@ -1,6 +1,7 @@
 extends Node3D
 ## Isolated visual vertical slice. Does not replace or modify the production main scene.
 ## Target: Godot 4.4, Compatibility renderer, Android-friendly baseline.
+## CI validates the optional generated CC0 GLB assets and touch-input smoke path.
 
 const BLOCK_SIZE := 42.0
 const ROAD_WIDTH := 12.0
