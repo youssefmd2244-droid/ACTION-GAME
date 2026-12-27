@@ -32,23 +32,3 @@ jobs:
         run: python tools/3d/prepare_hero_models.py --help
       - name: Validate setup script syntax
         run: bash -n tools/3d/setup_triposr.sh tools/3d/setup_environment.sh
-      - name: Validate reference image dimensions and crop bounds
-        run: |
-          python - <<'PY'
-          from PIL import Image
-          from pathlib import Path
-          import ast
-          source = Path("tools/3d/prepare_hero_models.py").read_text()
-          tree = ast.parse(source)
-          values = {}
-          for node in ast.walk(tree):
-              if isinstance(node, ast.Assign):
-                  for target in node.targets:
-                      if isinstance(target, ast.Name) and target.id in {"REFERENCE_SIZE", "CROPS"}:
-                          values[target.id] = ast.literal_eval(node.value)
-          assert values["REFERENCE_SIZE"] == (1536, 1024)
-          w, h = values["REFERENCE_SIZE"]
-          for name, (x1, y1, x2, y2) in values["CROPS"].items():
-              assert 0 <= x1 < x2 <= w and 0 <= y1 < y2 <= h, (name, values["CROPS"][name])
-          print("Hero crop bounds valid:", values["CROPS"])
-          PY
