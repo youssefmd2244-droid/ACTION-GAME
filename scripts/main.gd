@@ -101,8 +101,10 @@ var world_environment: WorldEnvironment
 var sun_light: DirectionalLight3D
 var graphics_profile := "auto"
 var graphics_sample_timer := 0.0
+var graphics_profile_hold_timer := 0.0
 var graphics_fps_average := 60.0
 var graphics_quality_applied := "balanced"
+var street_lights: Array[OmniLight3D] = []
 var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
 var lock_target_label: Label
@@ -312,7 +314,60 @@ func _build_world() -> void:
 		marking.position = Vector3(0.0, 0.015, -40.0 + i * 10.0)
 		add_child(marking)
 
+	_spawn_cairo_street_lights()
+	_apply_graphics_quality(graphics_quality_applied)
 	_spawn_destructible_street_props()
+
+
+func _spawn_cairo_street_lights() -> void:
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.075, 0.085, 0.095)
+	pole_material.metallic = 0.72
+	pole_material.roughness = 0.38
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(1.0, 0.68, 0.28)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(1.0, 0.48, 0.12)
+	lamp_material.emission_energy_multiplier = 2.0
+	for side in [-1.0, 1.0]:
+		for row in range(3):
+			var lamp_root := Node3D.new()
+			lamp_root.name = "CairoStreetLamp_%s_%02d" % ["L" if side < 0.0 else "R", row]
+			lamp_root.position = Vector3(side * 7.2, 0.0, -7.0 - row * 18.0)
+			var pole := MeshInstance3D.new()
+			var pole_mesh := CylinderMesh.new()
+			pole_mesh.top_radius = 0.055
+			pole_mesh.bottom_radius = 0.09
+			pole_mesh.height = 4.0
+			pole.mesh = pole_mesh
+			pole.position.y = 2.0
+			pole.material_override = pole_material
+			lamp_root.add_child(pole)
+			var arm := MeshInstance3D.new()
+			var arm_mesh := BoxMesh.new()
+			arm_mesh.size = Vector3(0.75, 0.08, 0.10)
+			arm.mesh = arm_mesh
+			arm.position = Vector3(-side * 0.28, 3.92, 0.0)
+			arm.material_override = pole_material
+			lamp_root.add_child(arm)
+			var bulb := MeshInstance3D.new()
+			var bulb_mesh := SphereMesh.new()
+			bulb_mesh.radius = 0.12
+			bulb_mesh.height = 0.24
+			bulb.mesh = bulb_mesh
+			bulb.position = Vector3(-side * 0.58, 3.82, 0.0)
+			bulb.material_override = lamp_material
+			lamp_root.add_child(bulb)
+			var light := OmniLight3D.new()
+			light.name = "WarmStreetLight"
+			light.position = Vector3(-side * 0.58, 3.72, 0.0)
+			light.light_color = Color(1.0, 0.64, 0.36)
+			light.light_energy = 0.72
+			light.omni_range = 10.0
+			light.shadow_enabled = false
+			lamp_root.add_child(light)
+			street_lights.append(light)
+			add_child(lamp_root)
 
 
 func _spawn_destructible_street_props() -> void:
@@ -1579,21 +1634,30 @@ func _apply_graphics_quality(profile: String) -> void:
 			env.fog_enabled = true
 			env.fog_density = 0.0045
 			env.ambient_light_energy = 0.78
+			env.glow_enabled = true
 		"performance":
 			sun_light.shadow_enabled = false
 			sun_light.directional_shadow_max_distance = 28.0
 			env.fog_enabled = false
 			env.ambient_light_energy = 0.68
+			env.glow_enabled = false
 		_:
 			sun_light.shadow_enabled = true
 			sun_light.directional_shadow_max_distance = 48.0
 			env.fog_enabled = true
 			env.fog_density = 0.006
 			env.ambient_light_energy = 0.72
+			env.glow_enabled = false
+	for index in range(street_lights.size()):
+		var lamp := street_lights[index]
+		if is_instance_valid(lamp):
+			lamp.visible = profile == "quality" or (profile == "balanced" and index % 3 == 0)
+
 
 func _update_adaptive_graphics(delta: float) -> void:
 	if graphics_profile != "auto":
 		return
+	graphics_profile_hold_timer = maxf(0.0, graphics_profile_hold_timer - delta)
 	graphics_sample_timer += delta
 	if graphics_sample_timer < 2.5:
 		return
@@ -1602,13 +1666,16 @@ func _update_adaptive_graphics(delta: float) -> void:
 	if measured_fps <= 0.0:
 		return
 	graphics_fps_average = lerpf(graphics_fps_average, measured_fps, 0.35)
-	var target_profile := "balanced"
+	var target_profile := graphics_quality_applied
 	if graphics_fps_average < 43.0:
 		target_profile = "performance"
 	elif graphics_fps_average > 57.0:
 		target_profile = "quality"
-	if target_profile != graphics_quality_applied:
+	elif graphics_fps_average >= 47.0 and graphics_fps_average <= 53.0:
+		target_profile = "balanced"
+	if target_profile != graphics_quality_applied and graphics_profile_hold_timer <= 0.0:
 		_apply_graphics_quality(target_profile)
+		graphics_profile_hold_timer = 8.0
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
