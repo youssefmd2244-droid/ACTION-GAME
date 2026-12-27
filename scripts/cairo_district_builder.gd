@@ -15,6 +15,7 @@ func _ready() -> void:
 	_build_cairo_detail_pass()
 	_build_street_life_pass()
 	_build_road_surface_details()
+	_build_street_signage()
 
 func _mat(color: Color, roughness := 0.82, emission := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -312,6 +313,58 @@ func _build_street_life_pass() -> void:
 			wheel.material_override = rubber
 			wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			scooter.add_child(wheel)
+
+
+
+func _build_street_signage() -> void:
+	var pole_mat := _mat(Color(0.19, 0.21, 0.22), 0.72)
+	var sign_blue := _mat(Color(0.035, 0.19, 0.34), 0.68)
+	var sign_white := _mat(Color(0.88, 0.86, 0.78), 0.82)
+	var sign_red := _mat(Color(0.68, 0.07, 0.045), 0.72)
+
+	# Street-name boards at the two ends of the playable block.
+	for i in range(2):
+		var sign := Node3D.new()
+		sign.name = "CairoStreetSign_%02d" % i
+		sign.position = Vector3(-7.25 if i == 0 else 7.25, 0.0, -48.0 if i == 0 else 43.0)
+		add_child(sign)
+		_box(sign, "SignPole", Vector3(0, 2.0, 0), Vector3(0.12, 4.0, 0.12), pole_mat)
+		_box(sign, "SignBoard", Vector3(0, 3.48, 0), Vector3(1.55, 0.58, 0.12), sign_blue)
+		var title := Label3D.new()
+		title.name = "StreetName"
+		title.text = "CAIRO STREET"
+		title.font_size =  36
+		title.pixel_size = 0.006
+		title.position = Vector3(0, 3.48, -0.071)
+		title.modulate = Color(0.96, 0.94, 0.86)
+		title.outline_size = 3
+		sign.add_child(title)
+
+	# A compact stop sign and a pedestrian signal give the crossing a clear visual cue.
+	var stop := Node3D.new()
+	stop.name = "StreetStopSign"
+	stop.position = Vector3(-6.95, 0.0, -10.0)
+	add_child(stop)
+	_box(stop, "StopPole", Vector3(0, 1.35, 0), Vector3(0.09, 2.7, 0.09), pole_mat)
+	_box(stop, "StopPlate", Vector3(0, 2.48, 0), Vector3(0.78, 0.68, 0.12), sign_red)
+	var stop_text := Label3D.new()
+	stop_text.name = "StopText"
+	stop_text.text = "STOP"
+	stop_text.font_size = 28
+	stop_text.pixel_size = 0.006
+	stop_text.position = Vector3(0, 2.48, -0.071)
+	stop_text.modulate = Color.WHITE
+	stop_text.outline_size = 2
+	stop.add_child(stop_text)
+
+	var signal := Node3D.new()
+	signal.name = "PedestrianSignal"
+	signal.position = Vector3(6.92, 0.0, -9.6)
+	add_child(signal)
+	_box(signal, "SignalPole", Vector3(0, 1.45, 0), Vector3(0.09, 2.9, 0.09), pole_mat)
+	_box(signal, "SignalHousing", Vector3(0, 2.72, 0), Vector3(0.42, 0.86, 0.22), pole_mat)
+	_box(signal, "SignalRedLens", Vector3(0, 2.94, -0.12), Vector3(0.2, 0.2, 0.035), sign_red)
+	_box(signal, "SignalGreenLens", Vector3(0, 2.49, -0.12), Vector3(0.2, 0.2, 0.035), _mat(Color(0.08, 0.38, 0.16), 0.4, 0.7))
 
 
 func _build_road_surface_details() -> void:
