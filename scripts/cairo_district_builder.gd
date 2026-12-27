@@ -13,6 +13,7 @@ func _ready() -> void:
 	_build_cover_props()
 	_build_mission_landmark()
 	_build_cafe_interior()
+	_build_cafe_supply_pickups()
 	_build_cairo_detail_pass()
 	_build_street_life_pass()
 	_build_road_surface_details()
@@ -516,3 +517,78 @@ func _build_cafe_interior() -> void:
 	_box(room, "KitchenDoorFrameTop", Vector3(4.06, 2.15, -9.4), Vector3(0.22, 0.18, 1.45), brass)
 	_box(room, "KitchenDoorFrameFront", Vector3(4.06, 1.1, -10.05), Vector3(0.22, 2.1, 0.18), brass)
 	_box(room, "KitchenDoorFrameBack", Vector3(4.06, 1.1, -8.75), Vector3(0.22, 2.1, 0.18), brass)
+
+
+func _build_cafe_supply_pickups() -> void:
+	var ammo_mat := _mat(Color(0.19, 0.27, 0.16), 0.82)
+	var metal_mat := _mat(Color(0.42, 0.39, 0.31), 0.48)
+	var medical_mat := _mat(Color(0.78, 0.78, 0.72), 0.72)
+	var red_mat := _mat(Color(0.72, 0.045, 0.045), 0.45, 0.22)
+	var room := get_node_or_null("LastNightCafe_Interior") as Node3D
+	if room == null:
+		return
+
+	# Supplies are physical, touch-triggered pickups placed off the central combat lane.
+	var ammo_pickup := Area3D.new()
+	ammo_pickup.name = "CafeAmmoPickup"
+	ammo_pickup.position = Vector3(-3.0, 0.72, -3.4)
+	ammo_pickup.add_to_group("gameplay_pickup")
+	ammo_pickup.set_meta("pickup_type", "ammo")
+	ammo_pickup.set_meta("pickup_amount", 30)
+	var ammo_visual := MeshInstance3D.new()
+	ammo_visual.name = "AmmoCrateVisual"
+	var ammo_box := BoxMesh.new()
+	ammo_box.size = Vector3(0.72, 0.62, 0.62)
+	ammo_visual.mesh = ammo_box
+	ammo_visual.material_override = ammo_mat
+	ammo_pickup.add_child(ammo_visual)
+	var ammo_band := MeshInstance3D.new()
+	ammo_band.name = "AmmoCrateBand"
+	var band_mesh := BoxMesh.new()
+	band_mesh.size = Vector3(0.76, 0.12, 0.66)
+	ammo_band.mesh = band_mesh
+	ammo_band.position.y = 0.08
+	ammo_band.material_override = metal_mat
+	ammo_pickup.add_child(ammo_band)
+	var ammo_area_shape := CollisionShape3D.new()
+	var ammo_sphere := SphereShape3D.new()
+	ammo_sphere.radius = 1.15
+	ammo_area_shape.shape = ammo_sphere
+	ammo_pickup.add_child(ammo_area_shape)
+	room.add_child(ammo_pickup)
+
+	var medkit_pickup := Area3D.new()
+	medkit_pickup.name = "CafeMedkitPickup"
+	medkit_pickup.position = Vector3(3.0, 0.72, -8.4)
+	medkit_pickup.add_to_group("gameplay_pickup")
+	medkit_pickup.set_meta("pickup_type", "medkit")
+	medkit_pickup.set_meta("pickup_amount", 35)
+	var medkit_visual := MeshInstance3D.new()
+	medkit_visual.name = "MedkitCaseVisual"
+	var medkit_box := BoxMesh.new()
+	medkit_box.size = Vector3(0.68, 0.48, 0.58)
+	medkit_visual.mesh = medkit_box
+	medkit_visual.material_override = medical_mat
+	medkit_pickup.add_child(medkit_visual)
+	var cross_vertical := MeshInstance3D.new()
+	cross_vertical.name = "MedicalCrossVertical"
+	var cross_v_mesh := BoxMesh.new()
+	cross_v_mesh.size = Vector3(0.13, 0.34, 0.035)
+	cross_vertical.mesh = cross_v_mesh
+	cross_vertical.position = Vector3(0, 0.02, -0.302)
+	cross_vertical.material_override = red_mat
+	medkit_pickup.add_child(cross_vertical)
+	var cross_horizontal := MeshInstance3D.new()
+	cross_horizontal.name = "MedicalCrossHorizontal"
+	var cross_h_mesh := BoxMesh.new()
+	cross_h_mesh.size = Vector3(0.34, 0.13, 0.035)
+	cross_horizontal.mesh = cross_h_mesh
+	cross_horizontal.position = Vector3(0, 0.02, -0.302)
+	cross_horizontal.material_override = red_mat
+	medkit_pickup.add_child(cross_horizontal)
+	var medkit_area_shape := CollisionShape3D.new()
+	var medkit_sphere := SphereShape3D.new()
+	medkit_sphere.radius = 1.15
+	medkit_area_shape.shape = medkit_sphere
+	medkit_pickup.add_child(medkit_area_shape)
+	room.add_child(medkit_pickup)
