@@ -91,6 +91,10 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 		"idle": {"loop": true, "duration": 1.6, "arm": 0.025, "leg": 0.0},
 		"walk": {"loop": true, "duration": 0.72, "arm": 0.42, "leg": 0.58},
 		"run": {"loop": true, "duration": 0.48, "arm": 0.72, "leg": 0.88},
+		"youssef_walk": {"loop": true, "duration": 0.76, "arm": 0.38, "leg": 0.52},
+		"togeet_walk": {"loop": true, "duration": 0.68, "arm": 0.48, "leg": 0.64},
+		"youssef_run": {"loop": true, "duration": 0.5, "arm": 0.66, "leg": 0.82},
+		"togeet_run": {"loop": true, "duration": 0.44, "arm": 0.82, "leg": 0.98},
 		"melee": {"loop": false, "duration": 0.42, "arm": 1.15, "leg": 0.12},
 		"melee_2": {"loop": false, "duration": 0.40, "arm": 1.05, "leg": 0.16},
 		"melee_3": {"loop": false, "duration": 0.48, "arm": 1.3, "leg": 0.22},
@@ -191,6 +195,70 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 				anim.track_insert_key(track, 0.0, Vector3(sign * amplitude, 0, 0))
 				anim.track_insert_key(track, anim.length * 0.5, Vector3(-sign * amplitude, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3(sign * amplitude, 0, 0))
+
+		# Root-level secondary motion adds weight to the entire silhouette without
+		# changing the character's gameplay transform or reference proportions.
+		var body_position_track := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(body_position_track, NodePath(".:position"))
+		var body_rotation_track := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(body_rotation_track, NodePath(".:rotation"))
+		var neutral_position := Vector3.ZERO
+		var neutral_rotation := Vector3.ZERO
+		if clip_name == "idle":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.5, Vector3(0, 0.012, 0))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, neutral_rotation)
+			anim.track_insert_key(body_rotation_track, anim.length * 0.5, Vector3(0, 0, 0.012))
+			anim.track_insert_key(body_rotation_track, anim.length, neutral_rotation)
+		elif clip_name.ends_with("_walk") or clip_name == "walk":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.25, Vector3(0, 0.022, 0))
+			anim.track_insert_key(body_position_track, anim.length * 0.5, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.75, Vector3(0, 0.022, 0))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, Vector3(0, 0, -0.018))
+			anim.track_insert_key(body_rotation_track, anim.length * 0.5, Vector3(0, 0, 0.018))
+			anim.track_insert_key(body_rotation_track, anim.length, Vector3(0, 0, -0.018))
+		elif clip_name.ends_with("_run") or clip_name == "run":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.25, Vector3(0, 0.045, 0))
+			anim.track_insert_key(body_position_track, anim.length * 0.5, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.75, Vector3(0, 0.045, 0))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, Vector3(-0.075, 0, -0.025))
+			anim.track_insert_key(body_rotation_track, anim.length * 0.5, Vector3(-0.075, 0, 0.025))
+			anim.track_insert_key(body_rotation_track, anim.length, Vector3(-0.075, 0, -0.025))
+		elif clip_name == "dodge":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.28, Vector3(0, -0.06, 0))
+			anim.track_insert_key(body_position_track, anim.length * 0.72, Vector3(0, -0.025, 0))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, neutral_rotation)
+			anim.track_insert_key(body_rotation_track, anim.length * 0.28, Vector3(0, 0, 0.16))
+			anim.track_insert_key(body_rotation_track, anim.length * 0.72, Vector3(0, 0, -0.08))
+			anim.track_insert_key(body_rotation_track, anim.length, neutral_rotation)
+		elif clip_name == "slide":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.3, Vector3(0, -0.2, 0))
+			anim.track_insert_key(body_position_track, anim.length * 0.8, Vector3(0, -0.2, 0))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, neutral_rotation)
+			anim.track_insert_key(body_rotation_track, anim.length * 0.3, Vector3(0.18, 0, 0))
+			anim.track_insert_key(body_rotation_track, anim.length * 0.8, Vector3(0.18, 0, 0))
+			anim.track_insert_key(body_rotation_track, anim.length, neutral_rotation)
+		elif clip_name == "hit_react":
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length * 0.3, Vector3(0, -0.035, 0.08))
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, neutral_rotation)
+			anim.track_insert_key(body_rotation_track, anim.length * 0.3, Vector3(0.12, 0, 0))
+			anim.track_insert_key(body_rotation_track, anim.length, neutral_rotation)
+		else:
+			anim.track_insert_key(body_position_track, 0.0, neutral_position)
+			anim.track_insert_key(body_position_track, anim.length, neutral_position)
+			anim.track_insert_key(body_rotation_track, 0.0, neutral_rotation)
+			anim.track_insert_key(body_rotation_track, anim.length, neutral_rotation)
 		library.add_animation(clip_name, anim)
 	player.add_animation_library("", library)
 
