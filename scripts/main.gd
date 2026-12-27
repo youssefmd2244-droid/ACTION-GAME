@@ -17,6 +17,8 @@ const FONT_PATHS := {
 }
 
 var player: CharacterBody3D
+var hero_youssef: CharacterBody3D
+var hero_togeet: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
 var ammo := MAGAZINE_SIZE
@@ -202,6 +204,52 @@ func _build_player() -> void:
 	camera.current = true
 	camera_pivot.add_child(camera)
 
+	# Togeet is the second playable lead; he is inactive until switched in.
+	hero_youssef = player
+	hero_togeet = CharacterBody3D.new()
+	hero_togeet.name = "Togeet"
+	hero_togeet.position = player.position + Vector3(1.5, 0, 0)
+	var togeet_collision := CollisionShape3D.new()
+	var togeet_capsule := CapsuleShape3D.new()
+	togeet_capsule.radius = 0.42
+	togeet_capsule.height = 1.8
+	togeet_collision.shape = togeet_capsule
+	togeet_collision.position.y = 0.9
+	togeet_collision.disabled = true
+	hero_togeet.add_child(togeet_collision)
+	var togeet_mesh := MeshInstance3D.new()
+	var togeet_model := CapsuleMesh.new()
+	togeet_model.radius = 0.42
+	togeet_model.height = 1.8
+	togeet_mesh.mesh = togeet_model
+	togeet_mesh.position.y = 0.9
+	var togeet_material := StandardMaterial3D.new()
+	togeet_material.albedo_color = Color(0.24, 0.27, 0.31)
+	togeet_material.metallic = 0.22
+	togeet_mesh.material_override = togeet_material
+	hero_togeet.add_child(togeet_mesh)
+	add_child(hero_togeet)
+
+func _switch_hero() -> void:
+	if not game_started or not is_instance_valid(player):
+		return
+	var old_player := player
+	var old_position := old_player.global_position
+	var next_player := hero_togeet if player == hero_youssef else hero_youssef
+	var old_collision := old_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if old_collision:
+		old_collision.set_deferred("disabled", true)
+	old_player.visible = false
+	next_player.global_position = old_position
+	next_player.velocity = old_player.velocity
+	next_player.visible = true
+	var next_collision := next_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if next_collision:
+		next_collision.set_deferred("disabled", false)
+	player = next_player
+	camera_pivot.reparent(player)
+	_update_hud()
+
 func _build_enemies() -> void:
 	for i in range(4):
 		var enemy := CharacterBody3D.new()
@@ -319,6 +367,18 @@ func _build_hud() -> void:
 	_add_hold_button("S", Vector2(92, -78), "move_back")
 	_add_hold_button("A", Vector2(20, -78), "move_left")
 	_add_hold_button("D", Vector2(164, -78), "move_right")
+
+	var hero_switch := Button.new()
+	hero_switch.name = "HeroSwitchButton"
+	hero_switch.text = "يوسف / توجيت"
+	hero_switch.custom_minimum_size = Vector2(150, 48)
+	hero_switch.anchor_left = 0.5
+	hero_switch.anchor_right = 0.5
+	hero_switch.anchor_top = 1.0
+	hero_switch.anchor_bottom = 1.0
+	hero_switch.position = Vector2(-75, -88)
+	hero_switch.pressed.connect(_switch_hero)
+	controls_layer.add_child(hero_switch)
 
 	var fire := Button.new()
 	fire.custom_minimum_size = Vector2(108, 58)
@@ -491,12 +551,14 @@ func _begin_cafe_dialogue() -> void:
 	if is_egyptian:
 		mission_dialogue_lines = [
 			"يوسف: المكالمة قطعت في نص الكلام... وده مش مطمّن.",
-			"ليلى عبر الهاتف: لو وصلت للمقهى، متدخلش من الباب الرئيسي. في حد مستنيك."
+			"ليلى عبر الهاتف: لو وصلت للمقهى، متدخلش من الباب الرئيسي. في حد مستنيك.",
+			"توجيت عبر اللاسلكي: يوسف، أنا قريب منك. بدّل بينا وقت ما تحتاج، مش هنسيب بعض في الليلة دي."
 		]
 	else:
 		mission_dialogue_lines = [
 			"Youssef: The call cut off halfway through... I don't like this.",
-			"Layla, over the phone: If you reached the cafe, don't use the front door. Someone is waiting."
+			"Layla, over the phone: If you reached the cafe, don't use the front door. Someone is waiting.",
+			"Togeet over radio: Youssef, I'm close. Switch to me whenever you need. We're getting through tonight together."
 		]
 	dialogue_label.text = mission_dialogue_lines[0]
 	next_dialogue_button.visible = true
@@ -522,7 +584,7 @@ func _update_mission_progress() -> void:
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
-		hud_label.text = _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
+		hud_label.text = ("يوسف" if player == hero_youssef else "توجيت") + "   |   " + _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -537,6 +599,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_melee_attack(true)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		_dodge()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_Q:
+		_switch_hero()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_toggle_pause()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
