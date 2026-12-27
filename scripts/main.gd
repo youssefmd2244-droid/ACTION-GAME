@@ -463,6 +463,7 @@ func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> 
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.position = Vector2(20, -20) + offset
+	button.set_meta("movement_action", action_name)
 	button.button_down.connect(func(): Input.action_press(action_name))
 	button.button_up.connect(func(): Input.action_release(action_name))
 	controls_layer.add_child(button)
@@ -531,15 +532,26 @@ func _apply_language() -> void:
 				"BulletTimeButton":
 					button.text = _text("bullet_time")
 				"JumpButton":
-					button.text = "قفز" if is_rtl else "JUMP"
+					button.text = _text("jump")
 				"PunchButton":
-					button.text = "ضرب" if is_rtl else "PUNCH"
+					button.text = _text("punch")
 				"HeavyPunchButton":
-					button.text = "ضربة قوية" if is_rtl else "HEAVY"
+					button.text = _text("heavy")
 				"SlideButton":
-					button.text = "انزلاق" if is_rtl else "SLIDE"
+					button.text = _text("slide")
 			_apply_locale_font(button)
 			button.layout_direction = direction
+	for node in controls_layer.get_children():
+		if node is Button and node.has_meta("movement_action"):
+			var action_name := str(node.get_meta("movement_action"))
+			if action_name == "sprint":
+				node.text = _text("run")
+			_apply_locale_font(node)
+			node.layout_direction = direction
+	if is_instance_valid(movement_mode_button):
+		movement_mode_button.text = _text("joystick") if joystick_mode else _text("dpad")
+		_apply_locale_font(movement_mode_button)
+		movement_mode_button.layout_direction = direction
 
 func _current_dialogue() -> String:
 	var lines: Dictionary = locale_data.get("dialogue", {})
@@ -635,12 +647,13 @@ func _update_mission_progress() -> void:
 			next_dialogue_button.visible = false
 
 func _update_hud() -> void:
-	var active_name := "يوسف" if player == hero_youssef else "توجيت"
-	var next_name := "توجيت" if player == hero_youssef else "يوسف"
+	var is_arabic := current_locale.begins_with("ar")
+	var active_name := ("يوسف" if player == hero_youssef else "توجيت") if is_arabic else ("Youssef" if player == hero_youssef else "Togeet")
+	var next_name := ("توجيت" if player == hero_youssef else "يوسف") if is_arabic else ("Togeet" if player == hero_youssef else "Youssef")
 	if is_instance_valid(hud_label):
 		hud_label.text = active_name + "   |   " + _text("health") + ": " + str(player_health) + "   |   " + _text("ammo") + ": " + str(ammo) + "/" + str(reserve_ammo) + "   |   " + _text("targets") + ": " + str(enemies.size())
 	if is_instance_valid(hero_switch_button):
-		hero_switch_button.text = ("التبديل إلى " + next_name) if current_locale.begins_with("ar") else ("Switch to " + next_name)
+		hero_switch_button.text = _text("switch_hero") + " " + next_name
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -691,7 +704,7 @@ func _toggle_movement_mode() -> void:
 		if node is Button and node.has_meta("movement_button"):
 			node.visible = not joystick_mode
 	if is_instance_valid(movement_mode_button):
-		movement_mode_button.text = "D-PAD" if joystick_mode else "JOYSTICK"
+		movement_mode_button.text = _text("joystick") if joystick_mode else _text("dpad")
 
 func _jump() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or slide_timer > 0.0:
