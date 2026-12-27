@@ -141,6 +141,10 @@ def build_character():
                 pb.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
         action.frame_range = (1, 13 if walk else 25)
         action.use_fake_user = True
+        rig.animation_data.action = None
+        track = rig.animation_data.nla_tracks.new()
+        track.name = action_name
+        track.strips.new(action_name, int(action.frame_range[0]), action)
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, 25
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True); body.select_set(True)
