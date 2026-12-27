@@ -73,7 +73,8 @@ func _run_smoke_tests() -> void:
 	_check(str(game.get("mission_phase")) == "boss", "guard wave advances to boss phase")
 	var enemies: Array = game.get("enemies")
 	_check(enemies.size() == 1, "boss encounter spawns one boss")
-	_check(bool(game.get("boss_health_bar").visible), "boss health bar appears during boss phase")
+	var boss_bar := game.get("boss_health_bar") as ProgressBar
+	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
 	game.call("_save_game")
 	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
 	game.call("_continue_game")
