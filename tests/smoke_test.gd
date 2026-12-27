@@ -168,7 +168,7 @@ func _run_smoke_tests() -> void:
 	game.call("_spawn_nour_boss")
 	var nour_enemies: Array = game.get("enemies")
 	_check(nour_enemies.size() == 1, "Nour encounter spawns exactly one boss")
-	var nour_boss := nour_enemies[0] as CharacterBody3D if not nour_enemies.is_empty() else null
+	var nour_boss: CharacterBody3D = nour_enemies[0] as CharacterBody3D if not nour_enemies.is_empty() else null
 	_check(nour_boss != null and str(nour_boss.get_meta("villain_id", "")) == "nour", "spawned boss carries Nour identity")
 	_check(nour_boss != null and str(nour_boss.get_meta("boss_archetype", "")) == "smoke_assassin", "spawned Nour uses smoke assassin archetype")
 	game.call("_clear_enemies")
@@ -176,7 +176,7 @@ func _run_smoke_tests() -> void:
 	var accountant_enemies: Array = game.get("enemies")
 	var accountant_drones: Array = game.get("active_accountant_drones")
 	_check(accountant_enemies.size() == 1, "Accountant encounter spawns exactly one boss")
-	var accountant_boss := accountant_enemies[0] as CharacterBody3D if not accountant_enemies.is_empty() else null
+	var accountant_boss: CharacterBody3D = accountant_enemies[0] as CharacterBody3D if not accountant_enemies.is_empty() else null
 	_check(accountant_boss != null and str(accountant_boss.get_meta("villain_id", "")) == "the_accountant", "spawned boss carries Accountant identity")
 	_check(accountant_boss != null and str(accountant_boss.get_meta("boss_archetype", "")) == "drone_controller", "Accountant uses drone controller archetype")
 	_check(accountant_drones.size() == 3, "Accountant encounter creates three active surveillance drones")
