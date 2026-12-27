@@ -2554,8 +2554,8 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 			boss.velocity.x = 0.0
 			boss.velocity.z = 0.0
 			return
-		if phase == 2 and distance < 8.0:
-			# Phase two deliberately holds a medium range to bait a shockwave dodge.
+		if phase >= 2 and distance < 8.0:
+			# Later phases deliberately hold a medium range to bait readable area attacks.
 			direction = -direction if distance < preferred_range - 0.8 else Vector3.ZERO
 		var boss_speed := 1.25 if phase == 1 else (1.9 if phase == 2 else 2.35)
 		boss.velocity.x = direction.x * boss_speed
