@@ -25,57 +25,101 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: polyhaven-assets-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   fetch-and-convert:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      ASSET_IDS: ${{ inputs.asset_ids || 'ArmChair_01,BarberShopChair_01,Barrel_01,Barrel_02,boombox,boulder_01' }}
+      ASSET_RESOLUTION: ${{ inputs.resolution || '1k' }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout development branch
+        uses: actions/checkout@v4
         with:
           ref: feature/cloud-3d-asset-pipeline
+          fetch-depth: 0
+
+      - name: Validate workflow inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ASSET_IDS//[[:space:],]/}" ]]; then
+            echo "::error::asset_ids must contain at least one Poly Haven model ID"
+            exit 1
+          fi
+          case "$ASSET_RESOLUTION" in
+            1k|2k|4k) ;;
+            *) echo "::error::Unsupported resolution: $ASSET_RESOLUTION"; exit 1 ;;
+          esac
+          printf 'Requested assets: %s\nResolution: %s\n' "$ASSET_IDS" "$ASSET_RESOLUTION"
 
       - name: Install Blender and Python dependencies
+        shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender python3-requests python3-numpy
+          sudo apt-get install -y --no-install-recommends blender python3-requests python3-numpy
           blender --version
           python3 --version
+          python3 -c "import requests; print('Requests', requests.__version__)"
 
-      - name: Verify Blender Python can load NumPy and glTF exporter
+      - name: Verify Blender Python and glTF exporter
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --factory-startup --python-expr "import sys, numpy; import bpy; print('BLENDER_PYTHON', sys.version); print('NUMPY', numpy.__version__); print('GLTF_EXPORTER', hasattr(bpy.ops.export_scene, 'gltf'))"
+          blender --background --factory-startup --python-expr "import sys, numpy, bpy; print('BLENDER_PYTHON', sys.version); print('NUMPY', numpy.__version__); print('GLTF_EXPORTER', hasattr(bpy.ops.export_scene, 'gltf')); assert hasattr(bpy.ops.export_scene, 'gltf'), 'glTF exporter unavailable'"
 
       - name: Download CC0 source assets and verify hashes
+        shell: bash
         run: |
+          set -euo pipefail
           python3 tools/asset_pipeline/download_polyhaven.py \
-            --asset-ids "${{ inputs.asset_ids || 'ArmChair_01,BarberShopChair_01,Barrel_01,Barrel_02,boombox,boulder_01' }}" \
-            --resolution "${{ inputs.resolution || '1k' }}" \
+            --asset-ids "$ASSET_IDS" \
+            --resolution "$ASSET_RESOLUTION" \
             --out build/polyhaven
 
       - name: Convert Blender source models to GLB
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/generated/polyhaven
-          find build/polyhaven -type f -name '*.blend' -print0 | while IFS= read -r -d '' file; do
-            export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          mapfile -d '' blend_files < <(find build/polyhaven -type f -name '*.blend' -print0 | sort -z)
+          if (( ${#blend_files[@]} == 0 )); then
+            echo "::error::No Blender source files were downloaded"
+            exit 1
+          fi
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          for file in "${blend_files[@]}"; do
+            echo "Converting: $file"
             blender --background "$file" --python tools/asset_pipeline/export_blend_to_glb.py
             glb="${file%.blend}.glb"
-            test -s "$glb"
-            cp "$glb" assets/generated/polyhaven/
+            test -s "$glb" || { echo "::error::Missing GLB output for $file"; exit 1; }
           done
-          find assets/generated/polyhaven -maxdepth 1 -type f -name '*.glb' -printf '%f %s bytes\\n'
+          mapfile -d '' glb_files < <(find build/polyhaven -type f -name '*.glb' -print0 | sort -z)
+          if (( ${#glb_files[@]} != ${#blend_files[@]} )); then
+            echo "::error::Expected one GLB per BLEND; found ${#glb_files[@]} GLB for ${#blend_files[@]} BLEND files"
+            exit 1
+          fi
+          mkdir -p assets/generated/polyhaven
+          for file in "${glb_files[@]}"; do
+            cp "$file" assets/generated/polyhaven/
+            printf 'Generated %s (%s bytes)\n' "$(basename "$file")" "$(stat -c '%s' "$file")"
+          done
 
       - name: Validate generated GLB files
+        shell: bash
         run: |
-          npm install --global @gltf-transform/cli
+          set -euo pipefail
+          npm install --global @gltf-transform/cli@4.2.1
           mkdir -p build/polyhaven/reports
-          mapfile -t glbs < <(find assets/generated/polyhaven -type f -iname '*.glb' | sort)
-          if [ "${#glbs[@]}" -eq 0 ]; then
-            echo "No GLB outputs were generated"; exit 1
+          mapfile -d '' glbs < <(find build/polyhaven -type f -name '*.glb' -print0 | sort -z)
+          if (( ${#glbs[@]} == 0 )); then
+            echo "::error::No GLB outputs were generated"
+            exit 1
           fi
           for file in "${glbs[@]}"; do
             gltf-transform validate "$file"
@@ -88,7 +132,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/generated/polyhaven/*.glb
+          git add assets/generated/polyhaven/
           if git diff --cached --quiet; then
             echo "No generated asset changes to commit"
           else
@@ -96,7 +140,7 @@ jobs:
             git push origin HEAD:feature/cloud-3d-asset-pipeline
           fi
 
-      - name: Upload source files, GLB exports and provenance
+      - name: Upload source files, GLB exports, reports and provenance
         uses: actions/upload-artifact@v4
         with:
           name: cairo-shadows-polyhaven-cc0-assets
