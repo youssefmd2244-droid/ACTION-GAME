@@ -35,7 +35,7 @@ jobs:
       - name: Install Blender and Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-requests
+          sudo apt-get install -y blender python3-requests python3-numpy
           blender --version
           python3 --version
 
@@ -51,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           find build/polyhaven -type f -name '*.blend' -print0 | while IFS= read -r -d '' file; do
+            export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
             blender --background "$file" --python tools/asset_pipeline/export_blend_to_glb.py
           done
 
