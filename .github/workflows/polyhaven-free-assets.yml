@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       asset_ids:
-        description: "Comma-separated Poly Haven model IDs (default: Barrel_02,ArmChair_01)"
+        description: "Comma-separated Poly Haven model IDs (default: six environment props)"
         required: true
-        default: "Barrel_02,ArmChair_01"
+        default: "ArmChair_01,BarberShopChair_01,Barrel_01,Barrel_02,boombox,boulder_01"
         type: string
       resolution:
         description: "Source download resolution"
