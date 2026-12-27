@@ -73,6 +73,14 @@
   ],
   "integrations": [
     {
+      "id": "gemini-interactions-api",
+      "project": "https://ai.google.dev/gemini-api/docs/interactions",
+      "role": "optional live text-generation smoke test for the Gemini Interactions API using gemini-helium",
+      "status": "workflow_configured_pending_secret_and_successful_run",
+      "license": "Google Gemini API terms",
+      "constraint": "The GitHub Actions workflow requires the repository secret GEMINI_API_KEY. A successful run verifies this account/key/model/API path only; it does not connect Gemini to the Godot runtime or generate 3D assets."
+    },
+    {
       "id": "openhands",
       "project": "https://github.com/OpenHands/OpenHands",
       "role": "parallel coding agents and GitHub issue/PR automation",
