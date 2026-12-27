@@ -27,6 +27,10 @@ var hero_youssef: CharacterBody3D
 var hero_togeet: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
+var camera_rest_position := Vector3.ZERO
+var finisher_camera_shake_timer := 0.0
+var finisher_camera_shake_duration := 0.0
+var finisher_camera_shake_strength := 0.0
 var ammo := MAGAZINE_SIZE
 var reserve_ammo := 90
 var player_health := 100
@@ -423,6 +427,7 @@ func _build_player() -> void:
 	player.add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 0.35, 4.8)
+	camera_rest_position = camera.position
 	camera.rotation_degrees.x = -8
 	camera.current = true
 	camera_pivot.add_child(camera)
@@ -1540,6 +1545,7 @@ func _shoot() -> void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	_update_finisher_camera_shake(delta)
 	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
 	_update_grenades(delta)
 	_update_adaptive_graphics(delta)
@@ -1943,25 +1949,80 @@ func _melee_attack(heavy: bool) -> void:
 func _play_finisher_effect(victim: CharacterBody3D, is_togeet: bool) -> void:
 	if not finisher_pulse_active:
 		finisher_pulse_active = true
-		Engine.time_scale = 0.16
+		Engine.time_scale = 0.22
 		_restore_finisher_time_scale()
+	_trigger_finisher_camera_shake(0.42 if is_togeet else 0.28, 0.24 if is_togeet else 0.18)
+	var tint := Color(1.0, 0.28, 0.055) if is_togeet else Color(1.0, 0.72, 0.24)
 	var impact := MeshInstance3D.new()
-	var ring := SphereMesh.new()
-	ring.radius = 0.32 if is_togeet else 0.24
-	ring.height = 0.12
-	impact.mesh = ring
+	impact.name = "TogeetFinisherShockwave" if is_togeet else "YoussefFinisherShockwave"
+	var pulse := SphereMesh.new()
+	pulse.radius = 0.36 if is_togeet else 0.25
+	pulse.height = 0.12
+	impact.mesh = pulse
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.95, 0.34, 0.08) if is_togeet else Color(1.0, 0.68, 0.22)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = tint
 	material.emission_enabled = true
-	material.emission = material.albedo_color
-	material.emission_energy_multiplier = 2.2
+	material.emission = tint
+	material.emission_energy_multiplier = 3.0 if is_togeet else 2.0
 	impact.material_override = material
-	impact.position = victim.global_position + Vector3.UP * 1.05
+	impact.position = victim.global_position + Vector3.UP * 0.12
 	add_child(impact)
 	var effect_tween := create_tween()
-	effect_tween.tween_property(impact, "scale", Vector3(3.4, 0.45, 3.4), 0.22)
-	effect_tween.parallel().tween_property(material, "albedo_color", Color(1, 1, 1, 0), 0.22)
+	effect_tween.tween_property(impact, "scale", Vector3(4.2, 0.55, 4.2) if is_togeet else Vector3(3.2, 0.38, 3.2), 0.28)
+	effect_tween.parallel().tween_property(material, "albedo_color", Color(tint.r, tint.g, tint.b, 0.0), 0.28)
 	effect_tween.tween_callback(impact.queue_free)
+	if is_togeet:
+		_spawn_finisher_slash(victim.global_position + Vector3.UP * 1.15, tint, -0.72, 0.12, 1.45)
+		_spawn_finisher_slash(victim.global_position + Vector3.UP * 1.28, tint, 0.72, 0.10, 1.25)
+		_spawn_finisher_slash(victim.global_position + Vector3.UP * 0.92, Color(1.0, 0.82, 0.42), 0.0, 0.08, 1.65)
+	else:
+		_spawn_finisher_slash(victim.global_position + Vector3.UP * 1.18, tint, -0.58, 0.055, 1.2)
+		_spawn_finisher_slash(victim.global_position + Vector3.UP * 1.32, Color(1.0, 0.9, 0.62), 0.58, 0.045, 0.95)
+
+
+func _spawn_finisher_slash(at: Vector3, tint: Color, angle: float, width: float, length: float) -> void:
+	var slash := MeshInstance3D.new()
+	var blade := BoxMesh.new()
+	blade.size = Vector3(width, width, length)
+	slash.mesh = blade
+	slash.position = at
+	slash.rotation.y = angle
+	slash.scale = Vector3(0.35, 0.35, 0.35)
+	var slash_material := StandardMaterial3D.new()
+	slash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	slash_material.albedo_color = tint
+	slash_material.emission_enabled = true
+	slash_material.emission = tint
+	slash_material.emission_energy_multiplier = 2.6
+	slash.material_override = slash_material
+	add_child(slash)
+	var slash_tween := create_tween()
+	slash_tween.tween_property(slash, "scale", Vector3.ONE, 0.12)
+	slash_tween.parallel().tween_property(slash_material, "albedo_color", Color(tint.r, tint.g, tint.b, 0.0), 0.22)
+	slash_tween.tween_callback(slash.queue_free)
+
+
+func _trigger_finisher_camera_shake(strength: float, duration: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	finisher_camera_shake_strength = maxf(finisher_camera_shake_strength, strength)
+	finisher_camera_shake_duration = maxf(finisher_camera_shake_duration, duration)
+	finisher_camera_shake_timer = maxf(finisher_camera_shake_timer, duration)
+
+
+func _update_finisher_camera_shake(delta: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	if finisher_camera_shake_timer <= 0.0:
+		camera.position = camera_rest_position
+		finisher_camera_shake_strength = 0.0
+		finisher_camera_shake_duration = 0.0
+		return
+	finisher_camera_shake_timer = maxf(0.0, finisher_camera_shake_timer - delta)
+	var fade := finisher_camera_shake_timer / maxf(0.001, finisher_camera_shake_duration)
+	var offset := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0)
+	camera.position = camera_rest_position + offset * finisher_camera_shake_strength * fade
 
 
 func _restore_finisher_time_scale() -> void:
