@@ -1080,6 +1080,8 @@ func _menu_button(parent: VBoxContainer, caption: String, callback: Callable) ->
 
 func _new_game() -> void:
 	current_difficulty = str(difficulty_picker.get_item_metadata(difficulty_picker.selected))
+	hero_youssef.global_position = Vector3(0, 1, 8)
+	hero_togeet.global_position = Vector3(1.5, 1, 8)
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
 	mission_dialogue_active = false
@@ -1158,10 +1160,18 @@ func _continue_game() -> void:
 	get_tree().paused = false
 	main_menu.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if mission_phase == "combat":
+	if mission_phase == "approach_cafe":
+		mission_label.text = "LAST CALL — " + ("اتجه إلى مقهى آخر الليل" if current_locale.begins_with("ar") else "Reach Last Night Cafe")
+	elif mission_phase == "combat":
 		mission_label.text = "LAST CALL — " + ("اهزم الحراس" if current_locale.begins_with("ar") else "Defeat the guards")
-		if is_instance_valid(mission_marker):
-			mission_marker.visible = false
+	elif mission_phase == "boss":
+		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
+		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
+	elif mission_phase == "complete":
+		mission_label.text = "LAST CALL — " + ("اكتملت المهمة" if current_locale.begins_with("ar") else "MISSION COMPLETE")
+		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
+	if mission_phase in ["combat", "boss", "complete"] and is_instance_valid(mission_marker):
+		mission_marker.visible = false
 	_update_hud()
 
 func _save_game() -> void:
