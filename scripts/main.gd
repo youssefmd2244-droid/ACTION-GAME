@@ -1705,6 +1705,9 @@ func _select_enemy_tactical_state(role: String, distance: float) -> String:
 
 
 func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float) -> void:
+	# Persist the reduced cooldown every frame; otherwise the sniper can stall forever.
+	cooldown = maxf(0.0, cooldown)
+	enemy_attack_cooldowns[sniper_id] = cooldown
 	var state := _select_enemy_tactical_state("sniper", distance)
 	if state == "advance" or state == "retreat":
 		var direction := to_player.normalized()
@@ -1730,15 +1733,12 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 				hit_feedback_label.text = "SNIPER AIMING - DODGE!"
 				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
 			return
-		var damage := 9
+	var damage := 9
 		match current_difficulty:
 			"story": damage = 4
 			"hard": damage = 14
 			"extreme": damage = 20
-		if distance <= 15.0 and dodge_timer <= 0.0:
-			player_health = maxi(0, player_health - damage)
-			_rumble_gamepads(0.28, 0.68, 0.16)
-			_set_hero_animation("hit_react", true)
+		_fire_sniper_shot(sniper, damage, distance)
 		enemy_attack_windups[sniper_id] = 0.0
 		enemy_attack_cooldowns[sniper_id] = 2.35
 		var mesh_after := sniper.get_node_or_null("MeshInstance3D") as MeshInstance3D
@@ -1751,6 +1751,46 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 	if state == "aim" and cooldown <= 0.0:
 		enemy_attack_windups[sniper_id] = 0.92
 		enemy_attack_cooldowns[sniper_id] = 2.35
+
+
+func _fire_sniper_shot(sniper: CharacterBody3D, damage: int, distance: float) -> void:
+	if not is_instance_valid(player) or distance > 15.0:
+		return
+	var muzzle := sniper.global_position + Vector3.UP * 1.35
+	var target := player.global_position + Vector3.UP * 0.95
+	var query := PhysicsRayQueryParameters3D.create(muzzle, target)
+	query.exclude = [sniper.get_rid()]
+	query.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var end_point: Vector3 = target
+	if not hit.is_empty():
+		end_point = hit.position
+	# A visible blue tracer accompanies the actual hitscan, and solid cover blocks it.
+	var tracer := Node3D.new()
+	tracer.name = "SniperShotTracer"
+	add_child(tracer)
+	tracer.global_position = muzzle
+	tracer.look_at(end_point, Vector3.UP)
+	var beam := MeshInstance3D.new()
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(0.055, 0.055, maxf(0.1, muzzle.distance_to(end_point)))
+	beam.mesh = beam_mesh
+	var beam_material := StandardMaterial3D.new()
+	beam_material.albedo_color = Color(0.08, 0.55, 1.0)
+	beam_material.emission_enabled = true
+	beam_material.emission = Color(0.04, 0.35, 1.0)
+	beam_material.emission_energy_multiplier = 3.0
+	beam.material_override = beam_material
+	beam.position.z = -beam_mesh.size.z * 0.5
+	tracer.add_child(beam)
+	get_tree().create_timer(0.11).timeout.connect(tracer.queue_free)
+	if not hit.is_empty() and hit.collider == player and dodge_timer <= 0.0:
+		player_health = maxi(0, player_health - damage)
+		_rumble_gamepads(0.28, 0.68, 0.16)
+		_set_hero_animation("hit_react", true)
+		_update_hud()
+		if player_health <= 0:
+			mission_label.text = _text("mission_failed")
 
 
 func _select_boss_attack_kind(phase: int, attack_count: int, distance: float) -> String:
