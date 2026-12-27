@@ -16,6 +16,36 @@ func _ready() -> void:
 	_build_street_life_pass()
 	_build_road_surface_details()
 	_build_street_signage()
+	_build_polyhaven_asset_dressing()
+
+func _build_polyhaven_asset_dressing() -> void:
+	# Use the committed, license-attributed Poly Haven GLBs in the playable district.
+	# Keep props on the sidewalk edges so the central combat lane remains clear.
+	_add_imported_prop("Barrel_01", Vector3(-5.15, 0.0, -20.0), Vector3(0.85, 0.85, 0.85))
+	_add_imported_prop("Barrel_02", Vector3(5.05, 0.0, -31.0), Vector3(0.82, 0.82, 0.82))
+	_add_imported_prop("Barrel_01", Vector3(-5.1, 0.0, 8.0), Vector3(0.78, 0.78, 0.78))
+	_add_imported_prop("boulder_01", Vector3(5.0, 0.0, 22.0), Vector3(0.9, 0.9, 0.9))
+	_add_imported_prop("BarberShopChair_01", Vector3(-7.1, 0.0, -13.5), Vector3(0.72, 0.72, 0.72))
+	_add_imported_prop("ArmChair_01", Vector3(7.1, 0.0, 10.0), Vector3(0.72, 0.72, 0.72))
+	_add_imported_prop("boombox", Vector3(-7.0, 1.05, 23.0), Vector3(0.65, 0.65, 0.65))
+
+func _add_imported_prop(asset_name: String, world_position: Vector3, prop_scale: Vector3) -> void:
+	var asset_path := "res://assets/generated/polyhaven/%s.glb" % asset_name
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Optional Poly Haven prop is missing: " + asset_path)
+		return
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_warning("Could not load Poly Haven prop: " + asset_path)
+		return
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("Poly Haven prop root is not Node3D: " + asset_path)
+		return
+	instance.name = "PolyHaven_%s" % asset_name
+	instance.position = world_position
+	instance.scale = prop_scale
+	add_child(instance)
 
 func _mat(color: Color, roughness := 0.82, emission := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
