@@ -1171,7 +1171,19 @@ func _spawn_nour_smoke_burst(position: Vector3) -> Node3D:
 	cloud.add_child(puff)
 	add_child(cloud)
 	cloud.set_meta("life", 1.15)
+	cloud.add_to_group("nour_smoke_effects")
 	return cloud
+
+func _update_nour_smoke_effects(delta: float) -> void:
+	for cloud in get_tree().get_nodes_in_group("nour_smoke_effects"):
+		if not is_instance_valid(cloud):
+			continue
+		var life := float(cloud.get_meta("life", 0.0)) - delta
+		cloud.set_meta("life", life)
+		cloud.scale = Vector3.ONE * (1.0 + (1.15 - maxf(0.0, life)) * 0.35)
+		if life <= 0.0:
+			cloud.queue_free()
+
 
 func _clear_enemies() -> void:
 	for cover in get_tree().get_nodes_in_group("boss_cover"):
@@ -1997,6 +2009,7 @@ func _process(delta: float) -> void:
 	_update_grenades(delta)
 	_update_boss_hazards(delta)
 	_update_side_mission_evidence()
+	_update_nour_smoke_effects(delta)
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
@@ -2898,6 +2911,27 @@ func _trigger_boss_phase_transition(boss: CharacterBody3D, boss_id: int, phase: 
 
 func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
 	enemy_attack_cooldowns[boss_id] = cooldown
+	if String(boss.get_meta("boss_archetype", "")) == "smoke_assassin":
+		var smoke_timer := float(boss.get_meta("smoke_reposition_timer", 2.8)) - delta
+		if smoke_timer <= 0.0 and distance < 18.0 and not boss.has_meta("smoke_relocation_target"):
+			_spawn_nour_smoke_burst(boss.global_position)
+			var side := -1.0 if int(boss.get_instance_id()) % 2 == 0 else 1.0
+			boss.set_meta("smoke_relocation_target", _nour_smoke_reposition_target(boss.global_position, player.global_position, side))
+			boss.set_meta("smoke_reposition_timer", 5.2)
+		elif not boss.has_meta("smoke_relocation_target"):
+			boss.set_meta("smoke_reposition_timer", smoke_timer)
+		if boss.has_meta("smoke_relocation_target"):
+			var smoke_target: Vector3 = boss.get_meta("smoke_relocation_target")
+			var smoke_direction := smoke_target - boss.global_position
+			smoke_direction.y = 0.0
+			if smoke_direction.length() > 0.85:
+				boss.velocity.x = smoke_direction.normalized().x * 4.1
+				boss.velocity.z = smoke_direction.normalized().z * 4.1
+				boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
+				return
+			boss.remove_meta("smoke_relocation_target")
+			boss.velocity.x = 0.0
+			boss.velocity.z = 0.0
 	var attack_range := 2.35
 	var preferred_range := 3.0 if phase == 1 else (5.0 if phase == 2 else 5.8)
 	var windup := maxf(0.0, float(enemy_attack_windups.get(boss_id, 0.0)) - delta)
