@@ -1,0 +1,32 @@
+name: Controller Input and Godot Smoke Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  godot-input-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+          cache: true
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --import
+
+      - name: Verify keyboard, mouse and gamepad mappings
+        run: godot --headless --path . --script res://tests/test_input_actions.gd
+
+      - name: Main scene smoke test
+        run: godot --headless --path . --quit-after 3
