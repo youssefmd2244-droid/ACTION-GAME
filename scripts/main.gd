@@ -663,8 +663,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch_hero()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_toggle_pause()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _add_action_button(node_name: String, caption: String, offset: Vector2, callback: Callable) -> void:
 	var button := Button.new()
@@ -894,6 +892,7 @@ func _exit_tree() -> void:
 func _build_frontend() -> void:
 	menu_layer = CanvasLayer.new()
 	menu_layer.layer = 10
+	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_layer)
 	main_menu = _create_menu_panel("ELTWINS  |  CAIRO SHADOWS")
 	var box := main_menu.get_node("Panel/Margin/Items") as VBoxContainer
@@ -980,6 +979,7 @@ func _new_game() -> void:
 	ammo = MAGAZINE_SIZE
 	reserve_ammo = 90
 	game_started = true
+	get_tree().paused = false
 	main_menu.visible = false
 	pause_menu.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -1027,6 +1027,7 @@ func _continue_game() -> void:
 	dialogue_index = maxi(0, int(data.get("dialogue", 0)))
 	_apply_language()
 	game_started = true
+	get_tree().paused = false
 	main_menu.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if mission_phase == "combat":
@@ -1055,14 +1056,17 @@ func _toggle_pause() -> void:
 	if not game_started:
 		return
 	pause_menu.visible = not pause_menu.visible
+	get_tree().paused = pause_menu.visible
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if pause_menu.visible else Input.MOUSE_MODE_CAPTURED
 
 func _resume_game() -> void:
 	pause_menu.visible = false
+	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _back_to_menu() -> void:
 	_save_game()
+	get_tree().paused = false
 	game_started = false
 	pause_menu.visible = false
 	main_menu.visible = true
