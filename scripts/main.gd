@@ -2553,6 +2553,8 @@ func _update_boss_hazards(delta: float) -> void:
 						_rumble_gamepads(0.38, 0.78, 0.18)
 						_set_hero_animation("hit_react", true)
 						hazard["triggered"] = true
+						if player_health <= 0 and is_instance_valid(mission_label):
+							mission_label.text = _text("mission_failed")
 						_update_hud()
 		else:
 			var active_timer := maxf(0.0, float(hazard.get("active_timer", 0.0)) - delta)
