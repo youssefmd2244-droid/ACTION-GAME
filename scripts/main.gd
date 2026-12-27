@@ -101,6 +101,9 @@ var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
 var lock_target_label: Label
 var lock_refresh_timer := 0.0
+var active_grenades: Array[Dictionary] = []
+var grenade_cooldown := 0.0
+var sniper_reposition_timers: Dictionary = {}
 
 func _ready() -> void:
 	_load_locales()
@@ -147,13 +150,17 @@ func _setup_input_actions() -> void:
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "parry", "slide", "cover", "switch_hero", "pause", "lock_on", "target_next", "target_previous"
+		"melee_heavy", "dodge", "parry", "slide", "cover", "switch_hero", "pause", "lock_on", "target_next", "target_previous", "grenade"
 	]
 	for action_name in action_names:
 		if not InputMap.has_action(action_name):
 			InputMap.add_action(action_name)
 		InputMap.action_erase_events(action_name)
 		InputMap.action_set_deadzone(action_name, GAMEPAD_DEADZONE)
+
+	var grenade_key := InputEventKey.new()
+	grenade_key.physical_keycode = KEY_H
+	InputMap.action_add_event("grenade", grenade_key)
 
 	for action_name in key_bindings:
 		var key_event := InputEventKey.new()
@@ -601,6 +608,7 @@ func _build_hud() -> void:
 	_add_action_button("SlideButton", "SLIDE", Vector2(-214, -306), _slide)
 	_add_action_button("ParryButton", "PARRY", Vector2(-214, -384), _parry)
 	_add_action_button("CoverButton", "COVER", Vector2(-104, -384), _toggle_cover_stance)
+	_add_action_button("GrenadeButton", "GRENADE", Vector2(-104, -462), _throw_grenade)
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -834,6 +842,7 @@ func _spawn_boss() -> void:
 	insignia.material_override = red
 	boss.add_child(insignia)
 	add_child(boss)
+	_spawn_boss_cover()
 	enemies.append(boss)
 	var boss_id := boss.get_instance_id()
 	enemy_health[boss_id] = 28
@@ -1009,6 +1018,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_parry()
 	elif event.is_action_pressed("cover") and not event.is_echo():
 		_toggle_cover_stance()
+	elif event.is_action_pressed("grenade") and not event.is_echo():
+		_throw_grenade()
 	elif event.is_action_pressed("slide") and not event.is_echo():
 		_slide()
 	elif event.is_action_pressed("switch_hero") and not event.is_echo():
@@ -1268,8 +1279,10 @@ func _update_enemies(delta: float) -> void:
 		if tactical_state == "advance" or tactical_state == "flank":
 			var direction: Vector3 = pursuit_vector.normalized() if not has_line_of_sight else to_player.normalized()
 			if tactical_state == "flank":
-				var side := Vector3(-direction.z, 0.0, direction.x)
-				direction = (direction * 0.72 + side * 0.68).normalized()
+				var side_sign := 1.0 if enemy_id % 2 == 0 else -1.0
+				var side := Vector3(-direction.z, 0.0, direction.x) * side_sign
+				var orbit_goal := player.global_position - direction * 1.8 + side * 4.0
+				direction = (orbit_goal - enemy.global_position).normalized()
 			enemy.velocity.x = direction.x * move_speed
 			enemy.velocity.z = direction.z * move_speed
 			if direction.length_squared() > 0.01:
@@ -1341,8 +1354,9 @@ func _shoot() -> void:
 			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
 			enemy_health[target_id] = remaining_health
 			var push := (target_body.global_position - player.global_position).normalized()
-			target_body.velocity.x = push.x * 2.8
-			target_body.velocity.z = push.z * 2.8
+			target_body.velocity.x = push.x * 4.2
+			target_body.velocity.z = push.z * 4.2
+			_spawn_impact_effect(hit.position, hit.normal)
 			enemy_hit_stun[target_id] = 0.18
 			hit_feedback_label.text = _text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
 			hit_feedback_timer = 0.45
@@ -1359,6 +1373,8 @@ func _shoot() -> void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	grenade_cooldown = maxf(0.0, grenade_cooldown - delta)
+	_update_grenades(delta)
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
@@ -1823,6 +1839,24 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 	cooldown = maxf(0.0, cooldown)
 	enemy_attack_cooldowns[sniper_id] = cooldown
 	var state := _select_enemy_tactical_state("sniper", distance)
+	var reposition_timer := float(sniper_reposition_timers.get(sniper_id, randf_range(2.0, 3.5))) - delta
+	if reposition_timer <= 0.0 and distance < 24.0:
+		var away := -to_player.normalized()
+		var lateral := Vector3(-away.z, 0.0, away.x) * (1.0 if sniper_id % 2 == 0 else -1.0)
+		sniper.set_meta("relocation_target", sniper.global_position + away * 5.0 + lateral * 6.0)
+		sniper_reposition_timers[sniper_id] = randf_range(4.0, 6.0)
+	else:
+		sniper_reposition_timers[sniper_id] = reposition_timer
+	if sniper.has_meta("relocation_target"):
+		var relocation_target: Vector3 = sniper.get_meta("relocation_target")
+		var relocation_vector := relocation_target - sniper.global_position
+		relocation_vector.y = 0.0
+		if relocation_vector.length() > 0.8:
+			sniper.velocity.x = relocation_vector.normalized().x * 2.6
+			sniper.velocity.z = relocation_vector.normalized().z * 2.6
+			enemy_attack_windups[sniper_id] = 0.0
+			return
+		sniper.remove_meta("relocation_target")
 	if not has_line_of_sight:
 		enemy_attack_windups[sniper_id] = 0.0
 		sniper.velocity.x = 0.0
@@ -1930,6 +1964,26 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 	var attack_active := float(enemy_attack_windups.get(boss_id, 0.0)) > 0.0
 	if not attack_active and distance > attack_range:
 		var direction := to_player.normalized()
+		var cover_timer := float(boss.get_meta("cover_timer", 0.0)) - delta
+		if cover_timer <= 0.0:
+			boss.set_meta("use_cover", not bool(boss.get_meta("use_cover", false)))
+			boss.set_meta("cover_timer", randf_range(5.0, 7.0))
+		else:
+			boss.set_meta("cover_timer", cover_timer)
+		if bool(boss.get_meta("use_cover", false)):
+			var cover_side := -1.0 if player.global_position.x >= boss.global_position.x else 1.0
+			var cover_goal := Vector3(cover_side * 3.25, boss.global_position.y, -53.5)
+			var cover_vector := cover_goal - boss.global_position
+			cover_vector.y = 0.0
+			if cover_vector.length() > 0.8:
+				direction = cover_vector.normalized()
+				boss.velocity.x = direction.x * 2.0
+				boss.velocity.z = direction.z * 2.0
+				boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
+				return
+			boss.velocity.x = 0.0
+			boss.velocity.z = 0.0
+			return
 		if phase == 2 and distance < 8.0:
 			# Phase two deliberately holds a medium range to bait a shockwave dodge.
 			direction = -direction if distance < preferred_range - 0.8 else Vector3.ZERO
@@ -1991,6 +2045,170 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 			if telegraph_material != null:
 				telegraph_material.emission_enabled = true
 				telegraph_material.emission = Color(0.55, 0.015, 0.01)
+
+
+func _throw_grenade() -> void:
+	if not game_started or mission_dialogue_active or player_health <= 0 or grenade_cooldown > 0.0 or not (mission_phase in ["combat", "boss"]):
+		return
+	grenade_cooldown = 5.0
+	var grenade := Node3D.new()
+	grenade.name = "TacticalGrenade"
+	var shell := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.16
+	sphere.height = 0.32
+	shell.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.16, 0.22, 0.12)
+	material.metallic = 0.72
+	material.roughness = 0.34
+	shell.material_override = material
+	grenade.add_child(shell)
+	add_child(grenade)
+	grenade.global_position = camera.global_position + (-camera.global_transform.basis.z * 0.8)
+	var launch := (-camera.global_transform.basis.z + Vector3.UP * 0.32).normalized()
+	active_grenades.append({"node": grenade, "velocity": launch * 12.0, "fuse": 1.65})
+	_rumble_gamepads(0.08, 0.16, 0.06)
+
+
+func _update_grenades(delta: float) -> void:
+	for index in range(active_grenades.size() - 1, -1, -1):
+		var data: Dictionary = active_grenades[index]
+		var grenade := data.get("node") as Node3D
+		if not is_instance_valid(grenade):
+			active_grenades.remove_at(index)
+			continue
+		var velocity: Vector3 = data.get("velocity", Vector3.ZERO)
+		velocity.y -= 9.8 * delta
+		var next_position := grenade.global_position + velocity * delta
+		var query := PhysicsRayQueryParameters3D.create(grenade.global_position, next_position)
+		query.exclude = [grenade.get_rid()]
+		var collision := get_world_3d().direct_space_state.intersect_ray(query)
+		if not collision.is_empty():
+			next_position = collision.position + collision.normal * 0.08
+			velocity = velocity.bounce(collision.normal) * 0.48
+		grenade.global_position = next_position
+		grenade.rotate_x(8.0 * delta)
+		grenade.rotate_z(5.0 * delta)
+		data["velocity"] = velocity
+		data["fuse"] = float(data.get("fuse", 0.0)) - delta
+		active_grenades[index] = data
+		if float(data["fuse"]) <= 0.0:
+			_detonate_grenade(grenade.global_position)
+			grenade.queue_free()
+			active_grenades.remove_at(index)
+
+
+func _detonate_grenade(center: Vector3) -> void:
+	var flash := MeshInstance3D.new()
+	var blast_mesh := SphereMesh.new()
+	blast_mesh.radius = 0.35
+	blast_mesh.height = 0.7
+	flash.mesh = blast_mesh
+	var blast_material := StandardMaterial3D.new()
+	blast_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blast_material.albedo_color = Color(1.0, 0.42, 0.08, 0.82)
+	blast_material.emission_enabled = true
+	blast_material.emission = Color(1.0, 0.16, 0.025)
+	blast_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flash.material_override = blast_material
+	add_child(flash)
+	flash.global_position = center
+	var tween := create_tween()
+	tween.tween_property(flash, "scale", Vector3.ONE * 9.0, 0.34)
+	tween.parallel().tween_property(blast_material, "albedo_color:a", 0.0, 0.34)
+	tween.tween_callback(flash.queue_free)
+	for enemy in enemies:
+		if not is_instance_valid(enemy) or enemy.global_position.distance_to(center) > 5.2:
+			continue
+		var enemy_id := enemy.get_instance_id()
+		var damage := 4 if not bool(enemy_is_boss.get(enemy_id, false)) else 6
+		enemy_health[enemy_id] = maxi(0, int(enemy_health.get(enemy_id, ENEMY_MAX_HEALTH)) - damage)
+		var away := enemy.global_position - center
+		away.y = 0.0
+		if away.length_squared() < 0.01:
+			away = Vector3.FORWARD
+		away = away.normalized()
+		enemy.velocity = Vector3(away.x * 7.0, 2.2, away.z * 7.0)
+		enemy_hit_stun[enemy_id] = 0.65
+		if int(enemy_health[enemy_id]) <= 0:
+			enemies.erase(enemy)
+			enemy_health.erase(enemy_id)
+			enemy_attack_cooldowns.erase(enemy_id)
+			enemy_hit_stun.erase(enemy_id)
+			enemy_is_boss.erase(enemy_id)
+			enemy_roles.erase(enemy_id)
+			enemy_boss_phases.erase(enemy_id)
+			enemy_attack_windups.erase(enemy_id)
+			enemy.queue_free()
+	_spawn_shockwave(center)
+	_rumble_gamepads(0.35, 0.9, 0.22)
+	_update_hud()
+
+
+func _spawn_shockwave(center: Vector3) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.12
+	torus.outer_radius = 0.24
+	ring.mesh = torus
+	var ring_material := StandardMaterial3D.new()
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_material.albedo_color = Color(1.0, 0.62, 0.22, 0.75)
+	ring_material.emission_enabled = true
+	ring_material.emission = Color(1.0, 0.24, 0.04)
+	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = ring_material
+	add_child(ring)
+	ring.global_position = center + Vector3.UP * 0.08
+	ring.scale = Vector3.ONE * 0.5
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector3.ONE * 22.0, 0.42)
+	tween.parallel().tween_property(ring_material, "albedo_color:a", 0.0, 0.42)
+	tween.tween_callback(ring.queue_free)
+
+
+func _spawn_impact_effect(position: Vector3, normal: Vector3) -> void:
+	var spark := MeshInstance3D.new()
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.07
+	spark_mesh.height = 0.14
+	spark.mesh = spark_mesh
+	var spark_material := StandardMaterial3D.new()
+	spark_material.albedo_color = Color(1.0, 0.62, 0.22)
+	spark_material.emission_enabled = true
+	spark_material.emission = Color(1.0, 0.28, 0.05)
+	spark.material_override = spark_material
+	add_child(spark)
+	spark.global_position = position + normal * 0.04
+	spark.scale = Vector3.ONE * 1.8
+	var tween := create_tween()
+	tween.tween_property(spark, "scale", Vector3.ZERO, 0.16)
+	tween.tween_callback(spark.queue_free)
+
+
+func _spawn_boss_cover() -> void:
+	for side in [-1.0, 1.0]:
+		var cover := StaticBody3D.new()
+		cover.name = "BossStreetBarricade"
+		cover.position = Vector3(side * 3.25, 0.0, -53.5)
+		var block := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(1.1, 1.7, 1.0)
+		block.mesh = mesh
+		block.position.y = 0.85
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.19, 0.22, 0.24)
+		material.roughness = 0.92
+		block.material_override = material
+		cover.add_child(block)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1.1, 1.7, 1.0)
+		collision.shape = shape
+		collision.position.y = 0.85
+		cover.add_child(collision)
+		add_child(cover)
 
 func _parry() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or parry_cooldown > 0.0 or dodge_timer > 0.0 or slide_timer > 0.0:
