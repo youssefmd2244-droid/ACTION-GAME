@@ -1,5 +1,6 @@
 extends Node3D
 
+const HERO_MODELS = preload("res://scripts/hero_models.gd")
 const MOVE_SPEED := 5.0
 const YOUSSEF_MOVE_SPEED := 5.0
 const TOGEET_MOVE_SPEED := 5.6
@@ -186,17 +187,9 @@ func _build_player() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	player.add_child(collision)
-	var mesh := MeshInstance3D.new()
-	var model := CapsuleMesh.new()
-	model.radius = 0.42
-	model.height = 1.8
-	mesh.mesh = model
-	mesh.position.y = 0.9
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.08, 0.1, 0.13)
-	body_mat.metallic = 0.15
-	mesh.material_override = body_mat
-	player.add_child(mesh)
+	var youssef_model := HERO_MODELS.build_youssef()
+	player.add_child(youssef_model)
+	HERO_MODELS.apply_youssef_outfit(youssef_model, "burgundy")
 	add_child(player)
 	camera_pivot = Node3D.new()
 	camera_pivot.position.y = 1.55
@@ -220,17 +213,9 @@ func _build_player() -> void:
 	togeet_collision.position.y = 0.9
 	togeet_collision.disabled = true
 	hero_togeet.add_child(togeet_collision)
-	var togeet_mesh := MeshInstance3D.new()
-	var togeet_model := CapsuleMesh.new()
-	togeet_model.radius = 0.42
-	togeet_model.height = 1.8
-	togeet_mesh.mesh = togeet_model
-	togeet_mesh.position.y = 0.9
-	var togeet_material := StandardMaterial3D.new()
-	togeet_material.albedo_color = Color(0.24, 0.27, 0.31)
-	togeet_material.metallic = 0.22
-	togeet_mesh.material_override = togeet_material
-	hero_togeet.add_child(togeet_mesh)
+	var togeet_model := HERO_MODELS.build_togeet()
+	hero_togeet.add_child(togeet_model)
+	HERO_MODELS.apply_togeet_outfit(togeet_model, "black")
 	hero_togeet.visible = false
 	add_child(hero_togeet)
 
