@@ -1,6 +1,7 @@
 extends Node3D
 
 const HERO_MODELS = preload("res://scripts/hero_models.gd")
+const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const MOVE_SPEED := 5.0
 const YOUSSEF_MOVE_SPEED := 5.0
 const TOGEET_MOVE_SPEED := 5.6
@@ -59,6 +60,16 @@ var main_menu: Control
 var pause_menu: Control
 var status_label: Label
 var difficulty_picker: OptionButton
+var virtual_joystick: Control
+var joystick_vector := Vector2.ZERO
+var joystick_mode := false
+var movement_mode_button: Button
+var slide_timer := 0.0
+var slide_cooldown := 0.0
+var slide_direction := Vector3.ZERO
+var combo_stage := 0
+var combo_window := 0.0
+var enemy_hit_stun: Dictionary = {}
 
 func _ready() -> void:
 	_load_locales()
@@ -370,6 +381,26 @@ func _build_hud() -> void:
 	_add_hold_button("A", Vector2(20, -78), "move_left")
 	_add_hold_button("D", Vector2(164, -78), "move_right")
 	_add_hold_button("RUN", Vector2(92, -222), "sprint")
+	virtual_joystick = JOYSTICK_SCRIPT.new()
+	virtual_joystick.name = "VirtualJoystick"
+	virtual_joystick.anchor_left = 0.0
+	virtual_joystick.anchor_right = 0.0
+	virtual_joystick.anchor_top = 1.0
+	virtual_joystick.anchor_bottom = 1.0
+	virtual_joystick.position = Vector2(22, -192)
+	virtual_joystick.size = Vector2(160, 160)
+	virtual_joystick.vector_changed.connect(_on_joystick_changed)
+	virtual_joystick.visible = false
+	controls_layer.add_child(virtual_joystick)
+	movement_mode_button = Button.new()
+	movement_mode_button.name = "MovementModeButton"
+	movement_mode_button.text = "JOYSTICK / D-PAD"
+	movement_mode_button.custom_minimum_size = Vector2(150, 42)
+	movement_mode_button.anchor_top = 1.0
+	movement_mode_button.anchor_bottom = 1.0
+	movement_mode_button.position = Vector2(22, -245)
+	movement_mode_button.pressed.connect(_toggle_movement_mode)
+	controls_layer.add_child(movement_mode_button)
 
 	hero_switch_button = Button.new()
 	hero_switch_button.name = "HeroSwitchButton"
@@ -407,6 +438,7 @@ func _build_hud() -> void:
 	_add_action_button("JumpButton", "JUMP", Vector2(-104, -228), _jump)
 	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
 	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
+	_add_action_button("SlideButton", "SLIDE", Vector2(-214, -306), _slide)
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -421,6 +453,7 @@ func _build_hud() -> void:
 
 func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
 	var button := Button.new()
+	button.set_meta("movement_button", true)
 	button.text = caption
 	button.custom_minimum_size = Vector2(64, 64)
 	button.anchor_top = 1.0
@@ -483,7 +516,7 @@ func _apply_language() -> void:
 	dialogue_label.layout_direction = direction
 	dialogue_label.text_direction = TextServer.DIRECTION_RTL if is_rtl else TextServer.DIRECTION_LTR
 	next_dialogue_button.layout_direction = direction
-	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton"]:
+	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
 		if button:
 			match node_name:
@@ -499,6 +532,8 @@ func _apply_language() -> void:
 					button.text = "ضرب" if is_rtl else "PUNCH"
 				"HeavyPunchButton":
 					button.text = "ضربة قوية" if is_rtl else "HEAVY"
+				"SlideButton":
+					button.text = "انزلاق" if is_rtl else "SLIDE"
 			_apply_locale_font(button)
 			button.layout_direction = direction
 
@@ -618,6 +653,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_jump()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_V:
 		_dodge()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_C:
+		_slide()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_Q:
 		_switch_hero()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -639,12 +676,43 @@ func _add_action_button(node_name: String, caption: String, offset: Vector2, cal
 	button.pressed.connect(callback)
 	controls_layer.add_child(button)
 
+func _on_joystick_changed(value: Vector2) -> void:
+	joystick_vector = value
+
+func _toggle_movement_mode() -> void:
+	joystick_mode = not joystick_mode
+	if is_instance_valid(virtual_joystick):
+		virtual_joystick.visible = joystick_mode
+		if not joystick_mode:
+			joystick_vector = Vector2.ZERO
+	for node in controls_layer.get_children():
+		if node is Button and node.has_meta("movement_button"):
+			node.visible = not joystick_mode
+	if is_instance_valid(movement_mode_button):
+		movement_mode_button.text = "D-PAD" if joystick_mode else "JOYSTICK"
+
 func _jump() -> void:
-	if not game_started or mission_dialogue_active or player_health <= 0:
+	if not game_started or mission_dialogue_active or player_health <= 0 or slide_timer > 0.0:
 		return
 	if player.is_on_floor():
 		player.velocity.y = 7.0
-		_set_hero_animation("run", true)
+		hero_action_lock = 0.38
+		_set_hero_animation("jump", true)
+
+func _slide() -> void:
+	if not game_started or mission_dialogue_active or player_health <= 0 or slide_cooldown > 0.0 or not player.is_on_floor():
+		return
+	var move_x := joystick_vector.x if joystick_mode else Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	var move_z := joystick_vector.y if joystick_mode else Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+	var move_dir := (player.global_transform.basis * Vector3(move_x, 0, move_z)).normalized()
+	if move_dir.length_squared() < 0.01:
+		move_dir = -player.global_transform.basis.z
+	slide_direction = move_dir
+	slide_timer = 0.58
+	slide_cooldown = 1.05
+	hero_action_lock = slide_timer
+	player.velocity.y = 0.0
+	_set_hero_animation("slide", true)
 
 func _rotate_camera(relative: Vector2) -> void:
 	if is_instance_valid(player):
@@ -661,24 +729,35 @@ func _physics_process(delta: float) -> void:
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	hero_action_lock = maxf(0.0, hero_action_lock - delta)
-	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	slide_timer = maxf(0.0, slide_timer - delta)
+	slide_cooldown = maxf(0.0, slide_cooldown - delta)
+	combo_window = maxf(0.0, combo_window - delta)
+	if combo_window <= 0.0:
+		combo_stage = 0
+	var x := joystick_vector.x if joystick_mode else Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	if player_health <= 0:
 		player.velocity = Vector3.ZERO
 		return
-	var z := Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+	var z := joystick_vector.y if joystick_mode else Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
 	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
 	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
 	if sprinting:
 		active_speed *= 1.45
-	player.velocity.x = direction.x * active_speed
-	player.velocity.z = direction.z * active_speed
+	if slide_timer > 0.0:
+		player.velocity.x = slide_direction.x * 9.2
+		player.velocity.z = slide_direction.z * 9.2
+	else:
+		player.velocity.x = direction.x * active_speed
+		player.velocity.z = direction.z * active_speed
 	if not player.is_on_floor():
 		player.velocity.y -= 18.0 * delta
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
-	if hero_action_lock <= 0.0:
+	if slide_timer > 0.0:
+		_set_hero_animation("slide")
+	elif hero_action_lock <= 0.0:
 		if direction.length_squared() < 0.01:
 			_set_hero_animation("idle")
 		elif sprinting:
@@ -698,6 +777,13 @@ func _update_enemies(delta: float) -> void:
 		var distance := to_player.length()
 		var cooldown := float(enemy_attack_cooldowns.get(enemy_id, 0.0))
 		cooldown = maxf(0.0, cooldown - delta)
+		var hit_stun := maxf(0.0, float(enemy_hit_stun.get(enemy_id, 0.0)) - delta)
+		enemy_hit_stun[enemy_id] = hit_stun
+		if hit_stun > 0.0:
+			enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 8.0 * delta)
+			enemy.velocity.z = move_toward(enemy.velocity.z, 0.0, 8.0 * delta)
+			enemy.move_and_slide()
+			continue
 		if distance > ENEMY_ATTACK_RANGE:
 			var direction := to_player.normalized()
 			enemy.velocity.x = direction.x * ENEMY_MOVE_SPEED
@@ -716,6 +802,7 @@ func _update_enemies(delta: float) -> void:
 					"extreme": incoming = 20
 				if dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
+					_set_hero_animation("hit_react", true)
 				cooldown = 1.0
 				_update_hud()
 				if player_health <= 0:
@@ -945,25 +1032,41 @@ func _open_settings() -> void:
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
-	if not game_started or mission_phase != "combat" or melee_cooldown > 0.0:
+	if not game_started or mission_phase != "combat" or melee_cooldown > 0.0 or slide_timer > 0.0:
 		return
-	melee_cooldown = 0.8 if heavy else 0.4
-	hero_action_lock = 0.44
-	_set_hero_animation("melee", true)
+	if heavy:
+		combo_stage = 0
+		combo_window = 0.0
+	else:
+		combo_stage = (combo_stage % 3) + 1 if combo_window > 0.0 else 1
+		combo_window = 0.82
+	melee_cooldown = 0.72 if heavy else 0.28
+	hero_action_lock = 0.46
+	var clip := "melee" if heavy or combo_stage == 1 else ("melee_2" if combo_stage == 2 else "melee_3")
+	_set_hero_animation(clip, true)
+	var reach := 2.9 if heavy else 2.15
 	var start := camera.global_position
-	var finish := start + -camera.global_transform.basis.z * (2.7 if heavy else 1.9)
+	var finish := start + -camera.global_transform.basis.z * reach
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty() and hit.collider is CharacterBody3D and enemies.has(hit.collider):
 		var victim: CharacterBody3D = hit.collider
 		var id := victim.get_instance_id()
-		var damage := 3 if player == hero_togeet and heavy else (2 if heavy else 1)
+		var damage := 3 if heavy and player == hero_togeet else (2 if heavy or combo_stage == 3 else 1)
 		enemy_health[id] = int(enemy_health.get(id, ENEMY_MAX_HEALTH)) - damage
+		var knockback := (victim.global_position - player.global_position).normalized()
+		victim.velocity.x = knockback.x * (5.0 if heavy else 3.4)
+		victim.velocity.z = knockback.z * (5.0 if heavy else 3.4)
+		enemy_hit_stun[id] = 0.24 if heavy else 0.16
+		var reaction := victim.create_tween()
+		reaction.tween_property(victim, "scale", Vector3(0.9, 1.08, 0.9), 0.07)
+		reaction.tween_property(victim, "scale", Vector3.ONE, 0.12)
 		if int(enemy_health[id]) <= 0:
 			enemies.erase(victim)
 			enemy_health.erase(id)
 			enemy_attack_cooldowns.erase(id)
+			enemy_hit_stun.erase(id)
 			victim.queue_free()
 	_update_hud()
 
