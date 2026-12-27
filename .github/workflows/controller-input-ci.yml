@@ -35,5 +35,8 @@ jobs:
         run: godot --headless --path . --script res://tests/test_boss_ai.gd
       - name: Verify tactical enemy role behavior
         run: godot --headless --path . --script res://tests/test_enemy_ai.gd
+      - name: Validate Cairo district landmarks and collisions
+        run: godot --headless --path . --script res://tests/test_cairo_district.gd
+
       - name: Main scene smoke test
         run: godot --headless --path . --quit-after 3
