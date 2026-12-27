@@ -551,6 +551,7 @@ func _build_cafe_supply_pickups() -> void:
 	ammo_band.material_override = metal_mat
 	ammo_pickup.add_child(ammo_band)
 	var ammo_area_shape := CollisionShape3D.new()
+	ammo_area_shape.name = "AmmoPickupCollision"
 	var ammo_sphere := SphereShape3D.new()
 	ammo_sphere.radius = 1.15
 	ammo_area_shape.shape = ammo_sphere
@@ -587,6 +588,7 @@ func _build_cafe_supply_pickups() -> void:
 	cross_horizontal.material_override = red_mat
 	medkit_pickup.add_child(cross_horizontal)
 	var medkit_area_shape := CollisionShape3D.new()
+	medkit_area_shape.name = "MedkitPickupCollision"
 	var medkit_sphere := SphereShape3D.new()
 	medkit_sphere.radius = 1.15
 	medkit_area_shape.shape = medkit_sphere
