@@ -1203,7 +1203,7 @@ func _update_enemies(delta: float) -> void:
 		else:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
-			if has_line_of_sight and cooldown <= 0.0 and enemy_squad_attack_timer <= 0.0:
+			if _enemy_can_attack(has_line_of_sight, cooldown, enemy_squad_attack_timer):
 				var incoming := 8
 				match current_difficulty:
 					"story": incoming = 3
@@ -1721,6 +1721,10 @@ func _update_enemy_last_seen(enemy_id: int, has_line_of_sight: bool, delta: floa
 	else:
 		enemy_search_timers[enemy_id] = maxf(0.0, float(enemy_search_timers.get(enemy_id, 0.0)) - delta)
 	return enemy_last_seen_positions.get(enemy_id, player.global_position if is_instance_valid(player) else Vector3.ZERO)
+
+
+func _enemy_can_attack(has_line_of_sight: bool, cooldown: float, squad_timer: float) -> bool:
+	return has_line_of_sight and cooldown <= 0.0 and squad_timer <= 0.0
 
 
 func _enemy_search_timer_after_visibility(current_timer: float, has_line_of_sight: bool, delta: float) -> float:
