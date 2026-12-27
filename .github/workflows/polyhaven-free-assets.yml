@@ -39,6 +39,13 @@ jobs:
           blender --version
           python3 --version
 
+      - name: Verify Blender Python can load NumPy and glTF exporter
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --factory-startup --python-expr "import sys, numpy; import bpy; print('BLENDER_PYTHON', sys.version); print('NUMPY', numpy.__version__); print('GLTF_EXPORTER', hasattr(bpy.ops.export_scene, 'gltf'))"
+
       - name: Download CC0 source assets and verify hashes
         run: |
           python3 tools/asset_pipeline/download_polyhaven.py \
@@ -50,16 +57,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p assets/generated/polyhaven
           find build/polyhaven -type f -name '*.blend' -print0 | while IFS= read -r -d '' file; do
             export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
             blender --background "$file" --python tools/asset_pipeline/export_blend_to_glb.py
+            glb="${file%.blend}.glb"
+            test -s "$glb"
+            cp "$glb" assets/generated/polyhaven/
           done
+          find assets/generated/polyhaven -maxdepth 1 -type f -name '*.glb' -printf '%f %s bytes\\n'
 
       - name: Validate generated GLB files
         run: |
           npm install --global @gltf-transform/cli
           mkdir -p build/polyhaven/reports
-          mapfile -t glbs < <(find build/polyhaven -type f -iname '*.glb' | sort)
+          mapfile -t glbs < <(find assets/generated/polyhaven -type f -iname '*.glb' | sort)
           if [ "${#glbs[@]}" -eq 0 ]; then
             echo "No GLB outputs were generated"; exit 1
           fi
@@ -72,6 +84,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cairo-shadows-polyhaven-cc0-assets
-          path: build/polyhaven/
+          path: |
+            build/polyhaven/
+            assets/generated/polyhaven/
           if-no-files-found: error
           retention-days: 14
