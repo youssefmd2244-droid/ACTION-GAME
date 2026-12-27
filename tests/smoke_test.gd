@@ -143,8 +143,12 @@ func _run_smoke_tests() -> void:
 			for key in ["jump", "punch", "heavy", "slide", "run", "joystick", "dpad", "switch_hero", "boss"]:
 				_check(ui[locale].has(key), "localized control key " + key + " exists for " + str(locale))
 
+	game.call("_spawn_boss_hazard_sequence")
+	_check((game.get("active_boss_hazards") as Array).size() == 3, "final boss attack creates three telegraphed arena hazards")
 	game.call("_new_game")
 	_check(bool(game.get("game_started")), "new game starts")
+	_check((game.get("active_boss_hazards") as Array).is_empty(), "new game clears previous boss arena hazards")
+	_check(not is_instance_valid(game.get("rooftop_reveal")), "new game clears the previous rooftop reveal")
 	_check(game.get("player") == youssef, "Youssef is the default active hero")
 	game.call("_switch_hero")
 	_check(game.get("player") == togeet and togeet.visible and not youssef.visible, "hero switch activates Togeet")
