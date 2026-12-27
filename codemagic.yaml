@@ -1,0 +1,57 @@
+workflows:
+  godot-android-debug:
+    name: Cairo Shadows - Android Debug APK
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+      java: 17
+    scripts:
+      - name: Install Android SDK components
+        script: |
+          set -e
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
+      - name: Install Godot 4.4.1 and export templates
+        script: |
+          set -e
+          mkdir -p "$HOME/godot" "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+          curl -L --fail --retry 3 -o "$HOME/godot/godot.zip" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_macos.universal.zip"
+          unzip -oq "$HOME/godot/godot.zip" -d "$HOME/godot"
+          GODOT_BIN="$(find "$HOME/godot" -type f -name Godot -perm -111 | head -n 1)"
+          if [ -z "$GODOT_BIN" ]; then
+            GODOT_APP="$(find "$HOME/godot" -type d -name 'Godot.app' | head -n 1)"
+            GODOT_BIN="$GODOT_APP/Contents/MacOS/Godot"
+          fi
+          test -x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$CM_ENV"
+          curl -L --fail --retry 3 -o "$HOME/godot/templates.tpz" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz"
+          unzip -oq "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp -R "$HOME/godot/templates/templates/." "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable/"
+          "$GODOT_BIN" --version
+      - name: Import project resources
+        script: |
+          set -e
+          "$GODOT_BIN" --headless --editor --path . --import
+      - name: Create temporary Android debug signing key
+        script: |
+          set -e
+          mkdir -p "$HOME/.android" .github build/android
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cp "$HOME/.android/debug.keystore" .github/debug.keystore
+      - name: Export Android debug APK
+        script: |
+          set -e
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$CM_BUILD_DIR/.github/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build/android
+          "$GODOT_BIN" --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk
+          test -s build/android/CairoShadows-debug.apk
+    artifacts:
+      - build/android/*.apk
