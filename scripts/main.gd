@@ -1733,7 +1733,7 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 				hit_feedback_label.text = "SNIPER AIMING - DODGE!"
 				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
 			return
-	var damage := 9
+		var damage := 9
 		match current_difficulty:
 			"story": damage = 4
 			"hard": damage = 14
