@@ -6,6 +6,8 @@ const MOVE_SPEED := 5.0
 const YOUSSEF_MOVE_SPEED := 5.0
 const TOGEET_MOVE_SPEED := 5.6
 const LOOK_SENSITIVITY := 0.004
+const GAMEPAD_LOOK_SPEED := 1250.0
+const GAMEPAD_DEADZONE := 0.22
 const BULLET_RANGE := 80.0
 const MAGAZINE_SIZE := 30
 const ENEMY_MAX_HEALTH := 3
@@ -86,6 +88,7 @@ var graphics_profile := "auto"
 var graphics_sample_timer := 0.0
 var graphics_fps_average := 60.0
 var graphics_quality_applied := "balanced"
+var gamepad_vibration_enabled := true
 
 func _ready() -> void:
 	_load_locales()
@@ -136,7 +139,7 @@ func _setup_input_actions() -> void:
 		if not InputMap.has_action(action_name):
 			InputMap.add_action(action_name)
 		InputMap.action_erase_events(action_name)
-		InputMap.action_set_deadzone(action_name, 0.2)
+		InputMap.action_set_deadzone(action_name, GAMEPAD_DEADZONE)
 
 	for action_name in key_bindings:
 		var key_event := InputEventKey.new()
@@ -335,6 +338,7 @@ func _set_hero_animation(animation_name: String, one_shot: bool = false) -> void
 func _switch_hero() -> void:
 	if not game_started or not is_instance_valid(player):
 		return
+	_rumble_gamepads(0.12, 0.28, 0.09)
 	var old_player := player
 	var next_player := hero_togeet if player == hero_youssef else hero_youssef
 	var old_collision := old_player.get_node_or_null("CollisionShape3D") as CollisionShape3D
@@ -936,6 +940,13 @@ func _rotate_camera(relative: Vector2) -> void:
 		player.rotate_y(-relative.x * LOOK_SENSITIVITY)
 		camera_pivot.rotation.x = clamp(camera_pivot.rotation.x - relative.y * LOOK_SENSITIVITY, -0.8, 0.35)
 
+
+func _rumble_gamepads(weak_magnitude: float, strong_magnitude: float, duration: float) -> void:
+	if not gamepad_vibration_enabled:
+		return
+	for device_id in Input.get_connected_joypads():
+		Input.start_joy_vibration(device_id, weak_magnitude, strong_magnitude, duration)
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or not game_started:
 		return
@@ -967,7 +978,7 @@ func _physics_process(delta: float) -> void:
 	var look_x := Input.get_action_strength("look_right") - Input.get_action_strength("look_left")
 	var look_y := Input.get_action_strength("look_down") - Input.get_action_strength("look_up")
 	if absf(look_x) + absf(look_y) > 0.01:
-		_rotate_camera(Vector2(look_x, look_y) * 1800.0 * delta)
+		_rotate_camera(Vector2(look_x, look_y) * GAMEPAD_LOOK_SPEED * delta)
 	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
 	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
 	if sprinting:
@@ -1056,6 +1067,7 @@ func _update_enemies(delta: float) -> void:
 						"extreme": incoming_boss = 21 if boss_phase == 1 else 26
 					if distance <= 3.25 and dodge_timer <= 0.0:
 						player_health = maxi(0, player_health - incoming_boss)
+						_rumble_gamepads(0.45, 0.82, 0.24)
 						_set_hero_animation("hit_react", true)
 					enemy_attack_windups[enemy_id] = 0.0
 					cooldown = 1.15 if boss_phase == 1 else 0.78
@@ -1082,6 +1094,7 @@ func _update_enemies(delta: float) -> void:
 					incoming = int(round(float(incoming) * 0.75))
 				if dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
+					_rumble_gamepads(0.30, 0.62, 0.16)
 					_set_hero_animation("hit_react", true)
 				cooldown = 1.0 if role != "runner" else 0.72
 				_update_hud()
@@ -1105,6 +1118,7 @@ func _shoot() -> void:
 	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
+	_rumble_gamepads(0.08, 0.22, 0.045)
 	hero_action_lock = 0.26
 	weapon_show_timer = 0.22
 	var active_model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
@@ -1120,6 +1134,7 @@ func _shoot() -> void:
 	if not hit.is_empty():
 		var target_body := hit.collider as CharacterBody3D
 		if target_body != null and enemies.has(target_body):
+			_rumble_gamepads(0.18, 0.42, 0.10)
 			var target_id := target_body.get_instance_id()
 			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
 			enemy_health[target_id] = remaining_health
@@ -1461,6 +1476,7 @@ func _melee_attack(heavy: bool) -> void:
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty() and hit.collider is CharacterBody3D and enemies.has(hit.collider):
+		_rumble_gamepads(0.20 if heavy else 0.12, 0.55 if heavy else 0.30, 0.13 if heavy else 0.08)
 		var victim: CharacterBody3D = hit.collider
 		var id := victim.get_instance_id()
 		var damage := 3 if heavy and player == hero_togeet else (2 if heavy or combo_stage == 3 else 1)
