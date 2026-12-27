@@ -1,0 +1,79 @@
+extends SceneTree
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run_smoke_tests")
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		print("PASS: ", message)
+	else:
+		failures += 1
+		push_error("FAIL: " + message)
+
+func _run_smoke_tests() -> void:
+	var packed := load("res://main.tscn") as PackedScene
+	_check(packed != null, "main scene loads")
+	if packed == null:
+		quit(1)
+		return
+
+	var game := packed.instantiate()
+	root.add_child(game)
+	await process_frame
+	await process_frame
+
+	var youssef := game.get("hero_youssef") as CharacterBody3D
+	var togeet := game.get("hero_togeet") as CharacterBody3D
+	_check(is_instance_valid(youssef), "Youssef playable character is created")
+	_check(is_instance_valid(togeet), "Togeet playable character is created")
+	_check(youssef != togeet, "two heroes are independent character bodies")
+
+	var youssef_model := youssef.get_node_or_null("Youssef_Reference_Model") as Node3D
+	var togeet_model := togeet.get_node_or_null("Togeet_Reference_Model") as Node3D
+	_check(youssef_model != null and togeet_model != null, "both reference-locked hero models are present")
+	for model in [youssef_model, togeet_model]:
+		var animation_player := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		_check(animation_player != null, "hero animation player exists")
+		if animation_player != null:
+			for clip in ["idle", "walk", "run", "jump", "slide", "dodge", "melee", "melee_2", "melee_3", "hit_react", "reload", "shoot"]:
+				_check(animation_player.has_animation(clip), "animation clip exists: " + clip)
+
+	var controls := game.get("controls_layer") as CanvasLayer
+	_check(controls != null, "mobile controls layer exists")
+	if controls != null:
+		for control_name in ["VirtualJoystick", "MovementModeButton", "HeroSwitchButton", "FireButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton"]:
+			_check(controls.get_node_or_null(control_name) != null, "mobile control exists: " + control_name)
+		var joystick := controls.get_node("VirtualJoystick") as Control
+		game.call("_toggle_movement_mode")
+		_check(joystick.visible, "joystick mode can be enabled")
+		game.call("_toggle_movement_mode")
+		_check(not joystick.visible, "D-pad mode can be restored")
+
+	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
+	_check(locale_file != null, "localization file opens")
+	if locale_file != null:
+		var locales = JSON.parse_string(locale_file.get_as_text())
+		var ui: Dictionary = locales.get("ui", {})
+		for locale in ui:
+			for key in ["jump", "punch", "heavy", "slide", "run", "joystick", "dpad", "switch_hero"]:
+				_check(ui[locale].has(key), "localized control key " + key + " exists for " + str(locale))
+
+	game.call("_new_game")
+	_check(bool(game.get("game_started")), "new game starts")
+	game.call("_toggle_pause")
+	_check(paused, "pause menu pauses the game tree")
+	game.call("_resume_game")
+	_check(not paused, "resume unpauses the game tree")
+	game.call("_save_game")
+	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
+
+	game.queue_free()
+	await process_frame
+	if failures == 0:
+		print("ALL SMOKE TESTS PASSED")
+		quit(0)
+	else:
+		push_error("SMOKE TEST FAILURES: " + str(failures))
+		quit(1)
