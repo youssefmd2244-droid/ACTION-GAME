@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Validate the repository's AI team roles and integration status."""
+"""Validate the repository's AI production team and tool integration registry."""
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "config" / "ai_team.json"
-EXPECTED = {"producer-reviewer", "gameplay-engineer", "graphics-pipeline", "character-animation", "qa-performance"}
+EXPECTED = {
+    "producer-reviewer", "gameplay-engineer", "graphics-pipeline",
+    "character-animation", "qa-performance", "realism-3d-artist",
+    "technical-animator", "performance-reliability", "backend-security",
+    "code-debugger",
+}
 
 def main() -> int:
     data = json.loads(REGISTRY.read_text(encoding="utf-8"))
@@ -33,6 +38,8 @@ def main() -> int:
         for field in ("project", "role", "status", "license"):
             if not item.get(field):
                 raise SystemExit(f"Integration {item.get('id')} missing {field}")
+        if item.get("status", "").endswith("_connected") and not item.get("connection_evidence"):
+            raise SystemExit(f"Connected integration {item['id']} requires evidence")
     print(f"PASS AI team registry: {len(team)} roles, {len(integrations)} integration records")
     return 0
 
