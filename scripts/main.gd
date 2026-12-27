@@ -56,6 +56,7 @@ var locale_data: Dictionary = {}
 var current_locale := "ar_EG"
 var dialogue_index := 0
 var mission_phase := "approach_cafe"
+var mission_wave_index := 1
 var mission_dialogue_active := false
 var mission_dialogue_index := 0
 var mission_dialogue_lines: Array[String] = []
@@ -572,8 +573,8 @@ func _build_enemies() -> void:
 	for i in range(4):
 		var role: String = roles[i % roles.size()]
 		var enemy := CharacterBody3D.new()
-		enemy.name = "Target_%d_%s" % [i, role]
-		enemy.position = Vector3(-7.0 + i * 4.5, 0, -43.0 - (i % 2) * 4.0)
+		enemy.name = "Wave_%d_Target_%d_%s" % [mission_wave_index, i, role]
+		enemy.position = Vector3(-7.0 + i * 4.5, 0, (-43.0 if mission_wave_index == 1 else -54.0) - (i % 2) * 4.0)
 		var collision := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
 		capsule.radius = 0.42
@@ -610,8 +611,8 @@ func _build_enemies() -> void:
 		enemies.append(enemy)
 		var enemy_id := enemy.get_instance_id()
 		enemy_roles[enemy_id] = role
-		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (2 if role == "enforcer" else 0)
-		enemy_armor[enemy_id] = 3 if role == "enforcer" else 0
+		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (4 if role == "enforcer" and mission_wave_index >= 2 else (2 if role == "enforcer" else 0))
+		enemy_armor[enemy_id] = (5 if mission_wave_index >= 2 else 3) if role == "enforcer" else 0
 		enemy_attack_cooldowns[enemy_id] = 0.18 * i
 		enemy_attack_windups[enemy_id] = 0.0
 
@@ -1206,15 +1207,42 @@ func _begin_ending_dialogue() -> void:
 	dialogue_label.text = ending_dialogue_lines[0]
 	next_dialogue_button.visible = true
 
+func _mission_chapter_profile(phase: String, wave: int = 1) -> Dictionary:
+	match phase:
+		"approach_cafe":
+			return {"chapter": 1, "title_ar": "الفصل الأول: آخر نداء", "title_en": "CHAPTER 01: LAST CALL", "objective_ar": "اتجه إلى مقهى آخر الليل", "objective_en": "Reach Last Night Cafe"}
+		"combat":
+			if wave >= 2:
+				return {"chapter": 3, "title_ar": "الفصل الثالث: التعزيزات", "title_en": "CHAPTER 03: REINFORCEMENTS", "objective_ar": "اقضِ على التعزيزات المدرعة", "objective_en": "Eliminate the armored reinforcements"}
+			return {"chapter": 2, "title_ar": "الفصل الثاني: كمين المقهى", "title_en": "CHAPTER 02: CAFE AMBUSH", "objective_ar": "اهزم الحراس وافتح الطريق", "objective_en": "Defeat the guards and clear the street"}
+		"boss":
+			return {"chapter": 4, "title_ar": "الفصل الرابع: غضب الميزان", "title_en": "CHAPTER 04: THE SCALE'S WRATH", "objective_ar": "اهزم فؤاد الميزان", "objective_en": "Defeat Fouad Al-Mizan"}
+		_:
+			return {"chapter": 5, "title_ar": "الفصل الخامس: الليلة لم تنتهِ", "title_en": "CHAPTER 05: NOT OVER", "objective_ar": "اكتملت المهمة — قابل توجيت", "objective_en": "Mission complete — find Togeet"}
+
+func _mission_objective_text(phase: String, wave: int = 1, locale: String = "") -> String:
+	var profile := _mission_chapter_profile(phase, wave)
+	return str(profile.objective_ar if locale.begins_with("ar") else profile.objective_en)
+
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
 		var cafe_point := Vector3(0, 0, -48)
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(cafe_point.x, cafe_point.z)) <= 5.0:
 			_begin_cafe_dialogue()
 	elif mission_phase == "combat" and enemies.is_empty():
+		if mission_wave_index < 2:
+			mission_wave_index = 2
+			_build_enemies()
+			var wave_profile := _mission_chapter_profile("combat", mission_wave_index)
+			mission_label.text = str(wave_profile.title_ar if current_locale.begins_with("ar") else wave_profile.title_en) + " — " + _mission_objective_text("combat", mission_wave_index, current_locale)
+			_update_hud()
+			if is_instance_valid(dialogue_label):
+				dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟ التعزيزات وصلت." if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here? Reinforcements are here."
+			return
 		_spawn_boss()
 		mission_phase = "boss"
-		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
+		var boss_profile := _mission_chapter_profile("boss", mission_wave_index)
+		mission_label.text = str(boss_profile.title_ar if current_locale.begins_with("ar") else boss_profile.title_en) + " — " + _mission_objective_text("boss", mission_wave_index, current_locale)
 		_update_hud()
 		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
 		next_dialogue_button.visible = false
@@ -1975,6 +2003,7 @@ func _new_game() -> void:
 	hero_togeet.global_position = Vector3(1.5, 1, 8)
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
+	mission_wave_index = 1
 	if is_instance_valid(rooftop_reveal):
 		rooftop_reveal.queue_free()
 	rooftop_reveal = null
@@ -2029,7 +2058,7 @@ func _continue_game() -> void:
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2]):
+	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2, 3]):
 		status_label.text = "Save data is invalid or unsupported."
 		return
 	var p: Array = data.get("position", [0, 1, 8])
@@ -2043,7 +2072,11 @@ func _continue_game() -> void:
 		if tp.size() == 3:
 			hero_togeet.global_position = Vector3(float(tp[0]), float(tp[1]), float(tp[2]))
 		mission_phase = str(data.get("mission_phase", "approach_cafe"))
-		if mission_phase == "boss":
+		mission_wave_index = clampi(int(data.get("mission_wave_index", 1)), 1, 2)
+		if mission_phase == "combat":
+			_clear_enemies()
+			_build_enemies()
+		elif mission_phase == "boss":
 			_clear_enemies()
 			_spawn_boss()
 		elif mission_phase == "complete":
@@ -2088,7 +2121,7 @@ func _continue_game() -> void:
 func _save_game() -> void:
 	if not is_instance_valid(player):
 		return
-	var data := {"version": 2, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
+	var data := {"version": 3, "mission_wave_index": mission_wave_index, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
 	var temp := "user://save_slot_1.tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
