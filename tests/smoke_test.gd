@@ -266,12 +266,16 @@ func _run_smoke_tests() -> void:
 	_check(enemies.size() == 1, "loading boss save restores the boss")
 	game.set("mission_phase", "side_boss")
 	game.set("mission_completion_kind", "")
+	game.set("side_evidence_collected", 3)
+	game.set("side_evidence_complete", true)
 	game.call("_save_game")
 	game.call("_clear_enemies")
 	game.call("_continue_game")
 	enemies = game.get("enemies")
 	_check(str(game.get("mission_phase")) == "side_boss" and enemies.size() == 1, "loading a Nour encounter save restores the side boss")
-	_check(str(enemies[0].get_meta("villain_id", "")) == "nour", "restored side boss keeps Nour identity")
+	if not enemies.is_empty():
+		_check(str(enemies[0].get_meta("villain_id", "")) == "nour", "restored side boss keeps Nour identity")
+	_check(bool(game.get("side_evidence_complete")) and int(game.get("side_evidence_collected")) == 3, "Nour save preserves completed evidence collection")
 	game.set("mission_phase", "accountant_boss")
 	game.call("_save_game")
 	game.call("_clear_enemies")
@@ -279,6 +283,10 @@ func _run_smoke_tests() -> void:
 	enemies = game.get("enemies")
 	_check(str(game.get("mission_phase")) == "accountant_boss" and enemies.size() == 1, "loading an Accountant save restores the drone controller boss")
 	_check((game.get("active_accountant_drones") as Array).size() == 3, "loading Accountant save restores the three surveillance drones")
+	var previous_rooftop := game.get("rooftop_reveal") as Node3D
+	if is_instance_valid(previous_rooftop):
+		previous_rooftop.queue_free()
+	game.set("rooftop_reveal", null)
 	game.set("mission_phase", "complete")
 	game.set("mission_completion_kind", "side_mission")
 	game.call("_save_game")
