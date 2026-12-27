@@ -545,7 +545,7 @@ func _apply_language() -> void:
 	mission_label.layout_direction = direction
 	hud_label.layout_direction = direction
 	dialogue_label.layout_direction = direction
-	dialogue_label.text_direction = TextServer.DIRECTION_RTL if is_rtl else TextServer.DIRECTION_LTR
+	dialogue_label.text_direction = Control.TEXT_DIRECTION_RTL if is_rtl else Control.TEXT_DIRECTION_LTR
 	next_dialogue_button.layout_direction = direction
 	for node_name in ["FireButton", "BulletTimeButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton"]:
 		var button := controls_layer.get_node_or_null(node_name) as Button
@@ -897,10 +897,10 @@ func _update_enemies(delta: float) -> void:
 	for enemy in enemies.duplicate():
 		if not is_instance_valid(enemy):
 			continue
-		var enemy_id := enemy.get_instance_id()
-		var to_player := player.global_position - enemy.global_position
+		var enemy_id: int = enemy.get_instance_id()
+		var to_player: Vector3 = player.global_position - enemy.global_position
 		to_player.y = 0.0
-		var distance := to_player.length()
+		var distance: float = to_player.length()
 		var cooldown := float(enemy_attack_cooldowns.get(enemy_id, 0.0))
 		cooldown = maxf(0.0, cooldown - delta)
 		var is_boss := bool(enemy_is_boss.get(enemy_id, false))
@@ -914,7 +914,7 @@ func _update_enemies(delta: float) -> void:
 		var attack_range := 2.35 if is_boss else ENEMY_ATTACK_RANGE
 		var move_speed := 1.25 if is_boss else ENEMY_MOVE_SPEED
 		if distance > attack_range:
-			var direction := to_player.normalized()
+			var direction: Vector3 = to_player.normalized()
 			enemy.velocity.x = direction.x * move_speed
 			enemy.velocity.z = direction.z * move_speed
 			if direction.length_squared() > 0.01:
