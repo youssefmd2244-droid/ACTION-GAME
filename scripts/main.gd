@@ -96,6 +96,7 @@ var enemy_roles: Dictionary = {}
 var enemy_boss_phases: Dictionary = {}
 var enemy_attack_windups: Dictionary = {}
 var active_boss_hazards: Array[Dictionary] = []
+var active_accountant_drones: Array[Dictionary] = []
 var rooftop_reveal: Node3D
 var ending_dialogue_active := false
 var ending_dialogue_index := 0
@@ -1147,6 +1148,159 @@ func _spawn_nour_boss() -> void:
 		hit_feedback_label.text = "SMOKE ASSASSIN — WATCH THE DECOYS" if not current_locale.begins_with("ar") else "قاتلة الدخان — احذر الخدع"
 		hit_feedback_timer = 2.5
 
+func _spawn_accountant_boss() -> void:
+	_clear_accountant_drones()
+	_spawn_boss()
+	if enemies.is_empty():
+		return
+	var accountant := enemies.back()
+	accountant.name = "The_Accountant_Drone_Controller"
+	accountant.set_meta("villain_id", "the_accountant")
+	accountant.set_meta("boss_archetype", "drone_controller")
+	accountant.position = Vector3(-2.8, 0.0, -56.5)
+	var body := accountant.get_node_or_null("BossBody") as MeshInstance3D
+	if body != null:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.075, 0.19, 0.22)
+		material.metallic = 0.72
+		material.roughness = 0.28
+		material.emission_enabled = true
+		material.emission = Color(0.025, 0.24, 0.29)
+		body.material_override = material
+	var plate := accountant.get_node_or_null("BossArmorPlate") as MeshInstance3D
+	if plate != null:
+		plate.visible = false
+	var insignia := accountant.get_node_or_null("BossInsignia") as MeshInstance3D
+	if insignia != null:
+		var mark := StandardMaterial3D.new()
+		mark.albedo_color = Color(0.12, 0.88, 0.82)
+		mark.emission_enabled = true
+		mark.emission = Color(0.04, 0.62, 0.58)
+		insignia.material_override = mark
+	var phase_light := accountant.get_node_or_null("BossPhaseLight") as OmniLight3D
+	if phase_light != null:
+		phase_light.light_color = Color(0.08, 0.92, 0.82)
+	enemy_health[accountant.get_instance_id()] = 36
+	enemy_armor[accountant.get_instance_id()] = 4
+	boss_name_label.text = "THE ACCOUNTANT" if not current_locale.begins_with("ar") else "المحاسب"
+	accountant.set_meta("drone_attack_timer", 2.0)
+	for index in range(3):
+		var drone := Node3D.new()
+		drone.name = "SurveillanceDrone_%d" % (index + 1)
+		var shell := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.24
+		sphere.height = 0.34
+		shell.mesh = sphere
+		var drone_material := StandardMaterial3D.new()
+		drone_material.albedo_color = Color(0.08, 0.22, 0.25)
+		drone_material.metallic = 0.82
+		drone_material.emission_enabled = true
+		drone_material.emission = Color(0.04, 0.68, 0.66)
+		shell.material_override = drone_material
+		drone.add_child(shell)
+		var eye := OmniLight3D.new()
+		eye.light_color = Color(0.08, 0.95, 0.82)
+		eye.light_energy = 1.25
+		eye.omni_range = 2.2
+		eye.shadow_enabled = false
+		drone.add_child(eye)
+		add_child(drone)
+		active_accountant_drones.append({"node": drone, "index": index, "phase": float(index) * TAU / 3.0, "target": Vector3.ZERO, "warning": null, "windup": 0.0, "cooldown": 1.2 + float(index) * 0.45, "triggered": false})
+	if is_instance_valid(hit_feedback_label):
+		hit_feedback_label.text = "DRONE NETWORK ACTIVE — BREAK THE MARKED ZONES" if not current_locale.begins_with("ar") else "شبكة المسيّرات نشطة — اخرج من مناطق الاستهداف"
+		hit_feedback_timer = 3.0
+
+func _accountant_drone_damage(difficulty: String) -> int:
+	match difficulty:
+		"story": return 3
+		"hard": return 8
+		"extreme": return 11
+		_: return 5
+
+func _accountant_drone_warning(position: Vector3) -> MeshInstance3D:
+	var marker := MeshInstance3D.new()
+	marker.name = "DroneStrikeWarning"
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.45
+	disc.bottom_radius = 1.45
+	disc.height = 0.055
+	marker.mesh = disc
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.05, 0.95, 0.82, 0.58)
+	material.emission_enabled = true
+	material.emission = Color(0.02, 0.78, 0.68)
+	marker.material_override = material
+	add_child(marker)
+	marker.global_position = Vector3(position.x, 0.09, position.z)
+	return marker
+
+func _update_accountant_drones(delta: float) -> void:
+	var boss: CharacterBody3D
+	for enemy in enemies:
+		if is_instance_valid(enemy) and String(enemy.get_meta("boss_archetype", "")) == "drone_controller":
+			boss = enemy
+			break
+	if not is_instance_valid(boss):
+		_clear_accountant_drones()
+		return
+	for index in range(active_accountant_drones.size()):
+		var data: Dictionary = active_accountant_drones[index]
+		var drone := data.get("node") as Node3D
+		if not is_instance_valid(drone):
+			continue
+		var phase := float(data.get("phase", 0.0)) + delta * 1.35
+		data["phase"] = phase
+		var orbit := Vector3(cos(phase) * 3.6, 2.8 + sin(phase * 2.0) * 0.35, sin(phase) * 3.6)
+		drone.global_position = boss.global_position + orbit
+		var windup := float(data.get("windup", 0.0))
+		if windup <= 0.0:
+			var cooldown := float(data.get("cooldown", 0.0)) - delta
+			if cooldown <= 0.0:
+				var target := player.global_position
+				var warning := _accountant_drone_warning(target)
+				data["target"] = target
+				data["warning"] = warning
+				data["windup"] = 0.95
+				data["triggered"] = false
+				data["cooldown"] = 4.2 + float(index) * 0.55
+				if is_instance_valid(hit_feedback_label):
+					hit_feedback_label.text = "DRONE LOCK — MOVE!" if not current_locale.begins_with("ar") else "المسيّرة حددت موقعك — اتحرك!"
+					hit_feedback_timer = 0.8
+			else:
+				data["cooldown"] = cooldown
+		else:
+			windup = maxf(0.0, windup - delta)
+			data["windup"] = windup
+			if windup <= 0.0 and not bool(data.get("triggered", false)):
+				var target_position: Vector3 = data.get("target", Vector3.ZERO)
+				var player_distance := Vector2(player.global_position.x - target_position.x, player.global_position.z - target_position.z).length()
+				if player_distance <= 1.45 and dodge_timer <= 0.0:
+					player_health = maxi(0, player_health - _accountant_drone_damage(current_difficulty))
+					_set_hero_animation("hit_react", true)
+					_rumble_gamepads(0.22, 0.58, 0.16)
+					_update_hud()
+					if player_health <= 0:
+						mission_label.text = _text("mission_failed")
+				var warning_node := data.get("warning") as Node3D
+				if is_instance_valid(warning_node):
+					warning_node.queue_free()
+				data["warning"] = null
+				data["triggered"] = true
+		active_accountant_drones[index] = data
+
+func _clear_accountant_drones() -> void:
+	for data in active_accountant_drones:
+		var drone := data.get("node") as Node3D
+		var warning := data.get("warning") as Node3D
+		if is_instance_valid(drone):
+			drone.queue_free()
+		if is_instance_valid(warning):
+			warning.queue_free()
+	active_accountant_drones.clear()
+
 func _nour_smoke_reposition_target(source: Vector3, player_position: Vector3, side: float) -> Vector3:
 	var away := (source - player_position).normalized()
 	var lateral := Vector3(-away.z, 0.0, away.x) * side
@@ -1198,6 +1352,7 @@ func _clear_enemies() -> void:
 		if is_instance_valid(hazard_node):
 			hazard_node.queue_free()
 	active_boss_hazards.clear()
+	_clear_accountant_drones()
 	for prop in get_tree().get_nodes_in_group("destructible_props"):
 		prop.queue_free()
 	for debris in get_tree().get_nodes_in_group("prop_debris"):
@@ -1402,10 +1557,17 @@ func _update_mission_progress() -> void:
 		_spawn_rooftop_reveal()
 		_begin_ending_dialogue()
 	elif mission_phase == "side_boss" and enemies.is_empty():
-		mission_phase = "complete"
-		mission_label.text = "CHAPTER 06 COMPLETE — NOUR ESCAPED" if not current_locale.begins_with("ar") else "اكتمل الفصل السادس — نور اختفت وسط الدخان"
+		mission_phase = "accountant_boss"
+		_spawn_accountant_boss()
+		mission_label.text = "CHAPTER 08 — THE ACCOUNTANT: EYES EVERYWHERE" if not current_locale.begins_with("ar") else "الفصل الثامن — المحاسب: عيون في كل مكان"
 		if is_instance_valid(dialogue_label):
-			dialogue_label.text = "نور: دي كانت مجرد رسالة... المحاسب مستنيك." if current_locale.begins_with("ar") else "Nour: That was only a message... The Accountant is waiting."
+			dialogue_label.text = "نور: أنا عطلت الشبكة... بس المحاسب لسه شايفك!" if current_locale.begins_with("ar") else "Nour: I blinded part of the network... but he can still see you."
+		_update_hud()
+	elif mission_phase == "accountant_boss" and enemies.is_empty():
+		mission_phase = "complete"
+		mission_label.text = "CHAPTER 08 COMPLETE — SURVEILLANCE NETWORK OFFLINE" if not current_locale.begins_with("ar") else "اكتمل الفصل الثامن — شبكة المراقبة خرجت من الخدمة"
+		if is_instance_valid(dialogue_label):
+			dialogue_label.text = "الشبكة وقعت... لكن فيه حد تاني بيمولهم." if current_locale.begins_with("ar") else "The network is down... but someone else is funding them."
 		_update_hud()
 
 func _update_hud() -> void:
@@ -1436,7 +1598,7 @@ func _update_hud() -> void:
 
 
 func _toggle_lock_on() -> void:
-	if not game_started or not (mission_phase in ["combat", "boss"]):
+	if not game_started or not (mission_phase in ["combat", "boss", "side_boss", "accountant_boss"]):
 		return
 	if is_instance_valid(locked_enemy):
 		locked_enemy = null
@@ -1843,7 +2005,7 @@ func _physics_process(delta: float) -> void:
 			_set_hero_animation("run")
 		else:
 			_set_hero_animation("walk")
-	if mission_phase in ["combat", "boss", "side_boss"]:
+	if mission_phase in ["combat", "boss", "side_boss", "accountant_boss"]:
 		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
@@ -1949,7 +2111,7 @@ func _reload_weapon() -> void:
 		status_label.text = _text("reload") + "..."
 
 func _shoot() -> void:
-	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
+	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss", "side_boss", "accountant_boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
 	_play_combat_sfx("shot", -7.0, randf_range(0.94, 1.06))
@@ -2010,6 +2172,7 @@ func _process(delta: float) -> void:
 	_update_boss_hazards(delta)
 	_update_side_mission_evidence()
 	_update_nour_smoke_effects(delta)
+	_update_accountant_drones(delta)
 	_update_adaptive_graphics(delta)
 	if weapon_show_timer > 0.0:
 		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
