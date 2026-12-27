@@ -41,8 +41,11 @@ func _run() -> void:
 		push_error("Cairo district should include collision-backed shop facades and cover props.")
 		failures += 1
 	for body in collision_bodies:
-		var shape := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if shape == null or shape.shape == null:
+		var has_valid_shape := false
+		for child in body.get_children():
+			if child is CollisionShape3D and child.shape != null:
+				has_valid_shape = true
+		if not has_valid_shape:
 			push_error("Collision body %s has no valid CollisionShape3D." % body.name)
 			failures += 1
 
