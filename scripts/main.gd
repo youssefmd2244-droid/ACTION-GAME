@@ -685,8 +685,10 @@ func _layout_mobile_controls() -> void:
 		joystick.anchor_top = 0.0
 		joystick.anchor_bottom = 0.0
 		joystick.scale = Vector2.ONE
-		joystick.size = Vector2.ONE * (176.0 * scale_factor)
-		joystick.position = Vector2(left_margin, height - bottom_margin - joystick.size.y)
+		# Keep the movement stick isolated in the lower-left safe zone.
+		joystick.size = Vector2.ONE * (160.0 * scale_factor)
+		joystick.position = Vector2(maxf(24.0, left_margin), height - bottom_margin - joystick.size.y)
+		joystick.z_index = 5
 
 	var mode_button := controls_layer.get_node_or_null("MovementModeButton") as Control
 	if mode_button:
@@ -695,7 +697,9 @@ func _layout_mobile_controls() -> void:
 		mode_button.anchor_top = 0.0
 		mode_button.anchor_bottom = 0.0
 		mode_button.scale = Vector2.ONE * scale_factor
-		mode_button.position = Vector2(left_margin + 20.0 * scale_factor, height - bottom_margin - 80.0 * scale_factor)
+		# Mode toggle sits above the stick, never over its touch surface.
+		mode_button.position = Vector2(left_margin + 12.0 * scale_factor, height - bottom_margin - 160.0 * scale_factor - 48.0 * scale_factor)
+		mode_button.z_index = 6
 
 	var switch_button := controls_layer.get_node_or_null("HeroSwitchButton") as Control
 	if switch_button:
