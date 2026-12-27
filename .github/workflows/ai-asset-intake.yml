@@ -36,6 +36,10 @@ jobs:
           npm install --global @gltf-transform/cli
           gltf-transform --help
 
+      - name: Compile asset pipeline Python tools
+        run: |
+          python3 -m py_compile tools/asset_pipeline/*.py
+
       - name: Validate asset provenance manifests
         run: |
           python3 tools/asset_pipeline/validate_manifests.py
