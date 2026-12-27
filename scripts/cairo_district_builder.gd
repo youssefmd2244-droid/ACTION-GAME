@@ -297,7 +297,7 @@ func _build_street_life_pass() -> void:
 			var mirror_stem := _box(scooter, "MirrorStem_%s" % str(mirror_side), Vector3(mirror_side * 0.2, 1.13, -0.36), Vector3(0.035, 0.34, 0.035), rubber)
 			mirror_stem.rotation_degrees.z = mirror_side * -18.0
 			mirror_stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var mirror := _box(scooter, "Mirror_%s" % str(mirror_side), Vector3(mirror_side * 0.25, 1.29, -0.36), Vector3(0.16, 0.12, 0.045), iron_edge)
+			var mirror := _box(scooter, "Mirror_%s" % str(mirror_side), Vector3(mirror_side * 0.25, 1.29, -0.36), Vector3(0.16, 0.12, 0.045), painted_metal)
 			mirror.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for wheel_z in [-0.43, 0.43]:
 			var wheel := MeshInstance3D.new()
