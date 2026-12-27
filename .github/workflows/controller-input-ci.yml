@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -30,6 +29,9 @@ jobs:
 
       - name: Verify hero combo and finisher animation clips
         run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
+
+      - name: Verify hero-specific locomotion profiles
+        run: godot --headless --path . --script res://tests/test_locomotion_profiles.gd
 
       - name: Verify boss phase attack patterns
         run: godot --headless --path . --script res://tests/test_boss_ai.gd

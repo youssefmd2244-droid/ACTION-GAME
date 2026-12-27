@@ -110,9 +110,24 @@ func _run_smoke_tests() -> void:
 	game.call("_apply_graphics_quality", "performance")
 	var sun_light := game.get("sun_light") as DirectionalLight3D
 	_check(sun_light != null and not sun_light.shadow_enabled, "performance profile disables expensive sun shadows")
+	var street_lights: Array = game.get("street_lights")
+	var active_street_lights := 0
+	for street_light in street_lights:
+		if is_instance_valid(street_light):
+			_check(not street_light.visible, "performance profile disables additional street lighting")
 	game.call("_apply_graphics_quality", "quality")
 	_check(sun_light != null and sun_light.shadow_enabled, "quality profile enables sun shadows")
+	active_street_lights = 0
+	for street_light in street_lights:
+		if is_instance_valid(street_light) and street_light.visible:
+			active_street_lights += 1
+	_check(active_street_lights == 6, "quality profile enables all six Cairo street lights")
 	game.call("_apply_graphics_quality", "balanced")
+	active_street_lights = 0
+	for street_light in street_lights:
+		if is_instance_valid(street_light) and street_light.visible:
+			active_street_lights += 1
+	_check(active_street_lights == 2, "balanced profile enables only two Cairo street lights")
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
 	_check(locale_file != null, "localization file opens")
