@@ -64,6 +64,17 @@ func _run_smoke_tests() -> void:
 		var cafe_landmark := cairo_district.get_node_or_null("LastNightCafe_Landmark")
 		var cafe_title := cafe_landmark.get_node_or_null("CafeTitle") as Label3D if cafe_landmark != null else null
 		_check(cafe_title != null and cafe_title.text == "LAST NIGHT CAFE", "mission cafe sign has readable 3D title")
+		var shop_sign_count := 0
+		var shutter_detail_found := false
+		for shop in cairo_district.get_children():
+			if str(shop.name).begins_with("ShopFront_"):
+				shop_sign_count += 1
+				var shop_sign := shop.get_node_or_null("ShopSignText") as Label3D
+				_check(shop_sign != null and shop_sign.text != "", "shop front has readable 3D sign: " + str(shop.name))
+				if shop.get_node_or_null("ShutterSlat_00") != null:
+					shutter_detail_found = true
+		_check(shop_sign_count == 8, "all eight Cairo shop fronts have signs")
+		_check(shutter_detail_found, "shop roller shutters have visible slat details")
 		var rooftop_found := false
 		for child in cairo_district.get_children():
 			if str(child.name).begins_with("CairoRooftopDetails_") and child.get_node_or_null("WaterTank") != null:
