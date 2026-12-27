@@ -6,6 +6,8 @@ on:
       - feature/cloud-3d-asset-pipeline
     paths:
       - ".github/workflows/polyhaven-free-assets.yml"
+      - "tools/asset_pipeline/download_polyhaven.py"
+      - "tools/asset_pipeline/export_blend_to_glb.py"
   workflow_dispatch:
     inputs:
       asset_ids:
