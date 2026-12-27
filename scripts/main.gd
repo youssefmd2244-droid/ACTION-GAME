@@ -1496,6 +1496,57 @@ func _reload_weapon() -> void:
 	if is_instance_valid(status_label):
 		status_label.text = _text("reload") + "..."
 
+func _spawn_bullet_impact(world_position: Vector3, surface_normal: Vector3) -> void:
+	# Short-lived emissive flash and expanding ring make hits readable on walls and enemies.
+	var effect := Node3D.new()
+	effect.name = "BulletImpactVFX"
+	add_child(effect)
+	effect.global_position = world_position + surface_normal.normalized() * 0.025
+	if surface_normal.length_squared() > 0.001:
+		effect.global_basis = Basis(Vector3.FORWARD, surface_normal.normalized())
+
+	var flash := MeshInstance3D.new()
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.105
+	flash_mesh.height = 0.21
+	flash_mesh.radial_segments = 8
+	flash_mesh.rings = 4
+	flash.mesh = flash_mesh
+	var flash_material := StandardMaterial3D.new()
+	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flash_material.albedo_color = Color(1.0, 0.42, 0.12, 0.92)
+	flash_material.emission_enabled = true
+	flash_material.emission = Color(1.0, 0.19, 0.035)
+	flash_material.emission_energy_multiplier = 2.2
+	flash.material_override = flash_material
+	effect.add_child(flash)
+
+	var ring := MeshInstance3D.new()
+	var ring_mesh := CylinderMesh.new()
+	ring_mesh.top_radius = 0.14
+	ring_mesh.bottom_radius = 0.14
+	ring_mesh.height = 0.012
+	ring_mesh.radial_segments = 12
+	ring.mesh = ring_mesh
+	var ring_material := StandardMaterial3D.new()
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_material.albedo_color = Color(1.0, 0.68, 0.28, 0.78)
+	ring_material.emission_enabled = true
+	ring_material.emission = Color(1.0, 0.32, 0.08)
+	ring_material.emission_energy_multiplier = 1.4
+	ring.material_override = ring_material
+	effect.add_child(ring)
+
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(flash, "scale", Vector3(0.08, 0.08, 0.08), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(flash_material, "albedo_color:a", 0.0, 0.14)
+	tween.tween_property(ring, "scale", Vector3(1.65, 1.0, 1.65), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ring_material, "albedo_color:a", 0.0, 0.16)
+	tween.chain().tween_callback(effect.queue_free)
+
+
 func _shoot() -> void:
 	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
@@ -1517,6 +1568,7 @@ func _shoot() -> void:
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
+		_spawn_bullet_impact(hit.position, hit.normal)
 		var target_body := hit.collider as CharacterBody3D
 		if target_body != null and enemies.has(target_body):
 			_rumble_gamepads(0.18, 0.42, 0.10)
