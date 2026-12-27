@@ -315,6 +315,7 @@ func _build_world() -> void:
 		add_child(marking)
 
 	_spawn_cairo_street_lights()
+	_apply_graphics_quality(graphics_quality_applied)
 	_spawn_destructible_street_props()
 
 
