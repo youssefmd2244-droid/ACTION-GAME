@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 sudo apt-get update
 sudo apt-get install -y git curl unzip python3-venv python3-pip blender
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --upgrade pip
-echo "ELTWINS cloud environment bootstrap complete."
-echo "Godot 4.4.1 and MCP servers are intentionally not auto-installed until their upstream install commands and protocol compatibility are verified."
+GODOT_VERSION="4.4.1"
+TOOLS_DIR="$HOME/.local/share/eltwins-tools"
+mkdir -p "$TOOLS_DIR" "$HOME/.local/bin"
+if ! command -v godot >/dev/null 2>&1 || ! godot --version 2>/dev/null | grep -q "^4\\.4\\.1"; then
+  ARCHIVE="$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+  curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o "$ARCHIVE"
+  unzip -oq "$ARCHIVE" -d "$TOOLS_DIR"
+  chmod +x "$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+  ln -sfn "$TOOLS_DIR/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+fi
+python3 -m venv "$ROOT/.venv-blender-mcp"
+"$ROOT/.venv-blender-mcp/bin/python" -m pip install --upgrade pip
+"$ROOT/.venv-blender-mcp/bin/pip" install "git+https://github.com/djeada/blender-mcp-server.git@v0.5.0"
+echo "ELTWINS cloud bootstrap complete."
+echo "Godot: $(godot --version)"
+echo "Blender: $(blender --version | head -n 1)"
+echo "MCP launch definitions are in .vscode/mcp.json; start both from the VS Code MCP panel."
