@@ -238,11 +238,11 @@
     {
       "id": "comfyui",
       "category": "optional_ai",
-      "repo": "comfyanonymous/ComfyUI",
+      "repo": "Comfy-Org/ComfyUI",
       "integration": "local_gpu_service",
       "priority": "experimental",
       "free_open_source": true,
-      "notes": "Model checkpoints have separate licenses; local GPU and storage required."
+      "notes": "Open-source orchestration/API for image, video and 3D models. Requires a separate compute host; ComfyUI itself does not provide free GPU compute. Check each model checkpoint license."
     },
     {
       "id": "wan-video",
@@ -251,7 +251,7 @@
       "integration": "local_gpu_inference",
       "priority": "experimental",
       "free_open_source": true,
-      "notes": "Check each checkpoint license and hardware requirements."
+      "notes": "Official Wan2.2 code and model weights are Apache-2.0 according to the repository; verify each downloaded checkpoint and third-party dependency before commercial release."
     },
     {
       "id": "ltx-video",
@@ -260,7 +260,7 @@
       "integration": "local_gpu_inference",
       "priority": "experimental",
       "free_open_source": true,
-      "notes": "Check model license and hardware requirements."
+      "notes": "Legacy v0.9.x repository; latest LTX-2.5 lives in LTX-2. Model weights use a separate Community License, not the code's Apache-2.0 license."
     }
   ]
 }
