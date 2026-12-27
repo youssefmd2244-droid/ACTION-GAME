@@ -55,6 +55,16 @@ func _run_smoke_tests() -> void:
 			game.call("_toggle_movement_mode")
 			_check(not joystick.visible, "D-pad mode can be restored")
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
+	_check(game.get("world_environment") != null, "world environment is created")
+	_check(game.get("sun_light") != null, "directional sun light is created")
+	var world_environment := game.get("world_environment") as WorldEnvironment
+	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
+	game.call("_apply_graphics_quality", "performance")
+	var sun_light := game.get("sun_light") as DirectionalLight3D
+	_check(sun_light != null and not sun_light.shadow_enabled, "performance profile disables expensive sun shadows")
+	game.call("_apply_graphics_quality", "quality")
+	_check(sun_light != null and sun_light.shadow_enabled, "quality profile enables sun shadows")
+	game.call("_apply_graphics_quality", "balanced")
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
 	_check(locale_file != null, "localization file opens")
