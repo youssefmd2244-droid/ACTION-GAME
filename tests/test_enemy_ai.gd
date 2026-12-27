@@ -57,6 +57,22 @@ func _initialize() -> void:
 				search_case.expected, search_timer
 			])
 			failures += 1
+	var attack_cases := [
+		{"visible": true, "cooldown": 0.0, "squad": 0.0, "expected": true},
+		{"visible": false, "cooldown": 0.0, "squad": 0.0, "expected": false},
+		{"visible": true, "cooldown": 0.2, "squad": 0.0, "expected": false},
+		{"visible": true, "cooldown": 0.0, "squad": 0.2, "expected": false}
+	]
+	for attack_case in attack_cases:
+		var can_attack: bool = controller.call(
+			"_enemy_can_attack",
+			attack_case.visible,
+			attack_case.cooldown,
+			attack_case.squad
+		)
+		if can_attack != attack_case.expected:
+			push_error("Enemy attack eligibility mismatch.")
+			failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: runner, enforcer, flanker and sniper tactical states.")
