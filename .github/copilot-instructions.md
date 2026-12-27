@@ -23,6 +23,13 @@ A task is done only when the code/assets are committed to the development branch
 - Build, launch, playtest, capture fresh screenshots/logs, independently review, repair and rerun relevant tests before reporting completion.
 - Stop only for credentials, paid spend, destructive/public operations, legal ambiguity or an engine/architecture migration. Never invent access or execution evidence.
 
+## Cinematic production with Bloodshot
+- When a task requests a cinematic, trailer, motion-graphics shot, procedural 3D render or static prop prototype, consult `.github/skills/bloodshot/SKILL.md` and the pinned upstream skill at `vendor/bloodshot/skills/bloodshot/SKILL.md`.
+- Bloodshot is a separate offline/code-first film renderer, not the Godot runtime. Keep gameplay, combat, input and real-time scenes in Godot.
+- The submodule is pinned; do not update it without reviewing upstream changes, license and platform compatibility.
+- Treat Bloodshot GLB export as static-instance interchange only unless a future verified upstream feature proves otherwise. Do not promise rigged character/animation export.
+- Review rendered video for Android codec, memory, frame pacing and audio sync before using it in a mobile build. Review GLB provenance, materials, scale and Godot import before runtime use.
+
 ## Reusable game-development skills
 - For design, combat systems, progression, levels and playtest plans, consult `.github/skills/game-designer/SKILL.md` and only the relevant references.
 - For Godot implementation, debugging and version-aware verification, consult `.github/skills/godot-gamedev/SKILL.md`.
