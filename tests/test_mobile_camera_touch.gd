@@ -15,6 +15,12 @@ func _initialize() -> void:
 	call_deferred("_run_tests")
 
 func _run_tests() -> void:
+	# SceneTree headless runs can start with a zero-width root viewport.
+	# Give touch-coordinate ownership tests a deterministic mobile-sized surface.
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_check(root.get_visible_rect().size.x > 0.0, "headless test viewport has a valid width")
+
 	var game := MAIN_SCENE.instantiate()
 	root.add_child(game)
 	await process_frame
