@@ -154,10 +154,29 @@ func _run_smoke_tests() -> void:
 	_check(game.get("player") == togeet and togeet.visible and not youssef.visible, "hero switch activates Togeet")
 	game.call("_switch_hero")
 	_check(game.get("player") == youssef and youssef.visible and not togeet.visible, "hero switch returns control to Youssef")
+	_check(game.has_method("_mission_chapter_profile"), "chapter director exposes chapter profiles")
+	_check(game.has_method("_mission_objective_text"), "chapter director localizes mission objectives")
+	var first_chapter: Dictionary = game.call("_mission_chapter_profile", "approach_cafe", 1)
+	var second_wave_chapter: Dictionary = game.call("_mission_chapter_profile", "combat", 2)
+	var boss_chapter: Dictionary = game.call("_mission_chapter_profile", "boss", 2)
+	_check(int(first_chapter.chapter) == 1 and str(first_chapter.title_en).contains("LAST CALL"), "first story chapter profile is stable")
+	_check(int(second_wave_chapter.chapter) == 3 and str(second_wave_chapter.objective_ar).contains("التعزيزات"), "second enemy wave has its own chapter objective")
+	_check(int(boss_chapter.chapter) == 4 and str(boss_chapter.objective_en).contains("Fouad"), "boss encounter is a distinct story chapter")
 	game.set("mission_phase", "combat")
+	game.set("mission_wave_index", 1)
 	game.call("_clear_enemies")
 	game.call("_update_mission_progress")
-	_check(str(game.get("mission_phase")) == "boss", "guard wave advances to boss phase")
+	_check(int(game.get("mission_wave_index")) == 2 and str(game.get("mission_phase")) == "combat", "first guard wave advances to the reinforcement wave")
+	_check((game.get("enemies") as Array).size() == 4, "reinforcement wave spawns a fresh squad")
+	var reinforcement_armor: Dictionary = game.get("enemy_armor")
+	var armored_reinforcement_found := false
+	for armor_value in reinforcement_armor.values():
+		if int(armor_value) >= 5:
+			armored_reinforcement_found = true
+	_check(armored_reinforcement_found, "reinforcement wave includes a tougher armored enforcer")
+	game.call("_clear_enemies")
+	game.call("_update_mission_progress")
+	_check(str(game.get("mission_phase")) == "boss", "reinforcement wave advances to the boss chapter")
 	var enemies: Array = game.get("enemies")
 	_check(enemies.size() == 1, "boss encounter spawns one boss")
 	var boss := enemies[0] as CharacterBody3D
