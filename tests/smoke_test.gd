@@ -94,6 +94,9 @@ func _run_smoke_tests() -> void:
 		_check(cairo_district.get_node_or_null("RoadDrain_Left_00") != null, "roadside drainage grates exist")
 		_check(cairo_district.get_node_or_null("RoadManhole_00") != null, "road manhole covers exist")
 		_check(cairo_district.get_node_or_null("CrosswalkTactilePad_Left") != null and cairo_district.get_node_or_null("CrosswalkTactilePad_Right") != null, "pedestrian crossing tactile warning pads exist")
+		_check(cairo_district.get_node_or_null("CairoStreetSign_00") != null and cairo_district.get_node_or_null("CairoStreetSign_00/StreetName") != null, "Cairo street name signage exists")
+		_check(cairo_district.get_node_or_null("StreetStopSign/StopText") != null, "street stop sign has readable label")
+		_check(cairo_district.get_node_or_null("PedestrianSignal/SignalHousing") != null, "pedestrian crossing signal exists")
 		_check(cairo_district.get_node_or_null("AsphaltRepairPatch_00") != null, "worn asphalt repair patches exist")
 	var world_environment := game.get("world_environment") as WorldEnvironment
 	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
