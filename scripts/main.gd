@@ -27,6 +27,7 @@ var hero_youssef: CharacterBody3D
 var hero_togeet: CharacterBody3D
 var camera_pivot: Node3D
 var camera: Camera3D
+var camera_touch_index := -1
 var ammo := MAGAZINE_SIZE
 var reserve_ammo := 90
 var player_health := 100
@@ -988,7 +989,13 @@ func _update_lock_label() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
-	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.4:
+	elif event is InputEventScreenTouch:
+		var right_side_boundary := get_viewport().get_visible_rect().size.x * 0.4
+		if event.pressed and camera_touch_index == -1 and event.position.x >= right_side_boundary:
+			camera_touch_index = event.index
+		elif not event.pressed and event.index == camera_touch_index:
+			camera_touch_index = -1
+	elif event is InputEventScreenDrag and event.index == camera_touch_index:
 		_rotate_camera(event.relative)
 
 	# Use actions rather than device-specific key checks so every device reaches
