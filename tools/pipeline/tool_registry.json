@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "purpose": "Curated open-source production-tool registry. Entries are candidates; this manifest does not install or execute desktop applications.",
+  "integration_policy": "Non-destructive: use a separate branch and test output folders; validate licenses and hardware needs before adoption.",
+  "tools": [
+    {
+      "id": "blender",
+      "category": "3d_authoring",
+      "repo": "blender/blender",
+      "integration": "headless_cli_python",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "blockbench",
+      "category": "3d_authoring",
+      "repo": "JannisX11/blockbench",
+      "integration": "desktop_or_web_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "material-maker",
+      "category": "materials",
+      "repo": "RodZill4/material-maker",
+      "integration": "desktop_export",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "dust3d",
+      "category": "3d_authoring",
+      "repo": "huxingyi/dust3d",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "goxel",
+      "category": "voxel_art",
+      "repo": "guillaumechereau/goxel",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "vengi",
+      "category": "voxel_art",
+      "repo": "vengi-voxel/vengi",
+      "integration": "desktop_cli_or_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "krita",
+      "category": "2d_art",
+      "repo": "KDE/krita",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "gimp",
+      "category": "2d_art",
+      "repo": "GNOME/gimp",
+      "integration": "desktop_batch_or_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "inkscape",
+      "category": "vector_art",
+      "repo": "inkscape/inkscape",
+      "integration": "desktop_cli_or_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "pixelorama",
+      "category": "2d_sprites",
+      "repo": "Orama-Interactive/Pixelorama",
+      "integration": "project_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "libresprite",
+      "category": "2d_sprites",
+      "repo": "LibreSprite/LibreSprite",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "opentoonz",
+      "category": "2d_animation",
+      "repo": "opentoonz/opentoonz",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "synfig",
+      "category": "2d_animation",
+      "repo": "synfig/synfig",
+      "integration": "desktop_export",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "godot",
+      "category": "game_engine",
+      "repo": "godotengine/godot",
+      "integration": "headless_cli_import_test_export",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "terrain3d",
+      "category": "terrain",
+      "repo": "TokisanGames/Terrain3D",
+      "integration": "godot_addon",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "trenchbroom",
+      "category": "level_design",
+      "repo": "TrenchBroom/TrenchBroom",
+      "integration": "map_export_plugin",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "tiled",
+      "category": "level_design",
+      "repo": "mapeditor/tiled",
+      "integration": "json_or_tmx_import",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "ldtk",
+      "category": "level_design",
+      "repo": "Deepnight/ldtk",
+      "integration": "json_import",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "gltf-transform",
+      "category": "asset_pipeline",
+      "repo": "donmccurdy/glTF-Transform",
+      "integration": "node_cli",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "meshoptimizer",
+      "category": "asset_pipeline",
+      "repo": "zeux/meshoptimizer",
+      "integration": "cli_or_library",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "assimp",
+      "category": "asset_pipeline",
+      "repo": "assimp/assimp",
+      "integration": "cli_or_library",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "ffmpeg",
+      "category": "cinematic_post",
+      "repo": "FFmpeg/FFmpeg",
+      "integration": "headless_cli",
+      "priority": "core",
+      "free_open_source": true
+    },
+    {
+      "id": "natron",
+      "category": "compositing",
+      "repo": "NatronGitHub/Natron",
+      "integration": "desktop_or_python",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "kdenlive",
+      "category": "video_editing",
+      "repo": "KDE/kdenlive",
+      "integration": "desktop",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "shotcut",
+      "category": "video_editing",
+      "repo": "mltframework/shotcut",
+      "integration": "desktop",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "obs",
+      "category": "capture",
+      "repo": "obsproject/obs-studio",
+      "integration": "desktop",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "audacity",
+      "category": "audio",
+      "repo": "audacity/audacity",
+      "integration": "desktop_or_cli",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "lmms",
+      "category": "audio",
+      "repo": "LMMS/lmms",
+      "integration": "desktop",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "ardour",
+      "category": "audio",
+      "repo": "Ardour/ardour",
+      "integration": "desktop",
+      "priority": "optional",
+      "free_open_source": true
+    },
+    {
+      "id": "comfyui",
+      "category": "optional_ai",
+      "repo": "comfyanonymous/ComfyUI",
+      "integration": "local_gpu_service",
+      "priority": "experimental",
+      "free_open_source": true,
+      "notes": "Model checkpoints have separate licenses; local GPU and storage required."
+    },
+    {
+      "id": "wan-video",
+      "category": "optional_ai_video",
+      "repo": "Wan-Video/Wan2.2",
+      "integration": "local_gpu_inference",
+      "priority": "experimental",
+      "free_open_source": true,
+      "notes": "Check each checkpoint license and hardware requirements."
+    },
+    {
+      "id": "ltx-video",
+      "category": "optional_ai_video",
+      "repo": "Lightricks/LTX-Video",
+      "integration": "local_gpu_inference",
+      "priority": "experimental",
+      "free_open_source": true,
+      "notes": "Check model license and hardware requirements."
+    }
+  ]
+}
