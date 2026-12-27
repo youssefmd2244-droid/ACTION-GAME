@@ -120,8 +120,13 @@
       "id": "gamedev-skills",
       "project": "https://github.com/setcodes/gamedev-skills",
       "role": "reusable game design, Godot and Blender agent skills",
-      "status": "candidate_skill_pack",
-      "license": "MIT"
+      "status": "partially_vendored_selected_skills",
+      "license": "MIT",
+      "constraint": "MIT game-designer and godot-gamedev skills vendored under .github/skills with supporting references and preserved license; Blender asset skill not vendored because it requires live Blender 5.1+ MCP and contains workflow-specific assumptions; compatibility remains version-aware",
+      "skills": [
+        ".github/skills/game-designer/SKILL.md",
+        ".github/skills/godot-gamedev/SKILL.md"
+      ]
     },
     {
       "id": "magnific-ai",
