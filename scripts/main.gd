@@ -1978,6 +1978,11 @@ func _new_game() -> void:
 	if is_instance_valid(rooftop_reveal):
 		rooftop_reveal.queue_free()
 	rooftop_reveal = null
+	for hazard_data in active_boss_hazards:
+		var hazard_node := hazard_data.get("node") as Node3D
+		if is_instance_valid(hazard_node):
+			hazard_node.queue_free()
+	active_boss_hazards.clear()
 	ending_dialogue_active = false
 	ending_dialogue_index = 0
 	ending_dialogue_lines.clear()
