@@ -67,6 +67,29 @@ func _initialize() -> void:
 	if rage_quake_damage <= rage_slam_damage:
 		push_error("Final phase quake should be more dangerous than the final phase slam.")
 		failures += 1
+
+	var hazard_cases := [
+		{"distance": 0.0, "radius": 1.75, "expected": true},
+		{"distance": 1.74, "radius": 1.75, "expected": true},
+		{"distance": 1.76, "radius": 1.75, "expected": false},
+		{"distance": 3.0, "radius": 1.75, "expected": false}
+	]
+	for hazard_case in hazard_cases:
+		var hazard_hit: bool = controller.call("_boss_hazard_contains_player", hazard_case.distance, hazard_case.radius)
+		if hazard_hit != hazard_case.expected:
+			push_error("Boss hazard radius mismatch at distance %.2f" % hazard_case.distance)
+			failures += 1
+	var hazard_damage_cases := [
+		{"difficulty": "story", "expected": 5},
+		{"difficulty": "normal", "expected": 8},
+		{"difficulty": "hard", "expected": 12},
+		{"difficulty": "extreme", "expected": 16}
+	]
+	for hazard_case in hazard_damage_cases:
+		var hazard_damage: int = controller.call("_boss_hazard_damage_for_difficulty", hazard_case.difficulty)
+		if hazard_damage != hazard_case.expected:
+			push_error("Boss hazard damage mismatch for difficulty %s" % hazard_case.difficulty)
+			failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: boss phase attack patterns select slam and shockwave correctly.")
