@@ -228,6 +228,7 @@ func _build_player() -> void:
 	togeet_material.metallic = 0.22
 	togeet_mesh.material_override = togeet_material
 	hero_togeet.add_child(togeet_mesh)
+	hero_togeet.visible = false
 	add_child(hero_togeet)
 
 func _switch_hero() -> void:
