@@ -627,7 +627,6 @@ func _build_hud() -> void:
 func _mark_mobile_control(control: Control) -> void:
 	control.set_meta("mobile_control", true)
 	control.set_meta("mobile_base_position", control.position)
-	control.set_meta("mobile_base_minimum_size", control.custom_minimum_size)
 
 func _mobile_ui_scale_for_size(viewport_size: Vector2) -> float:
 	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.72, 1.0)
@@ -643,7 +642,6 @@ func _layout_mobile_controls() -> void:
 			continue
 		var control := child as Control
 		var base_position: Vector2 = control.get_meta("mobile_base_position")
-		var base_size: Vector2 = control.get_meta("mobile_base_minimum_size")
 		var next_position := base_position * ui_scale
 		if control.anchor_left >= 0.9:
 			next_position.x -= safe_margin
