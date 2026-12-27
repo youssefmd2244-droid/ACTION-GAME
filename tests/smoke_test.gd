@@ -89,6 +89,9 @@ func _run_smoke_tests() -> void:
 				cable_found = true
 		_check(cable_found, "overhead utility cable exists")
 		_check(cairo_district.get_node_or_null("CrosswalkStripe_00") != null, "pedestrian crossing markings exist")
+		_check(cairo_district.get_node_or_null("RoadDrain_-1.0_00") != null, "roadside drainage grates exist")
+		_check(cairo_district.get_node_or_null("RoadManhole_00") != null, "road manhole covers exist")
+		_check(cairo_district.get_node_or_null("AsphaltRepairPatch_00") != null, "worn asphalt repair patches exist")
 	var world_environment := game.get("world_environment") as WorldEnvironment
 	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
 	game.call("_apply_graphics_quality", "performance")
