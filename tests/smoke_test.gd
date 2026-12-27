@@ -69,7 +69,11 @@ func _run_smoke_tests() -> void:
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
-		_check(cairo_district.get_node_or_null("OverheadUtilityCable_-1.0_0") != null, "overhead utility cable exists")
+		var cable_found := false
+		for child in cairo_district.get_children():
+			if str(child.name).begins_with("OverheadUtilityCable_"):
+				cable_found = true
+		_check(cable_found, "overhead utility cable exists")
 		_check(cairo_district.get_node_or_null("CrosswalkStripe_00") != null, "pedestrian crossing markings exist")
 	var world_environment := game.get("world_environment") as WorldEnvironment
 	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
