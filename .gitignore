@@ -1,0 +1,4 @@
+.tools/
+assets/characters/generated/
+__pycache__/
+*.pyc
