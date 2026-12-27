@@ -52,16 +52,23 @@ workflows:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build/android "$HOME/Library/Application Support/Godot"
-          cat > "$HOME/Library/Application Support/Godot/editor_settings-4.tres" <<EOF
+          JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+          export JAVA_HOME
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_SDK_ROOT/platform-tools/adb"
+          test -d "$ANDROID_SDK_ROOT/platforms/android-34"
+          test -d "$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          test -d "$ANDROID_SDK_ROOT/ndk/23.2.8568313"
+          cat > "$HOME/Library/Application Support/Godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-          test -x "$JAVA_HOME/bin/java"
-          test -x "$ANDROID_SDK_ROOT/platform-tools/adb"
-          "$GODOT_BIN" --headless --editor --path . --quit
-          "$GODOT_BIN" --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk
+          echo "Using Godot 4.4 editor settings:"
+          cat "$HOME/Library/Application Support/Godot/editor_settings-4.4.tres"
+          "$GODOT_BIN" --headless --editor --path . --quit --verbose
+          "$GODOT_BIN" --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk --verbose
           test -s build/android/CairoShadows-debug.apk
     artifacts:
       - build/android/*.apk
