@@ -12,7 +12,7 @@ permissions:
 jobs:
   blender-headless:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,24 +21,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender
           blender --version
-      - name: Run Blender scene and export GLB
+      - name: Download free Quaternius CC0 animation asset
         run: |
           mkdir -p build/blender
-          blender --background --factory-startup --python tools/blender/smoke_test.py
-          test -s build/blender/cairo_shadows_blender_smoke_test.glb
-          python3 - <<'PY'
-          import zipfile, json
-          p = "build/blender/cairo_shadows_blender_smoke_test.glb"
-          with open(p, "rb") as f:
-              header = f.read(12)
-          assert header[:4] == b"glTF", f"Not a GLB file: {header!r}"
-          assert int.from_bytes(header[8:12], "little") > 20
-          print("GLB header validation passed")
-          PY
-      - name: Upload GLB artifact
+          curl -L --fail --retry 3 \
+            -o build/blender/UAL1_Standard.glb \
+            https://github.com/WaviestSun/atelier-packs/releases/download/characters-1/UAL1_Standard.glb
+          echo "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997  build/blender/UAL1_Standard.glb" | sha256sum -c -
+      - name: Inspect and re-export animation asset with Blender
+        run: |
+          blender --background --factory-startup --python tools/blender/inspect_quaternius.py
+          test -s build/blender/Quaternius_UAL1_Validated.glb
+          test -s build/blender/animation_report.json
+      - name: Upload validated animation asset
         uses: actions/upload-artifact@v4
         with:
-          name: cairo-shadows-blender-smoke-test-glb
-          path: build/blender/*.glb
+          name: cairo-shadows-quaternius-cc0-animation
+          path: |
+            build/blender/Quaternius_UAL1_Validated.glb
+            build/blender/animation_report.json
           if-no-files-found: error
           retention-days: 7
