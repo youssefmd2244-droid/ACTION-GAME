@@ -543,6 +543,9 @@ func _build_hud() -> void:
 	_add_hold_button("A", Vector2(20, -78), "move_left")
 	_add_hold_button("D", Vector2(164, -78), "move_right")
 	_add_hold_button("RUN", Vector2(92, -222), "sprint")
+	for movement_control in controls_layer.get_children():
+		if movement_control is Button and movement_control.has_meta("movement_button"):
+			movement_control.visible = false
 	virtual_joystick = JOYSTICK_SCRIPT.new()
 	virtual_joystick.name = "VirtualJoystick"
 	virtual_joystick.anchor_left = 0.0
@@ -672,7 +675,6 @@ func _layout_mobile_controls() -> void:
 	var left_margin := 28.0 * scale_factor
 	var bottom_margin := 24.0 * scale_factor
 	var right_margin := 28.0 * scale_factor
-	var gap := 12.0 * scale_factor
 	var joystick := controls_layer.get_node_or_null("VirtualJoystick") as Control
 	if joystick:
 		joystick.position = Vector2(left_margin, -176.0 * scale_factor - bottom_margin)
@@ -683,7 +685,7 @@ func _layout_mobile_controls() -> void:
 		mode_button.scale = Vector2.ONE * scale_factor
 	var switch_button := controls_layer.get_node_or_null("HeroSwitchButton") as Control
 	if switch_button:
-		switch_button.position = Vector2(-switch_button.size.x * 0.5, -46.0 * scale_factor - bottom_margin)
+		switch_button.position = Vector2(-52.0 * scale_factor, -46.0 * scale_factor - bottom_margin)
 		switch_button.scale = Vector2.ONE * scale_factor
 	var right_controls := {
 		"FireButton": Vector2(-right_margin - 104.0 * scale_factor, -bottom_margin - 104.0 * scale_factor),
