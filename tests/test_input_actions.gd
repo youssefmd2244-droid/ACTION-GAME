@@ -11,7 +11,7 @@ func _initialize() -> void:
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
 		"melee_heavy", "dodge", "parry", "slide", "switch_hero", "pause",
-		"lock_on", "target_next", "target_previous", "parry"
+		"lock_on", "target_next", "target_previous"
 	]
 	for action_name in required_actions:
 		if not InputMap.has_action(action_name) or InputMap.action_get_events(action_name).is_empty():
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var keyboard_actions := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"sprint", "jump", "reload", "melee_light", "melee_heavy",
-		"dodge", "slide", "switch_hero", "pause",
+		"dodge", "parry", "slide", "switch_hero", "pause",
 		"lock_on", "target_next", "target_previous"
 	]
 	for action_name in keyboard_actions:
