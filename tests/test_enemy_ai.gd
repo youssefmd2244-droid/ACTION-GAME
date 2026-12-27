@@ -1,0 +1,35 @@
+extends SceneTree
+
+const MAIN_SCRIPT = preload("res://scripts/main.gd")
+
+func _initialize() -> void:
+	var controller = MAIN_SCRIPT.new()
+	var failures := 0
+	var cases := [
+		{"role": "runner", "distance": 8.0, "expected": "advance"},
+		{"role": "runner", "distance": 1.2, "expected": "attack"},
+		{"role": "enforcer", "distance": 2.0, "expected": "attack"},
+		{"role": "enforcer", "distance": 6.0, "expected": "advance"},
+		{"role": "flanker", "distance": 5.0, "expected": "flank"},
+		{"role": "flanker", "distance": 2.0, "expected": "attack"},
+		{"role": "sniper", "distance": 5.0, "expected": "retreat"},
+		{"role": "sniper", "distance": 9.0, "expected": "aim"},
+		{"role": "sniper", "distance": 14.0, "expected": "advance"}
+	]
+	for test_case in cases:
+		var actual: String = controller.call(
+			"_select_enemy_tactical_state",
+			test_case.role,
+			test_case.distance
+		)
+		if actual != test_case.expected:
+			push_error("Enemy role mismatch: %s at %.1fm expected %s got %s" % [
+				test_case.role, test_case.distance, test_case.expected, actual
+			])
+			failures += 1
+	controller.free()
+	if failures == 0:
+		print("PASS: runner, enforcer, flanker and sniper tactical states.")
+	else:
+		push_error("FAIL: %d enemy tactical checks failed." % failures)
+	quit(0 if failures == 0 else 1)
