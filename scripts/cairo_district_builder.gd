@@ -312,7 +312,7 @@ func _build_road_surface_details() -> void:
 		for i in range(4):
 			var z := -49.0 + float(i) * 17.0
 			var drain := Node3D.new()
-			drain.name = "RoadDrain_%s_%02d" % [str(side), i]
+			drain.name = "RoadDrain_%s_%02d" % ["Left" if side < 0.0 else "Right", i]
 			drain.position = Vector3(side * 5.95, 0.045, z)
 			add_child(drain)
 			_box(drain, "DrainFrame", Vector3.ZERO, Vector3(0.48, 0.07, 1.15), iron_edge)
