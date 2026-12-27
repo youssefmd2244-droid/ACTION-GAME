@@ -33,6 +33,36 @@
       "role": "qa",
       "profile": ".github/agents/qa-performance.agent.md",
       "responsibility": "CI, regression tests, APK export, device/performance evidence"
+    },
+    {
+      "id": "realism-3d-artist",
+      "role": "realism_3d",
+      "profile": ".github/agents/realism-3d-artist.agent.md",
+      "responsibility": "cinematic realism, PBR materials, high-quality assets, 3ds Max interchange and mobile LODs"
+    },
+    {
+      "id": "technical-animator",
+      "role": "technical_animation",
+      "profile": ".github/agents/technical-animator.agent.md",
+      "responsibility": "rigging, motion retargeting, combat animation and cinematic character motion"
+    },
+    {
+      "id": "performance-reliability",
+      "role": "performance_reliability",
+      "profile": ".github/agents/performance-reliability.agent.md",
+      "responsibility": "profiling, FPS/frame-time, memory, stalls, crash reproduction and server reliability"
+    },
+    {
+      "id": "backend-security",
+      "role": "backend_security",
+      "profile": ".github/agents/backend-security.agent.md",
+      "responsibility": "multiplayer backend, server security, secrets, abuse prevention and load readiness"
+    },
+    {
+      "id": "code-debugger",
+      "role": "code_debugging",
+      "profile": ".github/agents/code-debugger.agent.md",
+      "responsibility": "root-cause debugging, CI failures, regression fixes and verified repair"
     }
   ],
   "integrations": [
@@ -86,6 +116,85 @@
       "role": "reusable game design, Godot and Blender agent skills",
       "status": "candidate_skill_pack",
       "license": "MIT"
+    },
+    {
+      "id": "magnific-ai",
+      "project": "https://magnific.ai/",
+      "role": "AI image generation, image enhancement, PBR maps, 3D generation, rigging and motion generation",
+      "status": "available_in_chat_not_repository_automation",
+      "license": "service_terms_per_model",
+      "constraint": "ChatGPT-connected creative tools can be used here; repo automation/API access is not confirmed and generated assets still require licensing and QA"
+    },
+    {
+      "id": "blender",
+      "project": "https://www.blender.org/",
+      "role": "headless 3D modeling, conversion, rigging, rendering and asset validation",
+      "status": "ci_tool_installed_and_asset_import_lane_defined",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "3ds-max",
+      "project": "https://www.autodesk.com/products/3ds-max/overview",
+      "role": "professional modeling, rigging and FBX/USD interchange",
+      "status": "external_paid_desktop_tool_not_connected",
+      "license": "proprietary",
+      "constraint": "not open source and not installed on GitHub runners; exchange assets via validated FBX/GLB/USD"
+    },
+    {
+      "id": "comfyui",
+      "project": "https://github.com/comfyanonymous/ComfyUI",
+      "role": "node-based AI image, texture and visual generation workflows",
+      "status": "candidate_requires_gpu_host_and_model_licenses",
+      "license": "GPL-3.0"
+    },
+    {
+      "id": "sentry",
+      "project": "https://github.com/getsentry/sentry",
+      "role": "runtime crash and error monitoring",
+      "status": "candidate_requires_project_and_dsn_secret",
+      "license": "FSL-1.1-MIT"
+    },
+    {
+      "id": "prometheus",
+      "project": "https://github.com/prometheus/prometheus",
+      "role": "server metrics and alerting",
+      "status": "candidate_server_observability_not_deployed",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "grafana",
+      "project": "https://github.com/grafana/grafana",
+      "role": "server dashboards and performance visualization",
+      "status": "candidate_server_observability_not_deployed",
+      "license": "AGPL-3.0"
+    },
+    {
+      "id": "k6",
+      "project": "https://github.com/grafana/k6",
+      "role": "API load, stress and soak testing",
+      "status": "candidate_not_yet_in_ci",
+      "license": "AGPL-3.0"
+    },
+    {
+      "id": "trivy",
+      "project": "https://github.com/aquasecurity/trivy",
+      "role": "dependency, container and filesystem vulnerability scanning",
+      "status": "candidate_security_ci",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "codeql",
+      "project": "https://github.com/github/codeql",
+      "role": "static application security analysis",
+      "status": "candidate_github_advanced_security_dependency_check",
+      "license": "MIT"
+    },
+    {
+      "id": "dependabot",
+      "project": "https://github.com/dependabot/dependabot-core",
+      "role": "dependency update proposals and vulnerability response",
+      "status": "github_native_candidate_enablement_check",
+      "license": "MIT"
     }
   ],
   "execution_policy": {
@@ -93,6 +202,9 @@
     "review": "All agent outputs require QA review and CI before integration.",
     "credentials": "External agent runtimes require user-provided secrets configured in GitHub/host settings; never commit credentials.",
     "merge": "No automatic merge to main.",
-    "asset_intake": "Only validated, licensed GLB and PBR assets may enter generated runtime folders."
+    "asset_intake": "Only validated, licensed GLB and PBR assets may enter generated runtime folders.",
+    "performance": "Require repeatable measurements; distinguish GitHub headless CI from physical Android GPU/thermal tests.",
+    "security": "Least privilege, no secrets in repository, server-authoritative validation and security review before public deployment.",
+    "engine": "Keep Godot 4.4.1 Android until a separately approved migration passes compatibility and device tests."
   }
 }
