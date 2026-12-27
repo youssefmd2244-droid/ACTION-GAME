@@ -1,0 +1,38 @@
+name: Validate Game GLB Assets
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "assets/3d/**/*.glb"
+      - "tools/asset_pipeline/validate_glb.py"
+      - ".github/workflows/validate-game-glb.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-glb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'feature/cloud-3d-asset-pipeline' }}
+      - name: Find GLB assets
+        id: assets
+        shell: bash
+        run: |
+          mapfile -t files < <(find assets/3d -type f -iname '*.glb' 2>/dev/null | sort || true)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No committed GLB files yet; structural gate is ready."
+          else
+            printf '%s\n' "${files[@]}" > /tmp/glb-files.txt
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate GLB structure
+        if: steps.assets.outputs.found == 'true'
+        run: |
+          mapfile -t files < /tmp/glb-files.txt
+          python3 tools/asset_pipeline/validate_glb.py "${files[@]}"
