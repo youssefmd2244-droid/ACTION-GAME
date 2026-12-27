@@ -53,6 +53,7 @@ var game_started := false
 var current_difficulty := "normal"
 var melee_cooldown := 0.0
 var dodge_timer := 0.0
+var hero_action_lock := 0.0
 var menu_layer: CanvasLayer
 var main_menu: Control
 var pause_menu: Control
@@ -92,7 +93,8 @@ func _setup_input_actions() -> void:
 		"move_forward": KEY_W,
 		"move_back": KEY_S,
 		"move_left": KEY_A,
-		"move_right": KEY_D
+		"move_right": KEY_D,
+		"sprint": KEY_SHIFT
 	}
 	for action_name in actions:
 		if not InputMap.has_action(action_name):
@@ -218,6 +220,19 @@ func _build_player() -> void:
 	HERO_MODELS.apply_togeet_outfit(togeet_model, "black")
 	hero_togeet.visible = false
 	add_child(hero_togeet)
+
+
+func _set_hero_animation(animation_name: String, one_shot: bool = false) -> void:
+	if not is_instance_valid(player):
+		return
+	var model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	var model := player.get_node_or_null(model_name) as Node3D
+	if model == null:
+		return
+	if one_shot:
+		HERO_MODELS.play_oneshot(model, animation_name)
+	else:
+		HERO_MODELS.play_animation(model, animation_name)
 
 func _switch_hero() -> void:
 	if not game_started or not is_instance_valid(player):
@@ -609,6 +624,7 @@ func _physics_process(delta: float) -> void:
 		return
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	hero_action_lock = maxf(0.0, hero_action_lock - delta)
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	if player_health <= 0:
 		player.velocity = Vector3.ZERO
@@ -616,6 +632,9 @@ func _physics_process(delta: float) -> void:
 	var z := Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var direction := (player.transform.basis * Vector3(x, 0, z)).normalized()
 	var active_speed := TOGEET_MOVE_SPEED if player == hero_togeet else YOUSSEF_MOVE_SPEED
+	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
+	if sprinting:
+		active_speed *= 1.45
 	player.velocity.x = direction.x * active_speed
 	player.velocity.z = direction.z * active_speed
 	if not player.is_on_floor():
@@ -623,6 +642,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
+	if hero_action_lock <= 0.0:
+		if direction.length_squared() < 0.01:
+			_set_hero_animation("idle")
+		elif sprinting:
+			_set_hero_animation("run")
+		else:
+			_set_hero_animation("walk")
 	if mission_phase == "combat":
 		_update_enemies(delta)
 
@@ -674,6 +700,8 @@ func _shoot() -> void:
 	if mission_phase != "combat" or ammo <= 0 or player_health <= 0:
 		return
 	ammo -= 1
+	hero_action_lock = 0.26
+	_set_hero_animation("shoot", true)
 	var origin := camera.global_position
 	var target_point := origin + -camera.global_transform.basis.z * BULLET_RANGE
 	var query := PhysicsRayQueryParameters3D.create(origin, target_point)
@@ -884,6 +912,8 @@ func _melee_attack(heavy: bool) -> void:
 	if not game_started or mission_phase != "combat" or melee_cooldown > 0.0:
 		return
 	melee_cooldown = 0.8 if heavy else 0.4
+	hero_action_lock = 0.44
+	_set_hero_animation("melee", true)
 	var start := camera.global_position
 	var finish := start + -camera.global_transform.basis.z * (2.7 if heavy else 1.9)
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
