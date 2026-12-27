@@ -27,6 +27,19 @@ func _initialize() -> void:
 				test_case.role, test_case.distance, test_case.expected, actual
 			])
 			failures += 1
+	var damage_cases := [
+		{"difficulty": "story", "expected": 4},
+		{"difficulty": "normal", "expected": 9},
+		{"difficulty": "hard", "expected": 14},
+		{"difficulty": "extreme", "expected": 20}
+	]
+	for damage_case in damage_cases:
+		var actual_damage: int = controller.call("_sniper_damage_for_difficulty", damage_case.difficulty)
+		if actual_damage != damage_case.expected:
+			push_error("Sniper damage mismatch for %s: expected %d got %d" % [
+				damage_case.difficulty, damage_case.expected, actual_damage
+			])
+			failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: runner, enforcer, flanker and sniper tactical states.")
