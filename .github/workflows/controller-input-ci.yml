@@ -31,6 +31,9 @@ jobs:
       - name: Verify virtual joystick touch ownership and reset
         run: godot --headless --path . --script res://tests/test_virtual_joystick.gd
 
+      - name: Verify mobile camera multitouch ownership
+        run: godot --headless --path . --script res://tests/test_mobile_camera_touch.gd
+
       - name: Verify hero combo and finisher animation clips
         run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
 
