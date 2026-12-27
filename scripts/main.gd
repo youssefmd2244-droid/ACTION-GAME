@@ -584,6 +584,7 @@ func _build_hud() -> void:
 	fire.name = "FireButton"
 	fire.pressed.connect(_shoot)
 	controls_layer.add_child(fire)
+	_mark_mobile_control(fire)
 
 	var reload := Button.new()
 	reload.custom_minimum_size = Vector2(108, 52)
@@ -595,6 +596,7 @@ func _build_hud() -> void:
 	reload.name = "ReloadButton"
 	reload.pressed.connect(_reload_weapon)
 	controls_layer.add_child(reload)
+	_mark_mobile_control(reload)
 
 	_add_action_button("JumpButton", "JUMP", Vector2(-104, -228), _jump)
 	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
@@ -650,7 +652,6 @@ func _layout_mobile_controls() -> void:
 		if control.anchor_top >= 0.9:
 			next_position.y -= safe_margin
 		control.position = next_position
-		control.custom_minimum_size = base_size * ui_scale
 		control.scale = Vector2.ONE * ui_scale
 
 func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
