@@ -1681,6 +1681,11 @@ func _restore_finisher_time_scale() -> void:
 	finisher_pulse_active = false
 
 
+func _select_boss_attack_kind(phase: int, attack_count: int, distance: float) -> String:
+	if phase >= 2 and attack_count % 2 == 1 and distance > 3.8:
+		return "shockwave"
+	return "slam"
+
 func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
 	enemy_attack_cooldowns[boss_id] = cooldown
 	var attack_range := 2.35
@@ -1739,10 +1744,9 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 			mission_label.text = _text("mission_failed")
 		return
 	if cooldown <= 0.0 and distance <= (3.8 if phase == 1 else 7.5):
-		var next_kind := "slam"
+		var attack_count := int(boss.get_meta("attack_count", 0))
+		var next_kind := _select_boss_attack_kind(phase, attack_count, distance)
 		if phase == 2:
-			var attack_count := int(boss.get_meta("attack_count", 0))
-			next_kind = "shockwave" if attack_count % 2 == 1 and distance > 3.8 else "slam"
 			boss.set_meta("attack_count", attack_count + 1)
 		boss.set_meta("next_attack_kind", next_kind)
 		enemy_attack_windups[boss_id] = (0.68 if next_kind == "slam" else 0.95) if phase == 1 else (0.48 if next_kind == "slam" else 0.82)
