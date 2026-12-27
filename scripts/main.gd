@@ -613,6 +613,45 @@ func _build_hud() -> void:
 	slow.name = "BulletTimeButton"
 	slow.pressed.connect(_toggle_slow_motion)
 	controls_layer.add_child(slow)
+	_mark_mobile_control(virtual_joystick)
+	_mark_mobile_control(movement_mode_button)
+	_mark_mobile_control(hero_switch_button)
+	_mark_mobile_control(fire)
+	_mark_mobile_control(reload)
+	_mark_mobile_control(slow)
+	get_viewport().size_changed.connect(_layout_mobile_controls)
+	_layout_mobile_controls()
+
+func _mark_mobile_control(control: Control) -> void:
+	control.set_meta("mobile_control", true)
+	control.set_meta("mobile_base_position", control.position)
+	control.set_meta("mobile_base_minimum_size", control.custom_minimum_size)
+
+func _mobile_ui_scale_for_size(viewport_size: Vector2) -> float:
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.72, 1.0)
+
+func _layout_mobile_controls() -> void:
+	if not is_instance_valid(controls_layer):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var ui_scale := _mobile_ui_scale_for_size(viewport_size)
+	var safe_margin := 18.0 * ui_scale
+	for child in controls_layer.get_children():
+		if not child is Control or not child.has_meta("mobile_control"):
+			continue
+		var control := child as Control
+		var base_position: Vector2 = control.get_meta("mobile_base_position")
+		var base_size: Vector2 = control.get_meta("mobile_base_minimum_size")
+		var next_position := base_position * ui_scale
+		if control.anchor_left >= 0.9:
+			next_position.x -= safe_margin
+		elif control.anchor_left <= 0.1:
+			next_position.x += safe_margin
+		if control.anchor_top >= 0.9:
+			next_position.y -= safe_margin
+		control.position = next_position
+		control.custom_minimum_size = base_size * ui_scale
+		control.scale = Vector2.ONE * ui_scale
 
 func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
 	var button := Button.new()
@@ -626,6 +665,7 @@ func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> 
 	button.button_down.connect(func(): Input.action_press(action_name))
 	button.button_up.connect(func(): Input.action_release(action_name))
 	controls_layer.add_child(button)
+	_mark_mobile_control(button)
 
 func _on_language_selected(index: int) -> void:
 	var code = language_picker.get_item_metadata(index)
@@ -1042,6 +1082,7 @@ func _add_action_button(node_name: String, caption: String, offset: Vector2, cal
 	button.add_theme_font_size_override("font_size", 15)
 	button.pressed.connect(callback)
 	controls_layer.add_child(button)
+	_mark_mobile_control(button)
 
 func _on_joystick_changed(value: Vector2) -> void:
 	joystick_vector = value
