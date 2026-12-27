@@ -8,6 +8,7 @@ This is an isolated intake lane on `feature/cloud-3d-asset-pipeline`. It does no
 - fal is available as a ChatGPT media tool. Model selection and free-only generation must be checked per task; this does not imply a GitHub Actions connection.
 - Blender + glTF Transform run on temporary GitHub Actions CPU runners for inspection/validation. They are not a persistent GPU server.
 - The existing `blender-cloud.yml` workflow remains the Blender/Quaternius CC0 validation lane.
+- An optional Gemini Interactions API smoke-test workflow exists at `.github/workflows/gemini-connection-check.yml`. It tests text generation with `gemini-helium`; it does not generate or import game assets.
 
 ## GPU hosting reality
 
@@ -34,12 +35,13 @@ A genuine ComfyUI endpoint requires a compatible hosted GPU runtime and its own 
 5. Push the files. `.github/workflows/ai-asset-intake.yml` checks provenance, validates GLB/glTF, attempts a Blender import, and stores reports as a workflow artifact.
 6. A human review is still required for visual quality, rig, animation clips, PBR maps, scale, collisions, file size, Godot import and Android performance. Passing CI is not proof of playable integration.
 
-## API secrets — not configured
+## API secrets
 
-No API key is stored in this repository. Never commit keys in source files or workflow YAML. When a supported provider-to-repository automation is selected, add its key only through GitHub:
-**Settings → Secrets and variables → Actions → New repository secret**.
+No API key is stored in this repository. The optional Gemini smoke test requires a GitHub Actions repository secret named `GEMINI_API_KEY`; configure it under **Settings → Secrets and variables → Actions**. See `docs/API_SECRETS_SETUP.md`.
 
-Potential secret names (only if the matching provider workflow is actually implemented): `MAGNIFIC_API_KEY`, `FAL_KEY`, and a separate `COMFYUI_API_URL` / `COMFYUI_API_TOKEN` for a real ComfyUI host. Do not create empty or fake secrets. The current intake workflow does not read or require these values.
+The Gemini key is used only for the text-only Interactions API check. It is not used for asset generation, Blender, Poly Haven, or the game's runtime. Never commit keys in source files or workflow YAML.
+
+Potential future secret names such as `MAGNIFIC_API_KEY`, `FAL_KEY`, and a separate `COMFYUI_API_URL` / `COMFYUI_API_TOKEN` must not be created until the matching provider workflow is implemented and tested. Do not create empty or fake secrets.
 
 ## Safety / acceptance gates
 
