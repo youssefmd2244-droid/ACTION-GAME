@@ -1179,29 +1179,32 @@ func _spawn_rooftop_reveal() -> void:
 	rooftop_reveal.look_at(Vector3(player.global_position.x, 5.1, player.global_position.z), Vector3.UP)
 
 
+func _ending_dialogue_for_locale(locale: String) -> Array[String]:
+	match locale:
+		"ar_EG":
+			return ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة دي لسه مخلصتش.", "يوسف: استنى يا توجيت! رايح فين؟"]
+		"ar_SA":
+			return ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة هذي ما انتهت.", "يوسف: انتظر يا توجيت! وين رايح؟"]
+		"fr":
+			return ["Youssef : Qui se tient là-haut ?", "Togeet : Cette nuit est loin d'être terminée.", "Youssef : Attends, Togeet ! Où vas-tu ?"]
+		"zh_CN":
+			return ["优素福：上面站着的是谁？", "托吉特：今晚还没有结束。", "优素福：等等，托吉特！你要去哪？"]
+		"ja":
+			return ["ユセフ：屋上にいるのは誰だ？", "トゲート：今夜はまだ終わっていない。", "ユセフ：待て、トゲート！どこへ行く？"]
+		"ko":
+			return ["유세프: 저 위에 서 있는 사람은 누구야?", "토지트: 오늘 밤은 아직 끝나지 않았어.", "유세프: 기다려, 토지트! 어디 가는 거야?"]
+		"hi":
+			return ["यूसुफ: ऊपर कौन खड़ा है?", "तोजीत: यह रात अभी खत्म नहीं हुई।", "यूसुफ: रुको, तोजीत! कहाँ जा रहे हो?"]
+		_:
+			return ["Youssef: Who's standing up there?", "Togeet: This night is not over yet.", "Youssef: Wait, Togeet! Where are you going?"]
+
+
 func _begin_ending_dialogue() -> void:
 	ending_dialogue_active = true
 	ending_dialogue_index = 0
-	match current_locale:
-		"ar_EG":
-			ending_dialogue_lines = ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة دي لسه مخلصتش.", "يوسف: استنى يا توجيت! رايح فين؟"]
-		"ar_SA":
-			ending_dialogue_lines = ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة هذي ما انتهت.", "يوسف: انتظر يا توجيت! وين رايح؟"]
-		"fr":
-			ending_dialogue_lines = ["Youssef : Qui se tient là-haut ?", "Togeet : Cette nuit est loin d'être terminée.", "Youssef : Attends, Togeet ! Où vas-tu ?"]
-		"zh_CN":
-			ending_dialogue_lines = ["优素福：上面站着的是谁？", "托吉特：今晚还没有结束。", "优素福：等等，托吉特！你要去哪？"]
-		"ja":
-			ending_dialogue_lines = ["ユセフ：屋上にいるのは誰だ？", "トゲート：今夜はまだ終わっていない。", "ユセフ：待て、トゲート！どこへ行く？"]
-		"ko":
-			ending_dialogue_lines = ["유세프: 저 위에 서 있는 사람은 누구야?", "토지트: 오늘 밤은 아직 끝나지 않았어.", "유세프: 기다려, 토지트! 어디 가는 거야?"]
-		"hi":
-			ending_dialogue_lines = ["यूसुफ: ऊपर कौन खड़ा है?", "तोजीत: यह रात अभी खत्म नहीं हुई।", "यूसुफ: रुको, तोजीत! कहाँ जा रहे हो?"]
-		_:
-			ending_dialogue_lines = ["Youssef: Who's standing up there?", "Togeet: This night is not over yet.", "Youssef: Wait, Togeet! Where are you going?"]
+	ending_dialogue_lines = _ending_dialogue_for_locale(current_locale)
 	dialogue_label.text = ending_dialogue_lines[0]
 	next_dialogue_button.visible = true
-
 
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
