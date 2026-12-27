@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "policy": "No asset is approved without an exact source page, license, attribution decision, local path, and SHA-256 checksum.",
+  "accepted_licenses": ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0"],
+  "discovery_sources": [
+    {
+      "name": "Poly Haven",
+      "license_url": "https://polyhaven.com/license",
+      "default_license": "CC0-1.0",
+      "note": "Verify the license and source page for each individual asset."
+    },
+    {
+      "name": "ambientCG",
+      "license_url": "https://ambientcg.com/license",
+      "default_license": "CC0-1.0",
+      "note": "Verify the license and source page for each individual asset."
+    }
+  ],
+  "assets": []
+}
