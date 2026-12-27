@@ -21,7 +21,7 @@ permissions:
 jobs:
   export-android-debug:
     name: Export Android debug APK (Godot 4.4.1)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -51,12 +51,12 @@ jobs:
       - name: Create temporary debug signing key
         run: |
           mkdir -p "$HOME/.android" build/android
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
+          keytool -genkeypair -v \\
+            -keystore "$HOME/.android/debug.keystore" \\
+            -storepass android \\
+            -alias androiddebugkey \\
+            -keypass android \\
+            -keyalg RSA -keysize 2048 -validity 10000 \\
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Import Godot project resources
