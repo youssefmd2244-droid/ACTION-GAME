@@ -52,6 +52,10 @@ def main() -> int:
     meshes, materials, size = load_validator().validate(source)
     name = safe_name(args.name)
     output_root = (ROOT / args.output).resolve()
+    try:
+        output_root.relative_to((ROOT / "assets" / "incoming").resolve())
+    except ValueError:
+        parser.error("--output must remain inside assets/incoming")
     output_root.mkdir(parents=True, exist_ok=True)
     destination = output_root / f"{name}.glb"
     if destination.exists():
@@ -59,6 +63,7 @@ def main() -> int:
     shutil.copy2(source, destination)
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     manifest = {
+        "provider": args.tool,
         "provider_tool": args.tool,
         "source": args.source.strip(),
         "license": args.license.strip(),
