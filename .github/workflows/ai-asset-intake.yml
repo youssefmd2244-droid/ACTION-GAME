@@ -9,6 +9,9 @@ on:
       - 'assets/incoming/**'
       - 'tools/asset_pipeline/**'
       - 'config/cinematic_toolchain.json'
+      - 'config/ai_team.json'
+      - '.github/agents/**'
+      - '.github/copilot-instructions.md'
       - '.github/workflows/ai-asset-intake.yml'
 
 permissions:
@@ -43,6 +46,9 @@ jobs:
 
       - name: Validate cinematic toolchain registry
         run: python3 tools/asset_pipeline/validate_cinematic_toolchain.py
+
+      - name: Validate AI production team registry
+        run: python3 tools/asset_pipeline/validate_ai_team.py
 
       - name: Validate asset provenance manifests
         run: |
