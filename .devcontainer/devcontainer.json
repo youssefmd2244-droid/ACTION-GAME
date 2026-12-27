@@ -1,9 +1,9 @@
 {
-  "name": "ELTWINS Godot Cloud Dev",
+  "name": "Cairo Shadows - Godot 4.4.1 + Blender MCP",
   "image": "mcr.microsoft.com/devcontainers/universal:2",
   "features": {
-    "ghcr.io/devcontainers/features/python:1": {},
-    "ghcr.io/devcontainers/features/node:1": {}
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
   },
   "customizations": {
     "vscode": {
@@ -13,17 +13,8 @@
       ]
     }
   },
-  "forwardPorts": [
-    6007,
-    6008
-  ],
-  "portsAttributes": {
-    "6007": {
-      "label": "Godot MCP (local to codespace)"
-    },
-    "6008": {
-      "label": "Blender MCP (local to codespace)"
-    }
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:${userHome}/.local/bin"
   },
   "postCreateCommand": "bash .devcontainer/bootstrap.sh",
   "remoteUser": "codespace"
