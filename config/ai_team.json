@@ -5,6 +5,12 @@
   "current_runtime": "Godot 4.4.1 Android",
   "team": [
     {
+      "id": "studio-supervisor",
+      "role": "autonomous_production_director",
+      "profile": ".github/agents/studio-supervisor.agent.md",
+      "responsibility": "autonomous planning, tool discovery, specialist routing, implementation loops, independent review and evidence-gated delivery"
+    },
+    {
       "id": "producer-reviewer",
       "role": "technical_producer",
       "profile": ".github/agents/producer-reviewer.agent.md",
@@ -195,6 +201,102 @@
       "role": "dependency update proposals and vulnerability response",
       "status": "github_native_candidate_enablement_check",
       "license": "MIT"
+    },
+    {
+      "id": "godot-gamestudio",
+      "project": "https://github.com/schmoenraad/godot-gamestudio",
+      "role": "supervised multi-agent Godot production loop with specialist routing, independent reviewers and revision-bound QA evidence",
+      "status": "candidate_isolated_compatibility_test_required",
+      "license": "Apache-2.0",
+      "constraint": "supports Godot 4.x in README; must verify Godot 4.4.1, agent harness compatibility and cloud execution before adoption"
+    },
+    {
+      "id": "godot-qa",
+      "project": "https://github.com/youichi-uda/godot-qa",
+      "role": "headless gameplay input replay, assertions, screenshot diffs and CI reports",
+      "status": "candidate_review_and_project_integration_required",
+      "license": "MIT",
+      "constraint": "verify compatibility with pinned Godot 4.4.1 and current scenes before enabling as a CI gate"
+    },
+    {
+      "id": "godot-stagehand",
+      "project": "https://github.com/mrf/godot-stagehand",
+      "role": "MCP and CLI runtime control, UI interaction, screenshots and scenario tests",
+      "status": "candidate_runtime_compatibility_test_required",
+      "license": "MIT",
+      "constraint": "requires a running Godot game and an external agent host; validate 4.4.1 and headless runner support"
+    },
+    {
+      "id": "godot-agent-kit",
+      "project": "https://github.com/Godot4-Addons/godot-agent-kit",
+      "role": "live Godot editor/game MCP control, screenshots, input simulation, logs and procedural content",
+      "status": "not_compatible_with_current_runtime",
+      "license": "MIT",
+      "constraint": "upstream requires Godot 4.5+; project is pinned to 4.4.1"
+    },
+    {
+      "id": "godot-indie-game-skill",
+      "project": "https://github.com/ProfesseurHaipeng/godot-indie-game-skill",
+      "role": "end-to-end Godot game architecture, gameplay, headless QA and visual evidence skill",
+      "status": "candidate_skill_version_review_required",
+      "license": "MIT",
+      "constraint": "upstream validation screenshots use Godot 4.7; review scripts and 4.4.1 compatibility before vendoring"
+    },
+    {
+      "id": "blender-ai-plugin",
+      "project": "https://github.com/proyecto26/blender-ai-plugin",
+      "role": "Blender technical-art agent skills for modeling, UV, PBR, rigging, lighting and engine export",
+      "status": "candidate_requires_blender_5_2_and_live_mcp",
+      "license": "MIT",
+      "constraint": "requires Blender 5.2+ and Blender Lab MCP live connection; do not add to existing CI until its Blender version and headless support are verified"
+    },
+    {
+      "id": "scenario-agent-skills",
+      "project": "https://github.com/scenario-labs/skills",
+      "role": "specialist skills for 2D/3D art, Blender, Maya, ZBrush, video, audio and production",
+      "status": "candidate_requires_scenario_mcp_account",
+      "license": "MIT",
+      "constraint": "Scenario MCP connection/account required; service usage and generation costs must be approved"
+    },
+    {
+      "id": "godotmaker",
+      "project": "https://github.com/RandallLiuXin/GodotMaker",
+      "role": "autonomous text-to-game planning, implementation, test, screenshot evaluation and repair loop",
+      "status": "blocked_license_and_host_review",
+      "license": "NOASSERTION",
+      "constraint": "GitHub API does not assert a license; do not vendor or run until license is verified; local-first CLI also needs a remote host and agent credentials"
+    },
+    {
+      "id": "open-game-studio",
+      "project": "https://github.com/AkaitoAi/open-game-studio",
+      "role": "portable multi-provider game development runner for Godot, Unity and Blender",
+      "status": "candidate_requires_remote_host_and_engine_test",
+      "license": "MIT",
+      "constraint": "local runner; Android-only owner workflow requires an approved remote runtime and supported agent credentials"
+    },
+    {
+      "id": "blender-skills-official",
+      "project": "https://github.com/waldo8888/blender-skills-official",
+      "role": "Blender modeling, retopology, UV, PBR, baking, rigging, animation, export and QA skills",
+      "status": "candidate_blender_version_review_required",
+      "license": "verify_upstream",
+      "constraint": "upstream requires Blender 5.2 LTS or newer; verify exact license and test against project's remote Blender runtime"
+    },
+    {
+      "id": "scenario-3d-mcp",
+      "project": "https://mcp.scenario.com/docs",
+      "role": "AI image, video, audio, texture, skybox and 3D generation via MCP",
+      "status": "candidate_requires_account_and_cost_review",
+      "license": "service_terms",
+      "constraint": "requires Scenario account/MCP authentication; review quotas, pricing and generated asset rights"
+    },
+    {
+      "id": "godot-gamestudio-visual-review",
+      "project": "https://github.com/Sqeakzz/AutoGameVisionTester",
+      "role": "AI visual review of screenshots for UI, lighting, LOD and rendering defects",
+      "status": "candidate_external_model_and_key_required",
+      "license": "verify_upstream",
+      "constraint": "depends on external vision model/API; use only after license, API cost and screenshot privacy review"
     }
   ],
   "execution_policy": {
@@ -206,5 +308,27 @@
     "performance": "Require repeatable measurements; distinguish GitHub headless CI from physical Android GPU/thermal tests.",
     "security": "Least privilege, no secrets in repository, server-authoritative validation and security review before public deployment.",
     "engine": "Keep Godot 4.4.1 Android until a separately approved migration passes compatibility and device tests."
+  },
+  "autonomy": {
+    "supervisor": "studio-supervisor",
+    "charter": "docs/AUTONOMOUS_GAME_STUDIO.md",
+    "default_mode": "autonomous_with_evidence_gates",
+    "owner_interruptions": "Only for credentials, paid spend, destructive operations, public deployment, legal ambiguity, or engine/architecture migration",
+    "loop": [
+      "inspect",
+      "plan",
+      "select_specialists",
+      "discover_tools",
+      "implement",
+      "run_tests",
+      "playtest_and_capture",
+      "independent_review",
+      "repair",
+      "report"
+    ],
+    "max_repair_rounds": 2,
+    "tool_discovery": "Search skills, GitHub and official documentation; review compatibility, license, security, cost and cloud support before activation",
+    "main_branch_protection": "Never modify or merge main without explicit owner approval",
+    "runtime_lock": "Godot 4.4.1 Android until separately approved migration passes compatibility and physical-device validation"
   }
 }
