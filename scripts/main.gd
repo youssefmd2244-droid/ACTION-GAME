@@ -1043,8 +1043,9 @@ func _toggle_movement_mode() -> void:
 	joystick_mode = not joystick_mode
 	if is_instance_valid(virtual_joystick):
 		virtual_joystick.visible = joystick_mode
-		if not joystick_mode:
-			joystick_vector = Vector2.ZERO
+		if virtual_joystick.has_method("reset_input"):
+			virtual_joystick.call("reset_input")
+		joystick_vector = Vector2.ZERO
 	for node in controls_layer.get_children():
 		if node is Button and node.has_meta("movement_button"):
 			node.visible = not joystick_mode
