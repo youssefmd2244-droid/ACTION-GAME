@@ -40,6 +40,23 @@ func _initialize() -> void:
 				damage_case.difficulty, damage_case.expected, actual_damage
 			])
 			failures += 1
+	var search_cases := [
+		{"timer": 1.2, "visible": true, "delta": 0.1, "expected": 3.0},
+		{"timer": 1.2, "visible": false, "delta": 0.2, "expected": 1.0},
+		{"timer": 0.1, "visible": false, "delta": 0.3, "expected": 0.0}
+	]
+	for search_case in search_cases:
+		var search_timer: float = controller.call(
+			"_enemy_search_timer_after_visibility",
+			search_case.timer,
+			search_case.visible,
+			search_case.delta
+		)
+		if not is_equal_approx(search_timer, search_case.expected):
+			push_error("Enemy search timer mismatch: expected %.2f got %.2f" % [
+				search_case.expected, search_timer
+			])
+			failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: runner, enforcer, flanker and sniper tactical states.")
