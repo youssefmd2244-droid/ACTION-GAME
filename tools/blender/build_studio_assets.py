@@ -152,7 +152,7 @@ def build_character():
     rig.select_set(True); body.select_set(True)
     bpy.context.view_layer.objects.active = rig
     path = os.path.join(OUT, "cairo_runner.glb")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=True, export_skins=True, export_materials="EXPORT")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=True, export_nla_strips=True, export_skins=True, export_materials="EXPORT")
     return path
 
 def build_facade():
