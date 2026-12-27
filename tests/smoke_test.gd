@@ -63,6 +63,10 @@ func _run_smoke_tests() -> void:
 		_check(cairo_district.get_node_or_null("LastNightCafe_Landmark") != null, "mission cafe landmark exists")
 		_check(cairo_district.get_node_or_null("CairoRooftopDetails_1.0_0") != null, "Cairo rooftop water tank details exist")
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
+		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
+		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
+		_check(cairo_district.get_node_or_null("OverheadUtilityCable_-1.0_0") != null, "overhead utility cable exists")
+		_check(cairo_district.get_node_or_null("CrosswalkStripe_00") != null, "pedestrian crossing markings exist")
 	var world_environment := game.get("world_environment") as WorldEnvironment
 	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
 	game.call("_apply_graphics_quality", "performance")
