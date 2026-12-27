@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	root.size = Vector2i(1280, 720)
 	await process_frame
-	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation", 0)) == 1, "Android handheld orientation is locked to landscape")
+	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation", 0)) == 0, "Android handheld orientation is locked to landscape")
 
 	var game := MAIN_SCENE.instantiate()
 	root.add_child(game)
