@@ -56,6 +56,7 @@ var locale_data: Dictionary = {}
 var current_locale := "ar_EG"
 var dialogue_index := 0
 var mission_phase := "approach_cafe"
+var mission_completion_kind := ""
 var mission_wave_index := 1
 var side_evidence_collected := 0
 var side_evidence_complete := false
@@ -1121,7 +1122,7 @@ func _spawn_nour_boss() -> void:
 	_spawn_boss()
 	if enemies.is_empty():
 		return
-	var nour := enemies.back()
+	var nour: CharacterBody3D = enemies.back() as CharacterBody3D
 	nour.name = "Nour_AlHaddad_Smoke_Assassin"
 	nour.set_meta("villain_id", "nour")
 	nour.set_meta("boss_archetype", "smoke_assassin")
@@ -1153,7 +1154,7 @@ func _spawn_accountant_boss() -> void:
 	_spawn_boss()
 	if enemies.is_empty():
 		return
-	var accountant := enemies.back()
+	var accountant: CharacterBody3D = enemies.back() as CharacterBody3D
 	accountant.name = "The_Accountant_Drone_Controller"
 	accountant.set_meta("villain_id", "the_accountant")
 	accountant.set_meta("boss_archetype", "drone_controller")
@@ -1553,6 +1554,7 @@ func _update_mission_progress() -> void:
 		next_dialogue_button.visible = false
 	elif mission_phase == "boss" and enemies.is_empty():
 		mission_phase = "complete"
+		mission_completion_kind = "campaign"
 		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
 		_spawn_rooftop_reveal()
 		_begin_ending_dialogue()
@@ -1565,6 +1567,7 @@ func _update_mission_progress() -> void:
 		_update_hud()
 	elif mission_phase == "accountant_boss" and enemies.is_empty():
 		mission_phase = "complete"
+		mission_completion_kind = "side_mission"
 		mission_label.text = "CHAPTER 08 COMPLETE — SURVEILLANCE NETWORK OFFLINE" if not current_locale.begins_with("ar") else "اكتمل الفصل الثامن — شبكة المراقبة خرجت من الخدمة"
 		if is_instance_valid(dialogue_label):
 			dialogue_label.text = "الشبكة وقعت... لكن فيه حد تاني بيمولهم." if current_locale.begins_with("ar") else "The network is down... but someone else is funding them."
@@ -2324,6 +2327,7 @@ func _new_game() -> void:
 	hero_togeet.global_position = Vector3(1.5, 1, 8)
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
+	mission_completion_kind = ""
 	mission_wave_index = 1
 	side_evidence_collected = 0
 	side_evidence_complete = false
@@ -2382,7 +2386,7 @@ func _continue_game() -> void:
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2, 3, 4]):
+	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2, 3, 4, 5]):
 		status_label.text = "Save data is invalid or unsupported."
 		return
 	var p: Array = data.get("position", [0, 1, 8])
@@ -2396,6 +2400,7 @@ func _continue_game() -> void:
 		if tp.size() == 3:
 			hero_togeet.global_position = Vector3(float(tp[0]), float(tp[1]), float(tp[2]))
 		mission_phase = str(data.get("mission_phase", "approach_cafe"))
+		mission_completion_kind = str(data.get("completion_kind", ""))
 		mission_wave_index = clampi(int(data.get("mission_wave_index", 1)), 1, 2)
 		side_evidence_collected = clampi(int(data.get("side_evidence_collected", 0)), 0, 3)
 		side_evidence_complete = bool(data.get("side_evidence_complete", side_evidence_collected >= 3))
@@ -2406,9 +2411,19 @@ func _continue_game() -> void:
 		elif mission_phase == "boss":
 			_clear_enemies()
 			_spawn_boss()
+		elif mission_phase == "side_boss":
+			_clear_enemies()
+			_spawn_nour_boss()
+		elif mission_phase == "accountant_boss":
+			_clear_enemies()
+			_spawn_accountant_boss()
 		elif mission_phase == "complete":
 			_clear_enemies()
-			_spawn_rooftop_reveal()
+			if mission_completion_kind == "campaign" or (mission_completion_kind == "" and not side_evidence_complete):
+				mission_completion_kind = "campaign"
+				_spawn_rooftop_reveal()
+			elif mission_completion_kind == "":
+				mission_completion_kind = "side_mission"
 		var active_hero := str(data.get("active_hero", "youssef"))
 		player = hero_togeet if active_hero == "togeet" else hero_youssef
 		hero_youssef.visible = player == hero_youssef
@@ -2438,17 +2453,27 @@ func _continue_game() -> void:
 	elif mission_phase == "boss":
 		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
 		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
+	elif mission_phase == "side_boss":
+		mission_label.text = "CHAPTER 06 — NO WAY OUT" if not current_locale.begins_with("ar") else "الفصل السادس — مفيش مفر"
+		dialogue_label.text = "نور: وصلت متأخر." if current_locale.begins_with("ar") else "Nour: You are too late."
+	elif mission_phase == "accountant_boss":
+		mission_label.text = "CHAPTER 08 — THE ACCOUNTANT" if not current_locale.begins_with("ar") else "الفصل الثامن — المحاسب"
+		dialogue_label.text = "المحاسب: كل خطوة محسوبة." if current_locale.begins_with("ar") else "The Accountant: Every move is accounted for."
 	elif mission_phase == "complete":
-		mission_label.text = "LAST CALL — " + ("اكتملت المهمة" if current_locale.begins_with("ar") else "MISSION COMPLETE")
-		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
-	if mission_phase in ["combat", "boss", "complete"] and is_instance_valid(mission_marker):
+		if mission_completion_kind == "side_mission":
+			mission_label.text = "CHAPTER 08 COMPLETE — NETWORK OFFLINE" if not current_locale.begins_with("ar") else "اكتمل الفصل الثامن — الشبكة خرجت من الخدمة"
+			dialogue_label.text = "الشبكة وقعت... لكن فيه حد تاني بيمولهم." if current_locale.begins_with("ar") else "The network is down... but someone else is funding them."
+		else:
+			mission_label.text = "LAST CALL — " + ("اكتملت المهمة" if current_locale.begins_with("ar") else "MISSION COMPLETE")
+			dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
+	if mission_phase in ["combat", "boss", "side_boss", "accountant_boss", "complete"] and is_instance_valid(mission_marker):
 		mission_marker.visible = false
 	_update_hud()
 
 func _save_game() -> void:
 	if not is_instance_valid(player):
 		return
-	var data := {"version": 4, "mission_wave_index": mission_wave_index, "side_evidence_collected": side_evidence_collected, "side_evidence_complete": side_evidence_complete, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
+	var data := {"version": 5, "mission_wave_index": mission_wave_index, "side_evidence_collected": side_evidence_collected, "side_evidence_complete": side_evidence_complete, "completion_kind": mission_completion_kind, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
 	var temp := "user://save_slot_1.tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
