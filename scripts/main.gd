@@ -32,6 +32,7 @@ var reserve_ammo := 90
 var player_health := 100
 var enemy_health: Dictionary = {}
 var enemy_attack_cooldowns: Dictionary = {}
+var enemy_squad_attack_timer := 0.0
 var hit_feedback_timer := 0.0
 var hit_feedback_label: Label
 var enemies: Array[CharacterBody3D] = []
@@ -1146,6 +1147,7 @@ func _physics_process(delta: float) -> void:
 		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
+	enemy_squad_attack_timer = maxf(0.0, enemy_squad_attack_timer - delta)
 	for enemy in enemies.duplicate():
 		if not is_instance_valid(enemy):
 			continue
@@ -1176,11 +1178,11 @@ func _update_enemies(delta: float) -> void:
 			_update_sniper_ai(enemy, enemy_id, delta, distance, to_player, cooldown)
 			enemy.move_and_slide()
 			continue
-		var attack_range := 1.8 if role == "runner" else 2.15
+		var tactical_state := _select_enemy_tactical_state(role, distance)
 		var move_speed := 2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85)
-		if distance > attack_range:
+		if tactical_state == "advance" or tactical_state == "flank":
 			var direction: Vector3 = to_player.normalized()
-			if role == "flanker":
+			if tactical_state == "flank":
 				var side := Vector3(-direction.z, 0.0, direction.x)
 				direction = (direction * 0.72 + side * 0.68).normalized()
 			enemy.velocity.x = direction.x * move_speed
@@ -1190,7 +1192,7 @@ func _update_enemies(delta: float) -> void:
 		else:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
-			if cooldown <= 0.0:
+			if cooldown <= 0.0 and enemy_squad_attack_timer <= 0.0:
 				var incoming := 8
 				match current_difficulty:
 					"story": incoming = 3
@@ -1208,6 +1210,7 @@ func _update_enemies(delta: float) -> void:
 					_rumble_gamepads(0.30, 0.62, 0.16)
 					_set_hero_animation("hit_react", true)
 				cooldown = 1.0 if role != "runner" else 0.72
+				enemy_squad_attack_timer = 0.34
 				_update_hud()
 				if player_health <= 0:
 					mission_label.text = _text("mission_failed")
