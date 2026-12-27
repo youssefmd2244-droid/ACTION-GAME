@@ -112,6 +112,15 @@ var lock_refresh_timer := 0.0
 var active_grenades: Array[Dictionary] = []
 var grenade_cooldown := 0.0
 var sniper_reposition_timers: Dictionary = {}
+var combat_sfx_streams: Dictionary = {}
+var combat_sfx_players: Array[AudioStreamPlayer] = []
+var combat_sfx_player_cursor := 0
+var weapon_recoil_timer := 0.0
+var weapon_recoil_duration := 0.0
+var weapon_recoil_strength := 0.0
+var combat_camera_impact_timer := 0.0
+var combat_camera_impact_duration := 0.0
+var combat_camera_impact_strength := 0.0
 
 func _ready() -> void:
 	_load_locales()
@@ -125,6 +134,7 @@ func _ready() -> void:
 	_build_player()
 	_build_enemies()
 	_build_hud()
+	_init_combat_audio()
 	_apply_language()
 	_build_frontend()
 	game_started = false
@@ -1383,6 +1393,88 @@ func _rumble_gamepads(weak_magnitude: float, strong_magnitude: float, duration: 
 	for device_id in Input.get_connected_joypads():
 		Input.start_joy_vibration(device_id, weak_magnitude, strong_magnitude, duration)
 
+
+func _init_combat_audio() -> void:
+	# Procedural cues avoid placeholder or unlicensed audio assets in the prototype.
+	for cue in ["shot", "impact", "armor", "melee", "reload", "grenade", "parry"]:
+		combat_sfx_streams[cue] = _build_combat_sfx_stream(cue)
+	for index in range(4):
+		var audio_player := AudioStreamPlayer.new()
+		audio_player.name = "CombatSFXPlayer_%d" % index
+		audio_player.bus = "Master"
+		add_child(audio_player)
+		combat_sfx_players.append(audio_player)
+
+
+func _build_combat_sfx_stream(cue: String) -> AudioStreamWAV:
+	const SAMPLE_RATE := 22050
+	const DURATION := 0.16
+	var sample_count := int(SAMPLE_RATE * DURATION)
+	var samples := PackedByteArray()
+	samples.resize(sample_count * 2)
+	var base_frequency := 180.0
+	var noise_mix := 0.18
+	match cue:
+		"shot":
+			base_frequency = 118.0
+			noise_mix = 0.72
+		"impact":
+			base_frequency = 92.0
+			noise_mix = 0.48
+		"armor":
+			base_frequency = 720.0
+			noise_mix = 0.34
+		"melee":
+			base_frequency = 74.0
+			noise_mix = 0.60
+		"reload":
+			base_frequency = 540.0
+			noise_mix = 0.12
+		"grenade":
+			base_frequency = 48.0
+			noise_mix = 0.82
+		"parry":
+			base_frequency = 920.0
+			noise_mix = 0.25
+	for index in range(sample_count):
+		var t := float(index) / float(SAMPLE_RATE)
+		var envelope := pow(1.0 - float(index) / float(sample_count), 2.0)
+		var frequency := base_frequency * (1.0 + 0.8 * (1.0 - t / DURATION))
+		var tone := sin(TAU * frequency * t)
+		var noise := randf_range(-1.0, 1.0)
+		var sample_value := clampf((tone * (1.0 - noise_mix) + noise * noise_mix) * envelope * 0.62, -1.0, 1.0)
+		samples.encode_s16(index * 2, int(sample_value * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.data = samples
+	return stream
+
+
+func _play_combat_sfx(cue: String, volume_db: float = -5.0, pitch_scale: float = 1.0) -> void:
+	if not combat_sfx_streams.has(cue) or combat_sfx_players.is_empty():
+		return
+	var audio_player := combat_sfx_players[combat_sfx_player_cursor]
+	combat_sfx_player_cursor = (combat_sfx_player_cursor + 1) % combat_sfx_players.size()
+	audio_player.stop()
+	audio_player.stream = combat_sfx_streams[cue] as AudioStream
+	audio_player.volume_db = volume_db
+	audio_player.pitch_scale = clampf(pitch_scale, 0.65, 1.5)
+	audio_player.play()
+
+
+func _apply_weapon_recoil(strength: float = 0.11, duration: float = 0.12) -> void:
+	weapon_recoil_strength = maxf(weapon_recoil_strength, strength)
+	weapon_recoil_duration = maxf(weapon_recoil_duration, duration)
+	weapon_recoil_timer = maxf(weapon_recoil_timer, duration)
+
+
+func _trigger_combat_camera_impact(strength: float = 0.045, duration: float = 0.14) -> void:
+	combat_camera_impact_strength = maxf(combat_camera_impact_strength, strength)
+	combat_camera_impact_duration = maxf(combat_camera_impact_duration, duration)
+	combat_camera_impact_timer = maxf(combat_camera_impact_timer, duration)
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or not game_started:
 		return
@@ -1550,6 +1642,7 @@ func _reload_weapon() -> void:
 	var needed := MAGAZINE_SIZE - ammo
 	reload_pending = mini(needed, reserve_ammo)
 	reload_timer = 1.05
+	_play_combat_sfx("reload", -10.0, 1.0)
 	hero_action_lock = reload_timer
 	_set_hero_animation("reload", true)
 	if is_instance_valid(status_label):
@@ -1559,6 +1652,9 @@ func _shoot() -> void:
 	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
+	_play_combat_sfx("shot", -7.0, randf_range(0.94, 1.06))
+	_apply_weapon_recoil(0.105 if player == hero_youssef else 0.13, 0.13)
+	_trigger_combat_camera_impact(0.018, 0.08)
 	_rumble_gamepads(0.08, 0.22, 0.045)
 	hero_action_lock = 0.26
 	weapon_show_timer = 0.22
@@ -1586,6 +1682,9 @@ func _shoot() -> void:
 			target_body.velocity.x = push.x * 4.2
 			target_body.velocity.z = push.z * 4.2
 			_spawn_impact_effect(hit.position, hit.normal)
+			_flash_enemy_hit(target_body, armor_before > 0)
+			_play_combat_sfx("armor" if armor_before > 0 else "impact", -5.0, randf_range(0.9, 1.12))
+			_trigger_combat_camera_impact(0.035, 0.12)
 			enemy_hit_stun[target_id] = 0.18
 			hit_feedback_label.text = ("ARMOR HIT  %d" % maxi(0, armor_before - 1)) if armor_before > 0 else (_text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH])
 			hit_feedback_timer = 0.45
@@ -1939,6 +2038,8 @@ func _melee_attack(heavy: bool) -> void:
 		combo_window = 0.92 if is_togeet else 0.78
 
 	melee_cooldown = (0.38 if is_togeet else 0.24) if not heavy else (0.86 if is_togeet else 0.68)
+	_play_combat_sfx("melee", -6.0, 0.88 if heavy else randf_range(1.0, 1.12))
+	_apply_weapon_recoil(0.055 if not heavy else 0.09, 0.11)
 	hero_action_lock = 0.48 if heavy or combo_stage == 3 else 0.38
 	var clip := ""
 	if heavy:
@@ -2087,15 +2188,25 @@ func _trigger_finisher_camera_shake(strength: float, duration: float) -> void:
 func _update_finisher_camera_shake(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
+	finisher_camera_shake_timer = maxf(0.0, finisher_camera_shake_timer - delta)
+	combat_camera_impact_timer = maxf(0.0, combat_camera_impact_timer - delta)
+	weapon_recoil_timer = maxf(0.0, weapon_recoil_timer - delta)
+	var finisher_fade := finisher_camera_shake_timer / maxf(0.001, finisher_camera_shake_duration) if finisher_camera_shake_timer > 0.0 else 0.0
+	var impact_fade := combat_camera_impact_timer / maxf(0.001, combat_camera_impact_duration) if combat_camera_impact_timer > 0.0 else 0.0
+	var finisher_offset := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * finisher_camera_shake_strength * finisher_fade
+	var impact_offset := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * combat_camera_impact_strength * impact_fade
+	var recoil_fade := weapon_recoil_timer / maxf(0.001, weapon_recoil_duration) if weapon_recoil_timer > 0.0 else 0.0
+	var recoil_offset := Vector3(0.0, weapon_recoil_strength * recoil_fade * 0.28, weapon_recoil_strength * recoil_fade)
+	camera.position = camera_rest_position + finisher_offset + impact_offset + recoil_offset
 	if finisher_camera_shake_timer <= 0.0:
-		camera.position = camera_rest_position
 		finisher_camera_shake_strength = 0.0
 		finisher_camera_shake_duration = 0.0
-		return
-	finisher_camera_shake_timer = maxf(0.0, finisher_camera_shake_timer - delta)
-	var fade := finisher_camera_shake_timer / maxf(0.001, finisher_camera_shake_duration)
-	var offset := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0)
-	camera.position = camera_rest_position + offset * finisher_camera_shake_strength * fade
+	if combat_camera_impact_timer <= 0.0:
+		combat_camera_impact_strength = 0.0
+		combat_camera_impact_duration = 0.0
+	if weapon_recoil_timer <= 0.0:
+		weapon_recoil_strength = 0.0
+		weapon_recoil_duration = 0.0
 
 
 func _restore_finisher_time_scale() -> void:
@@ -2381,6 +2492,7 @@ func _throw_grenade() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or grenade_cooldown > 0.0 or not (mission_phase in ["combat", "boss"]):
 		return
 	grenade_cooldown = 5.0
+	_play_combat_sfx("grenade", -8.0, 0.92)
 	var grenade := Node3D.new()
 	grenade.name = "TacticalGrenade"
 	var shell := MeshInstance3D.new()
@@ -2444,6 +2556,9 @@ func _detonate_grenade(center: Vector3) -> void:
 	flash.material_override = blast_material
 	add_child(flash)
 	flash.global_position = center
+	_play_combat_sfx("grenade", 1.0, 0.72)
+	_trigger_combat_camera_impact(0.095, 0.28)
+	_rumble_gamepads(0.34, 0.82, 0.22)
 	var tween := create_tween()
 	tween.tween_property(flash, "scale", Vector3.ONE * 9.0, 0.34)
 	tween.parallel().tween_property(blast_material, "albedo_color:a", 0.0, 0.34)
@@ -2521,6 +2636,30 @@ func _spawn_impact_effect(position: Vector3, normal: Vector3) -> void:
 	tween.tween_callback(spark.queue_free)
 
 
+func _flash_enemy_hit(target: CharacterBody3D, armored: bool = false) -> void:
+	if not is_instance_valid(target):
+		return
+	var body := target.get_node_or_null("BossBody") as MeshInstance3D
+	if body == null:
+		body = target.get_node_or_null("MeshInstance3D") as MeshInstance3D
+	if body == null:
+		return
+	var original_material := body.material_override
+	if not (original_material is StandardMaterial3D):
+		return
+	var flash_material := (original_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+	flash_material.emission_enabled = true
+	flash_material.emission = Color(0.18, 0.62, 1.0) if armored else Color(1.0, 0.20, 0.06)
+	flash_material.emission_energy_multiplier = 1.8 if armored else 1.25
+	body.material_override = flash_material
+	var tween := create_tween()
+	tween.tween_property(flash_material, "emission_energy_multiplier", 0.0, 0.12)
+	tween.tween_callback(func():
+		if is_instance_valid(body):
+			body.material_override = original_material
+	)
+
+
 func _spawn_boss_cover() -> void:
 	for side in [-1.0, 1.0]:
 		var cover := StaticBody3D.new()
@@ -2549,6 +2688,8 @@ func _parry() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or parry_cooldown > 0.0 or dodge_timer > 0.0 or slide_timer > 0.0:
 		return
 	parry_timer = 0.42
+	_play_combat_sfx("parry", -4.0, 1.0)
+	_trigger_combat_camera_impact(0.028, 0.10)
 	parry_cooldown = 0.82
 	_rumble_gamepads(0.08, 0.18, 0.06)
 
