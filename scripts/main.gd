@@ -2516,7 +2516,7 @@ func _open_settings() -> void:
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
-	if not game_started or not (mission_phase in ["combat", "boss"]) or melee_cooldown > 0.0 or slide_timer > 0.0:
+	if not game_started or not (mission_phase in ["combat", "boss", "side_boss", "accountant_boss"]) or melee_cooldown > 0.0 or slide_timer > 0.0:
 		return
 	var is_togeet := player == hero_togeet
 	if heavy:
@@ -3186,7 +3186,7 @@ func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance
 
 
 func _throw_grenade() -> void:
-	if not game_started or mission_dialogue_active or player_health <= 0 or grenade_cooldown > 0.0 or not (mission_phase in ["combat", "boss"]):
+	if not game_started or mission_dialogue_active or player_health <= 0 or grenade_cooldown > 0.0 or not (mission_phase in ["combat", "boss", "side_boss", "accountant_boss"]):
 		return
 	grenade_cooldown = 5.0
 	_play_combat_sfx("grenade", -8.0, 0.92)
