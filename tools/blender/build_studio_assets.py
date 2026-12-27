@@ -96,6 +96,8 @@ def build_character():
     bpy.ops.object.join()
     body = bpy.context.object
     body.name = "CairoRunner_Mesh"
+    bpy.context.scene.cursor.location = (0,0,0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     arm_data = bpy.data.armatures.new("CairoRunner_Rig")
     rig = bpy.data.objects.new("CairoRunner_Rig", arm_data)
     bpy.context.collection.objects.link(rig)
