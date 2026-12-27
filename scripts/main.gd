@@ -176,6 +176,7 @@ func _setup_input_actions() -> void:
 		"melee_light": JOY_BUTTON_X,
 		"melee_heavy": JOY_BUTTON_Y,
 		"dodge": JOY_BUTTON_B,
+		"slide": JOY_BUTTON_RIGHT_STICK,
 		"switch_hero": JOY_BUTTON_LEFT_SHOULDER,
 		"reload": JOY_BUTTON_RIGHT_SHOULDER,
 		"pause": JOY_BUTTON_START
