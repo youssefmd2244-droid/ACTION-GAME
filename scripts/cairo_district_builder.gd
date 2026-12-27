@@ -365,14 +365,14 @@ func _build_street_signage() -> void:
 	stop_text.outline_size = 2
 	stop.add_child(stop_text)
 
-	var signal := Node3D.new()
-	signal.name = "PedestrianSignal"
-	signal.position = Vector3(6.92, 0.0, -9.6)
-	add_child(signal)
-	_box(signal, "SignalPole", Vector3(0, 1.45, 0), Vector3(0.09, 2.9, 0.09), pole_mat)
-	_box(signal, "SignalHousing", Vector3(0, 2.72, 0), Vector3(0.42, 0.86, 0.22), pole_mat)
-	_box(signal, "SignalRedLens", Vector3(0, 2.94, -0.12), Vector3(0.2, 0.2, 0.035), sign_red)
-	_box(signal, "SignalGreenLens", Vector3(0, 2.49, -0.12), Vector3(0.2, 0.2, 0.035), _mat(Color(0.08, 0.38, 0.16), 0.4, 0.7))
+	var pedestrian_signal := Node3D.new()
+	pedestrian_signal.name = "PedestrianSignal"
+	pedestrian_signal.position = Vector3(6.92, 0.0, -9.6)
+	add_child(pedestrian_signal)
+	_box(pedestrian_signal, "SignalPole", Vector3(0, 1.45, 0), Vector3(0.09, 2.9, 0.09), pole_mat)
+	_box(pedestrian_signal, "SignalHousing", Vector3(0, 2.72, 0), Vector3(0.42, 0.86, 0.22), pole_mat)
+	_box(pedestrian_signal, "SignalRedLens", Vector3(0, 2.94, -0.12), Vector3(0.2, 0.2, 0.035), sign_red)
+	_box(pedestrian_signal, "SignalGreenLens", Vector3(0, 2.49, -0.12), Vector3(0.2, 0.2, 0.035), _mat(Color(0.08, 0.38, 0.16), 0.4, 0.7))
 
 
 func _build_road_surface_details() -> void:
