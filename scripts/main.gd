@@ -70,6 +70,7 @@ var slide_direction := Vector3.ZERO
 var combo_stage := 0
 var combo_window := 0.0
 var enemy_hit_stun: Dictionary = {}
+var enemy_is_boss: Dictionary = {}
 var weapon_show_timer := 0.0
 var reload_timer := 0.0
 var reload_pending := 0
@@ -634,17 +635,80 @@ func _start_cafe_encounter() -> void:
 	if is_instance_valid(mission_marker):
 		mission_marker.visible = false
 
+func _spawn_boss() -> void:
+	var boss := CharacterBody3D.new()
+	boss.name = "Fouad_AlMizan_Boss"
+	boss.position = Vector3(0, 0, -53.5)
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.62
+	shape.height = 2.25
+	collision.shape = shape
+	collision.position.y = 1.12
+	boss.add_child(collision)
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.62
+	capsule.height = 2.25
+	body.mesh = capsule
+	body.position.y = 1.12
+	var armor := StandardMaterial3D.new()
+	armor.albedo_color = Color(0.075, 0.085, 0.105)
+	armor.roughness = 0.58
+	body.material_override = armor
+	boss.add_child(body)
+	var chest := MeshInstance3D.new()
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(0.88, 0.62, 0.48)
+	chest.mesh = chest_mesh
+	chest.position = Vector3(0, 1.25, -0.02)
+	chest.material_override = armor
+	boss.add_child(chest)
+	var insignia := MeshInstance3D.new()
+	var insignia_mesh := BoxMesh.new()
+	insignia_mesh.size = Vector3(0.38, 0.09, 0.025)
+	insignia.mesh = insignia_mesh
+	insignia.position = Vector3(0, 1.43, -0.27)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.68, 0.035, 0.045)
+	red.emission_enabled = true
+	red.emission = Color(0.35, 0.01, 0.02)
+	insignia.material_override = red
+	boss.add_child(insignia)
+	add_child(boss)
+	enemies.append(boss)
+	var boss_id := boss.get_instance_id()
+	enemy_health[boss_id] = 28
+	enemy_attack_cooldowns[boss_id] = 0.0
+	enemy_hit_stun[boss_id] = 0.0
+	enemy_is_boss[boss_id] = true
+
+func _clear_enemies() -> void:
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	enemies.clear()
+	enemy_health.clear()
+	enemy_attack_cooldowns.clear()
+	enemy_hit_stun.clear()
+	enemy_is_boss.clear()
+
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
 		var cafe_point := Vector3(0, 0, -48)
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(cafe_point.x, cafe_point.z)) <= 5.0:
 			_begin_cafe_dialogue()
-	elif mission_phase == "combat":
-		if enemies.is_empty():
-			mission_phase = "complete"
-			mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
-			dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
-			next_dialogue_button.visible = false
+	elif mission_phase == "combat" and enemies.is_empty():
+		_spawn_boss()
+		mission_phase = "boss"
+		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
+		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
+		next_dialogue_button.visible = false
+	elif mission_phase == "boss" and enemies.is_empty():
+		mission_phase = "complete"
+		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
+		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
+		next_dialogue_button.visible = false
 
 func _update_hud() -> void:
 	var is_arabic := current_locale.begins_with("ar")
@@ -789,7 +853,7 @@ func _physics_process(delta: float) -> void:
 			_set_hero_animation("run")
 		else:
 			_set_hero_animation("walk")
-	if mission_phase == "combat":
+	if mission_phase == "combat" or mission_phase == "boss":
 		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
@@ -802,6 +866,7 @@ func _update_enemies(delta: float) -> void:
 		var distance := to_player.length()
 		var cooldown := float(enemy_attack_cooldowns.get(enemy_id, 0.0))
 		cooldown = maxf(0.0, cooldown - delta)
+		var is_boss := bool(enemy_is_boss.get(enemy_id, false))
 		var hit_stun := maxf(0.0, float(enemy_hit_stun.get(enemy_id, 0.0)) - delta)
 		enemy_hit_stun[enemy_id] = hit_stun
 		if hit_stun > 0.0:
@@ -809,10 +874,12 @@ func _update_enemies(delta: float) -> void:
 			enemy.velocity.z = move_toward(enemy.velocity.z, 0.0, 8.0 * delta)
 			enemy.move_and_slide()
 			continue
-		if distance > ENEMY_ATTACK_RANGE:
+		var attack_range := 2.35 if is_boss else ENEMY_ATTACK_RANGE
+		var move_speed := 1.25 if is_boss else ENEMY_MOVE_SPEED
+		if distance > attack_range:
 			var direction := to_player.normalized()
-			enemy.velocity.x = direction.x * ENEMY_MOVE_SPEED
-			enemy.velocity.z = direction.z * ENEMY_MOVE_SPEED
+			enemy.velocity.x = direction.x * move_speed
+			enemy.velocity.z = direction.z * move_speed
 			if direction.length_squared() > 0.01:
 				enemy.look_at(Vector3(player.global_position.x, enemy.global_position.y, player.global_position.z), Vector3.UP)
 		else:
@@ -825,6 +892,8 @@ func _update_enemies(delta: float) -> void:
 					"normal": incoming = 8
 					"hard": incoming = 13
 					"extreme": incoming = 20
+				if is_boss:
+					incoming = int(round(float(incoming) * 1.4))
 				if dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
 					_set_hero_animation("hit_react", true)
@@ -847,7 +916,7 @@ func _reload_weapon() -> void:
 		status_label.text = _text("reload") + "..."
 
 func _shoot() -> void:
-	if not game_started or mission_dialogue_active or mission_phase != "combat" or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
+	if not game_started or mission_dialogue_active or not mission_phase in ["combat", "boss"] or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
 	hero_action_lock = 0.26
@@ -878,6 +947,8 @@ func _shoot() -> void:
 				enemies.erase(target)
 				enemy_health.erase(target_id)
 				enemy_attack_cooldowns.erase(target_id)
+				enemy_hit_stun.erase(target_id)
+				enemy_is_boss.erase(target_id)
 				target.queue_free()
 	_update_hud()
 
@@ -984,6 +1055,8 @@ func _new_game() -> void:
 	enemies.clear()
 	enemy_health.clear()
 	enemy_attack_cooldowns.clear()
+	enemy_hit_stun.clear()
+	enemy_is_boss.clear()
 	_build_enemies()
 	if is_instance_valid(mission_marker):
 		mission_marker.visible = true
@@ -1104,7 +1177,7 @@ func _open_settings() -> void:
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
-	if not game_started or mission_phase != "combat" or melee_cooldown > 0.0 or slide_timer > 0.0:
+	if not game_started or not mission_phase in ["combat", "boss"] or melee_cooldown > 0.0 or slide_timer > 0.0:
 		return
 	if heavy:
 		combo_stage = 0
@@ -1139,6 +1212,7 @@ func _melee_attack(heavy: bool) -> void:
 			enemy_health.erase(id)
 			enemy_attack_cooldowns.erase(id)
 			enemy_hit_stun.erase(id)
+			enemy_is_boss.erase(id)
 			victim.queue_free()
 	_update_hud()
 
