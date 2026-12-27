@@ -1459,6 +1459,7 @@ func _shoot() -> void:
 				target_body.queue_free()
 	_update_hud()
 
+func _process(delta: float) -> void:
 	if fire_hold_active:
 		fire_repeat_timer -= delta
 		if fire_repeat_timer <= 0.0:
