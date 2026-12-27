@@ -74,6 +74,8 @@ var combo_window := 0.0
 var enemy_hit_stun: Dictionary = {}
 var enemy_is_boss: Dictionary = {}
 var enemy_roles: Dictionary = {}
+var enemy_boss_phases: Dictionary = {}
+var enemy_attack_windups: Dictionary = {}
 var weapon_show_timer := 0.0
 var reload_timer := 0.0
 var reload_pending := 0
@@ -687,6 +689,7 @@ func _spawn_boss() -> void:
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.62
 	capsule.height = 2.25
+	body.name = "BossBody"
 	body.mesh = capsule
 	body.position.y = 1.12
 	var armor := StandardMaterial3D.new()
@@ -719,6 +722,8 @@ func _spawn_boss() -> void:
 	enemy_attack_cooldowns[boss_id] = 0.0
 	enemy_hit_stun[boss_id] = 0.0
 	enemy_is_boss[boss_id] = true
+	enemy_boss_phases[boss_id] = 1
+	enemy_attack_windups[boss_id] = 0.0
 
 func _clear_enemies() -> void:
 	for enemy in enemies:
@@ -730,6 +735,8 @@ func _clear_enemies() -> void:
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
 	enemy_roles.clear()
+	enemy_boss_phases.clear()
+	enemy_attack_windups.clear()
 
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
@@ -925,8 +932,13 @@ func _update_enemies(delta: float) -> void:
 			enemy.move_and_slide()
 			continue
 		var role := String(enemy_roles.get(enemy_id, "runner"))
+		var boss_phase := int(enemy_boss_phases.get(enemy_id, 1)) if is_boss else 0
+		if is_boss:
+			var boss_hp := int(enemy_health.get(enemy_id, 28))
+			boss_phase = 2 if boss_hp <= 14 else 1
+			enemy_boss_phases[enemy_id] = boss_phase
 		var attack_range := 2.35 if is_boss else (1.8 if role == "runner" else 2.15)
-		var move_speed := 1.25 if is_boss else (2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85))
+		var move_speed := (1.25 if boss_phase == 1 else 1.85) if is_boss else (2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85))
 		if distance > attack_range:
 			var direction: Vector3 = to_player.normalized()
 			if role == "flanker" and not is_boss:
@@ -940,7 +952,39 @@ func _update_enemies(delta: float) -> void:
 		else:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
-			if cooldown <= 0.0:
+			if is_boss:
+				var windup := maxf(0.0, float(enemy_attack_windups.get(enemy_id, 0.0)) - delta)
+				if windup > 0.0:
+					enemy_attack_windups[enemy_id] = windup
+					# A visible red flash warns the player before the heavy strike lands.
+					var boss_mesh := enemy.get_node_or_null("BossBody") as MeshInstance3D
+					if boss_mesh != null:
+						var flash := boss_mesh.material_override as StandardMaterial3D
+						if flash != null:
+							flash.emission_enabled = true
+							flash.emission = Color(0.55, 0.015, 0.01)
+				elif float(enemy_attack_windups.get(enemy_id, 0.0)) > 0.0:
+					var incoming_boss := 11 if boss_phase == 1 else 15
+					match current_difficulty:
+						"story": incoming_boss = 5 if boss_phase == 1 else 7
+						"hard": incoming_boss = 15 if boss_phase == 1 else 19
+						"extreme": incoming_boss = 21 if boss_phase == 1 else 26
+					if distance <= 3.25 and dodge_timer <= 0.0:
+						player_health = maxi(0, player_health - incoming_boss)
+						_set_hero_animation("hit_react", true)
+					enemy_attack_windups[enemy_id] = 0.0
+					cooldown = 1.15 if boss_phase == 1 else 0.78
+					var boss_mesh_after := enemy.get_node_or_null("BossBody") as MeshInstance3D
+					if boss_mesh_after != null:
+						var boss_material := boss_mesh_after.material_override as StandardMaterial3D
+						if boss_material != null:
+							boss_material.emission_enabled = false
+					_update_hud()
+					if player_health <= 0:
+						mission_label.text = _text("mission_failed")
+				elif cooldown <= 0.0:
+					enemy_attack_windups[enemy_id] = 0.68 if boss_phase == 1 else 0.48
+			elif cooldown <= 0.0:
 				var incoming := 8
 				match current_difficulty:
 					"story": incoming = 3
@@ -951,8 +995,6 @@ func _update_enemies(delta: float) -> void:
 					incoming = int(round(float(incoming) * 1.25))
 				elif role == "runner":
 					incoming = int(round(float(incoming) * 0.75))
-				if is_boss:
-					incoming = int(round(float(incoming) * 1.4))
 				if dodge_timer <= 0.0:
 					player_health = maxi(0, player_health - incoming)
 					_set_hero_animation("hit_react", true)
@@ -1009,6 +1051,8 @@ func _shoot() -> void:
 				enemy_hit_stun.erase(target_id)
 				enemy_is_boss.erase(target_id)
 				enemy_roles.erase(target_id)
+				enemy_boss_phases.erase(target_id)
+				enemy_attack_windups.erase(target_id)
 				target_body.queue_free()
 	_update_hud()
 
