@@ -36,7 +36,7 @@ jobs:
       - name: Verify combat audio, recoil and impact feedback
         run: godot --headless --path . --script res://tests/test_combat_feedback.gd
 
-      - name: Verify boss phase attack patterns
+      - name: Verify boss rage phases, attack patterns and telegraphs
         run: godot --headless --path . --script res://tests/test_boss_ai.gd
       - name: Verify tactical enemy role behavior
         run: godot --headless --path . --script res://tests/test_enemy_ai.gd
