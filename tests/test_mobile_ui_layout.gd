@@ -62,6 +62,7 @@ func _run_tests() -> void:
 		_check(control != null, control_name + " exists in landscape action cluster")
 		if control != null:
 			var rect := control.get_global_rect()
+			print("LAYOUT DEBUG viewport=", game.get_viewport().get_visible_rect(), " control=", control_name, " rect=", rect, " anchors=", [control.anchor_left, control.anchor_top, control.anchor_right, control.anchor_bottom], " offsets=", [control.offset_left, control.offset_top, control.offset_right, control.offset_bottom])
 			_check(Rect2(Vector2.ZERO, Vector2(1280, 720)).encloses(rect), control_name + " stays inside landscape safe bounds")
 			for other_rect in right_rects:
 				_check(not rect.intersects(other_rect), control_name + " does not overlap another action button")
