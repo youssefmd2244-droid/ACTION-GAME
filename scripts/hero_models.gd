@@ -140,6 +140,26 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 				anim.track_insert_key(track, anim.length * 0.34, Vector3(swing, 0, -0.18))
 				anim.track_insert_key(track, anim.length * 0.68, Vector3(0.25, 0, 0.08))
 				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "finisher_youssef" and pivot_name == "LeftArm":
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.28, Vector3(-0.35, 0.0, 0.48))
+				anim.track_insert_key(track, anim.length * 0.62, Vector3(0.32, 0.0, -0.24))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "finisher_togeet" and pivot_name == "LeftArm":
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.3, Vector3(-0.72, 0.0, 0.62))
+				anim.track_insert_key(track, anim.length * 0.66, Vector3(0.92, 0.0, -0.42))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "finisher_youssef" and pivot_name == "RightLeg":
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.42, Vector3(-0.24, 0.0, 0.0))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "finisher_togeet" and pivot_name.ends_with("Leg"):
+				var brace_sign := -1.0 if pivot_name == "LeftLeg" else 1.0
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.38, Vector3(brace_sign * 0.52, 0.0, 0.0))
+				anim.track_insert_key(track, anim.length * 0.78, Vector3(-brace_sign * 0.18, 0.0, 0.0))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
 			elif clip_name == "jump" and pivot_name.ends_with("Leg"):
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
 				anim.track_insert_key(track, anim.length * 0.38, Vector3(-0.48, 0, 0))
