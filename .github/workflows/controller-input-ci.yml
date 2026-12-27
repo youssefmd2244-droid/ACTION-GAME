@@ -31,5 +31,7 @@ jobs:
       - name: Verify hero combo and finisher animation clips
         run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
 
+      - name: Verify boss phase attack patterns
+        run: godot --headless --path . --script res://tests/test_boss_ai.gd
       - name: Main scene smoke test
         run: godot --headless --path . --quit-after 3
