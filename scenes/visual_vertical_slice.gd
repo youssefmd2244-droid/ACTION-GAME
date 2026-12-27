@@ -97,6 +97,15 @@ func _build_ground_and_road() -> void:
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_box(self, "Left_Sidewalk", Vector3(-8.0, 0.0, 0), Vector3(4.0, 0.3, 100), concrete)
 	_box(self, "Right_Sidewalk", Vector3(8.0, 0.0, 0), Vector3(4.0, 0.3, 100), concrete)
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Street_Walkable_Collision"
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(24.0, 0.4, 100.0)
+	floor_shape.shape = floor_box
+	floor_body.position = Vector3(0.0, -0.35, 0.0)
+	floor_body.add_child(floor_shape)
+	add_child(floor_body)
 	var marking := _material(Color(0.68, 0.61, 0.42), 0.62)
 	for z in range(-45, 50, 12):
 		_box(self, "Lane_Marking", Vector3(0, -0.012, float(z)), Vector3(0.12, 0.025, 4.5), marking)
