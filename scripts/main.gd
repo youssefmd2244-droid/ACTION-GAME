@@ -590,6 +590,7 @@ func _build_hud() -> void:
 	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
 	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
 	_add_action_button("SlideButton", "SLIDE", Vector2(-214, -306), _slide)
+	_add_action_button("ParryButton", "PARRY", Vector2(-214, -384), _parry)
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(132, 48)
@@ -1681,6 +1682,7 @@ func _restore_finisher_time_scale() -> void:
 
 
 func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
+	enemy_attack_cooldowns[boss_id] = cooldown
 	var attack_range := 2.35
 	var preferred_range := 3.0 if phase == 1 else 5.0
 	var windup := maxf(0.0, float(enemy_attack_windups.get(boss_id, 0.0)) - delta)
