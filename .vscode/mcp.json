@@ -2,17 +2,26 @@
   "servers": {
     "godot": {
       "type": "stdio",
+      "command": "${userHome}/.local/bin/godot",
+      "args": [],
+      "env": {
+        "GODOT_PATH": "${userHome}/.local/bin/godot",
+        "DEBUG": "true"
+      }
+    },
+    "godot-mcp": {
+      "type": "stdio",
       "command": "npx",
       "args": ["--yes", "@coding-solo/godot-mcp"],
       "env": {
-        "GODOT_PATH": "/home/codespace/.local/bin/godot",
+        "GODOT_PATH": "${userHome}/.local/bin/godot",
         "DEBUG": "true"
       }
     },
     "blender": {
       "type": "stdio",
-      "command": "${workspaceFolder}/.venv-blender-mcp/bin/blender-mcp-server",
-      "args": ["--profile", "compact"],
+      "command": "uvx",
+      "args": ["mcp-for-blender"],
       "env": {
         "BLENDER_BIN": "/usr/bin/blender",
         "BLENDER_MCP_HEADLESS": "1",
