@@ -1083,6 +1083,11 @@ func _set_cover_stance(enabled: bool) -> void:
 		collision.position.y = 0.575 if enabled else 0.9
 	if is_instance_valid(camera_pivot):
 		camera_pivot.position.y = 1.02 if enabled else 1.55
+	var model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	var active_model := player.get_node_or_null(model_name) as Node3D
+	if active_model != null:
+		active_model.scale = Vector3(1.0, 0.80, 1.0) if enabled else Vector3.ONE
+		active_model.position.y = -0.22 if enabled else 0.0
 	if is_instance_valid(hit_feedback_label):
 		hit_feedback_label.text = "IN COVER" if enabled else ""
 		hit_feedback_timer = 0.7 if enabled else 0.0
@@ -1122,6 +1127,7 @@ func _slide() -> void:
 	var move_dir := (player.global_transform.basis * Vector3(move_x, 0, move_z)).normalized()
 	if move_dir.length_squared() < 0.01:
 		move_dir = -player.global_transform.basis.z
+	_set_cover_stance(false)
 	slide_direction = move_dir
 	slide_timer = 0.58
 	slide_cooldown = 1.05
@@ -1186,7 +1192,7 @@ func _physics_process(delta: float) -> void:
 			_set_cover_stance(false)
 		else:
 			active_speed *= _cover_speed_multiplier()
-	var sprinting := Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
+	var sprinting := not cover_stance and Input.is_action_pressed("sprint") and direction.length_squared() > 0.01
 	if sprinting:
 		active_speed *= 1.45
 	if slide_timer > 0.0:
@@ -2023,6 +2029,7 @@ func _dodge() -> void:
 	var move_x := joystick_vector.x if joystick_mode else Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	var move_z := joystick_vector.y if joystick_mode else Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
 	var input_direction := (player.global_transform.basis * Vector3(move_x, 0, move_z)).normalized()
+	_set_cover_stance(false)
 	dodge_direction = input_direction if input_direction.length_squared() > 0.01 else -player.global_transform.basis.z
 	dodge_timer = 0.62 if player == hero_togeet else 0.55
 	hero_action_lock = dodge_timer
