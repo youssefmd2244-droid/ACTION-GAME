@@ -75,6 +75,11 @@ func _run_smoke_tests() -> void:
 					shutter_detail_found = true
 		_check(shop_sign_count == 8, "all eight Cairo shop fronts have signs")
 		_check(shutter_detail_found, "shop roller shutters have visible slat details")
+		var awning_found := false
+		for shop in cairo_district.get_children():
+			if str(shop.name).begins_with("ShopFront_") and shop.get_node_or_null("AwningStripe_00") != null:
+				awning_found = true
+		_check(awning_found, "Cairo shop fabric awnings have striped details")
 		var rooftop_found := false
 		for child in cairo_district.get_children():
 			if str(child.name).begins_with("CairoRooftopDetails_") and child.get_node_or_null("WaterTank") != null:
