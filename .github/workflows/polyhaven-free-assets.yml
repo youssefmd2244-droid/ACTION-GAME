@@ -1,6 +1,11 @@
 name: Free CC0 Asset Import (Poly Haven)
 
 on:
+  push:
+    branches:
+      - feature/cloud-3d-asset-pipeline
+    paths:
+      - ".github/workflows/polyhaven-free-assets.yml"
   workflow_dispatch:
     inputs:
       asset_ids:
@@ -37,8 +42,8 @@ jobs:
       - name: Download CC0 source assets and verify hashes
         run: |
           python3 tools/asset_pipeline/download_polyhaven.py \
-            --asset-ids "${{ inputs.asset_ids }}" \
-            --resolution "${{ inputs.resolution }}" \
+            --asset-ids "${{ inputs.asset_ids || 'ArmChair_01,BarberShopChair_01,Barrel_01,Barrel_02,boombox,boulder_01' }}" \
+            --resolution "${{ inputs.resolution || '1k' }}" \
             --out build/polyhaven
 
       - name: Convert Blender source models to GLB
