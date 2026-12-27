@@ -50,6 +50,24 @@ func _run() -> void:
 			push_error("Cafe interior floor geometry is missing.")
 			failures += 1
 
+	var pickups := district.find_children("*Pickup", "Area3D", true, false)
+	if pickups.size() != 2:
+		push_error("Cafe should contain exactly two supply pickups; got %d." % pickups.size())
+		failures += 1
+	var pickup_types: Array[String] = []
+	for pickup in pickups:
+		pickup_types.append(str(pickup.get_meta("pickup_type", "")))
+		var has_pickup_shape := false
+		for pickup_child in pickup.get_children():
+			if pickup_child is CollisionShape3D and pickup_child.shape != null:
+				has_pickup_shape = true
+		if not has_pickup_shape:
+			push_error("Supply pickup %s has no interaction collision." % pickup.name)
+			failures += 1
+	if not ("ammo" in pickup_types and "medkit" in pickup_types):
+		push_error("Cafe supplies must include both ammunition and a medkit.")
+		failures += 1
+
 	var collision_bodies := district.find_children("*_Collision", "StaticBody3D", true, false)
 	if collision_bodies.size() < 8:
 		push_error("Cairo district should include collision-backed shop facades and cover props.")

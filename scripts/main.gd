@@ -112,6 +112,7 @@ func _ready() -> void:
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
 	add_child(cairo_district)
+	_register_world_pickups()
 	_build_player()
 	_build_enemies()
 	_build_hud()
@@ -990,6 +991,40 @@ func _clear_enemies() -> void:
 	enemy_roles.clear()
 	enemy_boss_phases.clear()
 	enemy_attack_windups.clear()
+
+
+func _register_world_pickups() -> void:
+	for pickup_node in get_tree().get_nodes_in_group("gameplay_pickup"):
+		var pickup := pickup_node as Area3D
+		if pickup == null:
+			continue
+		var callback := Callable(self, "_on_world_pickup_body_entered").bind(pickup)
+		if not pickup.body_entered.is_connected(callback):
+			pickup.body_entered.connect(callback)
+
+
+func _on_world_pickup_body_entered(body: Node3D, pickup: Area3D) -> void:
+	if not game_started or body != player or not is_instance_valid(pickup):
+		return
+	var pickup_type := str(pickup.get_meta("pickup_type", ""))
+	var amount := maxi(0, int(pickup.get_meta("pickup_amount", 0)))
+	var collected := false
+	if pickup_type == "ammo" and reserve_ammo < 240:
+		var previous_reserve := reserve_ammo
+		reserve_ammo = mini(240, reserve_ammo + amount)
+		collected = reserve_ammo > previous_reserve
+	elif pickup_type == "medkit" and player_health < 100:
+		var previous_health := player_health
+		player_health = mini(100, player_health + amount)
+		collected = player_health > previous_health
+	if not collected:
+		return
+	pickup.queue_free()
+	_update_hud()
+	if is_instance_valid(hit_feedback_label):
+		hit_feedback_label.text = ("+" + str(amount) + (" ذخيرة" if pickup_type == "ammo" and current_locale.begins_with("ar") else " Ammo" if pickup_type == "ammo" else " صحة" if current_locale.begins_with("ar") else " Health"))
+		hit_feedback_timer = 1.5
+
 
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
