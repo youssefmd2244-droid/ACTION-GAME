@@ -31,6 +31,7 @@ var ammo := MAGAZINE_SIZE
 var reserve_ammo := 90
 var player_health := 100
 var enemy_health: Dictionary = {}
+var enemy_armor: Dictionary = {}
 var enemy_attack_cooldowns: Dictionary = {}
 var enemy_squad_attack_timer := 0.0
 var hit_feedback_timer := 0.0
@@ -511,14 +512,53 @@ func _build_enemies() -> void:
 		mat.roughness = 0.75
 		mesh.material_override = mat
 		enemy.add_child(mesh)
+		if role == "enforcer":
+			var armor_plate := MeshInstance3D.new()
+			armor_plate.name = "ArmorPlate"
+			var plate_mesh := BoxMesh.new()
+			plate_mesh.size = Vector3(0.58, 0.42, 0.16)
+			armor_plate.mesh = plate_mesh
+			armor_plate.position = Vector3(0.0, 1.18, -0.37)
+			var plate_material := StandardMaterial3D.new()
+			plate_material.albedo_color = Color(0.10, 0.13, 0.17)
+			plate_material.metallic = 0.78
+			plate_material.roughness = 0.32
+			armor_plate.material_override = plate_material
+			enemy.add_child(armor_plate)
 		enemy.set_meta("combat_role", role)
 		add_child(enemy)
 		enemies.append(enemy)
 		var enemy_id := enemy.get_instance_id()
 		enemy_roles[enemy_id] = role
 		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (2 if role == "enforcer" else 0)
+		enemy_armor[enemy_id] = 3 if role == "enforcer" else 0
 		enemy_attack_cooldowns[enemy_id] = 0.18 * i
 		enemy_attack_windups[enemy_id] = 0.0
+
+func _apply_enemy_damage(target: CharacterBody3D, damage: int) -> int:
+	var target_id := target.get_instance_id()
+	var remaining_damage := maxi(0, damage)
+	var armor_before := int(enemy_armor.get(target_id, 0))
+	if armor_before > 0 and remaining_damage > 0:
+		var absorbed := mini(armor_before, remaining_damage)
+		enemy_armor[target_id] = armor_before - absorbed
+		remaining_damage -= absorbed
+		if int(enemy_armor[target_id]) <= 0:
+			var armor_visual := target.get_node_or_null("ArmorPlate") as MeshInstance3D
+			if armor_visual == null:
+				armor_visual = target.get_node_or_null("BossArmorPlate") as MeshInstance3D
+			if armor_visual != null:
+				armor_visual.visible = false
+			var armor_body := target.get_node_or_null("BossBody") as MeshInstance3D
+			if armor_body != null and armor_body.material_override is StandardMaterial3D:
+				var exposed_material := (armor_body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+				exposed_material.albedo_color = Color(0.30, 0.12, 0.09)
+				exposed_material.roughness = 0.86
+				armor_body.material_override = exposed_material
+	if remaining_damage > 0:
+		enemy_health[target_id] = maxi(0, int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - remaining_damage)
+	return int(enemy_health.get(target_id, ENEMY_MAX_HEALTH))
+
 
 func _build_hud() -> void:
 	mission_marker = MeshInstance3D.new()
@@ -922,6 +962,7 @@ func _spawn_boss() -> void:
 	var chest := MeshInstance3D.new()
 	var chest_mesh := BoxMesh.new()
 	chest_mesh.size = Vector3(0.88, 0.62, 0.48)
+	chest.name = "BossArmorPlate"
 	chest.mesh = chest_mesh
 	chest.position = Vector3(0, 1.25, -0.02)
 	chest.material_override = armor
@@ -942,6 +983,7 @@ func _spawn_boss() -> void:
 	enemies.append(boss)
 	var boss_id := boss.get_instance_id()
 	enemy_health[boss_id] = 28
+	enemy_armor[boss_id] = 8
 	enemy_attack_cooldowns[boss_id] = 0.0
 	enemy_hit_stun[boss_id] = 0.0
 	enemy_is_boss[boss_id] = true
@@ -949,6 +991,7 @@ func _spawn_boss() -> void:
 	enemy_attack_windups[boss_id] = 0.0
 
 func _clear_enemies() -> void:
+	enemy_armor.clear()
 	for cover in get_tree().get_nodes_in_group("boss_cover"):
 		cover.queue_free()
 	for grenade_data in active_grenades:
@@ -966,7 +1009,8 @@ func _clear_enemies() -> void:
 			enemy.queue_free()
 	enemies.clear()
 	enemy_health.clear()
-	enemy_attack_cooldowns.clear()
+	enemy_armor.clear()
+	 enemy_attack_cooldowns.clear()
 	enemy_hit_stun.clear()
 	enemy_is_boss.clear()
 	enemy_roles.clear()
@@ -1468,18 +1512,19 @@ func _shoot() -> void:
 		if target_body != null and enemies.has(target_body):
 			_rumble_gamepads(0.18, 0.42, 0.10)
 			var target_id := target_body.get_instance_id()
-			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
-			enemy_health[target_id] = remaining_health
+			var armor_before := int(enemy_armor.get(target_id, 0))
+			var remaining_health := _apply_enemy_damage(target_body, 1)
 			var push := (target_body.global_position - player.global_position).normalized()
 			target_body.velocity.x = push.x * 4.2
 			target_body.velocity.z = push.z * 4.2
 			_spawn_impact_effect(hit.position, hit.normal)
 			enemy_hit_stun[target_id] = 0.18
-			hit_feedback_label.text = _text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
+			hit_feedback_label.text = ("ARMOR HIT  %d" % maxi(0, armor_before - 1)) if armor_before > 0 else (_text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH])
 			hit_feedback_timer = 0.45
 			if remaining_health <= 0:
 				enemies.erase(target_body)
 				enemy_health.erase(target_id)
+				enemy_armor.erase(target_id)
 				enemy_attack_cooldowns.erase(target_id)
 				enemy_hit_stun.erase(target_id)
 				enemy_is_boss.erase(target_id)
@@ -1842,9 +1887,11 @@ func _melee_attack(heavy: bool) -> void:
 	else:
 		damage = 2 if combo_stage == 3 else 1
 	var health_before := int(enemy_health.get(id, ENEMY_MAX_HEALTH))
-	var is_finisher := not is_boss and health_before <= damage
+	var armor_before := int(enemy_armor.get(id, 0))
+	var health_damage := maxi(0, damage - armor_before)
+	var is_finisher := not is_boss and armor_before <= damage and health_before <= health_damage
 	_set_hero_animation(("finisher_togeet" if is_togeet else "finisher_youssef") if is_finisher else clip, true)
-	enemy_health[id] = health_before - damage
+	_apply_enemy_damage(victim, damage)
 	_rumble_gamepads(0.28 if heavy or combo_stage == 3 else 0.16, 0.68 if is_togeet else 0.52, 0.16 if heavy else 0.11)
 	var knockback_strength := (7.0 if is_togeet else 5.5) if heavy else ((5.8 if is_togeet else 4.2) if combo_stage == 3 else (4.4 if is_togeet else 3.2))
 	var knockback := (victim.global_position - player.global_position).normalized()
@@ -1865,6 +1912,7 @@ func _melee_attack(heavy: bool) -> void:
 			hit_feedback_label.set_meta("finisher_feedback", true)
 			finisher_feedback_timer = 1.0
 		enemy_health.erase(id)
+		enemy_armor.erase(id)
 		enemy_attack_cooldowns.erase(id)
 		enemy_hit_stun.erase(id)
 		enemy_is_boss.erase(id)
@@ -2367,7 +2415,7 @@ func _parry() -> void:
 func _resolve_parry(enemy: CharacterBody3D, enemy_id: int, is_boss: bool) -> void:
 	parry_timer = 0.0
 	var counter_damage := 3 if is_boss else 2
-	enemy_health[enemy_id] = maxi(0, int(enemy_health.get(enemy_id, 0)) - counter_damage)
+	_apply_enemy_damage(enemy, counter_damage)
 	enemy_hit_stun[enemy_id] = 0.95 if is_boss else 0.75
 	enemy_attack_cooldowns[enemy_id] = 1.25
 	enemy_attack_windups[enemy_id] = 0.0
@@ -2380,6 +2428,7 @@ func _resolve_parry(enemy: CharacterBody3D, enemy_id: int, is_boss: bool) -> voi
 	if int(enemy_health[enemy_id]) <= 0:
 		enemies.erase(enemy)
 		enemy_health.erase(enemy_id)
+		enemy_armor.erase(enemy_id)
 		enemy_attack_cooldowns.erase(enemy_id)
 		enemy_hit_stun.erase(enemy_id)
 		enemy_is_boss.erase(enemy_id)
