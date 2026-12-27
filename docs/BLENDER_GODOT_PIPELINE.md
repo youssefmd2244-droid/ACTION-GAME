@@ -12,6 +12,10 @@ Generated models are staged at:
 
 `assets/generated/polyhaven/`
 
+The development branch currently includes these six converted CC0 scenes:
+`ArmChair_01.glb`, `BarberShopChair_01.glb`, `Barrel_01.glb`,
+`Barrel_02.glb`, `boombox.glb`, and `boulder_01.glb`.
+
 Godot 4 imports GLB files placed under the project directory as 3D scenes.
 The pipeline commits generated GLBs to
 `feature/cloud-3d-asset-pipeline`; after Godot imports them, gameplay scripts
