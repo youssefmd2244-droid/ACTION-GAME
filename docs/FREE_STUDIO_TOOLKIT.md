@@ -132,3 +132,14 @@ These are code/model projects, not guaranteed free hosted services. Running them
 ## License reminder
 
 "Open source" does not mean every asset, model checkpoint, plug-in, font, sound, or downloadable build is free for every use. Review the license at the exact upstream revision and the license of each downloaded asset/model separately. Keep attribution and license records with imported content.
+
+
+## Generated CC0 studio assets and mobile validation
+
+The isolated visual-slice workflow runs a Blender background pipeline that authors two assets:
+- cairo_runner.glb: a stylized humanoid mesh with an armature and Idle/Walk animation clips.
+- cairo_facade.glb: a modular Cairo facade with authored base-color and roughness texture maps.
+
+These are generated from the repository's own script, not downloaded third-party assets; their intended license is CC0. The workflow imports the GLBs in Godot 4.4.1, checks that the character animation clips and facade import, simulates a touch movement action, starts the scene headlessly, and uploads the generated GLBs as a 30-day workflow artifact. The generated binary assets are not committed to the repository by this workflow; download the artifact from a successful Actions run and place the files in assets/generated/ when promoting the tested build.
+
+The on-screen directional and sprint buttons are enabled on mobile, with right-side touch-drag camera control. The same actions are covered by a headless input smoke test. This is not a substitute for on-device Android testing: touch ergonomics, thermal behavior, GPU frame time, memory use, and export/install still require a real Android device.
