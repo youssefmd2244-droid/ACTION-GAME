@@ -370,12 +370,13 @@ func _switch_hero() -> void:
 	_update_hud()
 
 func _build_enemies() -> void:
-	# Three readable combat roles: fast pressure, durable pressure, and flankers.
-	var roles := ["runner", "enforcer", "flanker", "runner"]
+	# Four readable combat roles: fast pressure, durable pressure, flankers, and ranged snipers.
+	var roles := ["runner", "enforcer", "flanker", "sniper"]
 	var role_colors := {
 		"runner": Color(0.62, 0.12, 0.055),
 		"enforcer": Color(0.20, 0.23, 0.28),
-		"flanker": Color(0.48, 0.30, 0.08)
+		"flanker": Color(0.48, 0.30, 0.08),
+		"sniper": Color(0.18, 0.42, 0.58)
 	}
 	for i in range(4):
 		var role: String = roles[i % roles.size()]
@@ -406,7 +407,8 @@ func _build_enemies() -> void:
 		var enemy_id := enemy.get_instance_id()
 		enemy_roles[enemy_id] = role
 		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (2 if role == "enforcer" else 0)
-		enemy_attack_cooldowns[enemy_id] = 0.0
+		enemy_attack_cooldowns[enemy_id] = 0.18 * i
+		enemy_attack_windups[enemy_id] = 0.0
 
 func _build_hud() -> void:
 	mission_marker = MeshInstance3D.new()
@@ -1170,6 +1172,10 @@ func _update_enemies(delta: float) -> void:
 			enemy_attack_cooldowns[enemy_id] = float(enemy_attack_cooldowns.get(enemy_id, 0.0))
 			enemy.move_and_slide()
 			continue
+		if role == "sniper":
+			_update_sniper_ai(enemy, enemy_id, delta, distance, to_player, cooldown)
+			enemy.move_and_slide()
+			continue
 		var attack_range := 1.8 if role == "runner" else 2.15
 		var move_speed := 2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85)
 		if distance > attack_range:
@@ -1679,6 +1685,69 @@ func _restore_finisher_time_scale() -> void:
 	await get_tree().create_timer(0.075, true, false, true).timeout
 	Engine.time_scale = 1.0
 	finisher_pulse_active = false
+
+
+
+func _select_enemy_tactical_state(role: String, distance: float) -> String:
+	if role == "sniper":
+		if distance < 7.0:
+			return "retreat"
+		if distance > 12.0:
+			return "advance"
+		return "aim"
+	if role == "flanker":
+		return "flank" if distance > 2.3 else "attack"
+	var attack_range := 1.8 if role == "runner" else 2.15
+	return "advance" if distance > attack_range else "attack"
+
+
+func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float) -> void:
+	var state := _select_enemy_tactical_state("sniper", distance)
+	if state == "advance" or state == "retreat":
+		var direction := to_player.normalized()
+		if state == "retreat":
+			direction = -direction
+		sniper.velocity.x = direction.x * 2.0
+		sniper.velocity.z = direction.z * 2.0
+	else:
+		sniper.velocity.x = 0.0
+		sniper.velocity.z = 0.0
+	if distance > 0.1:
+		sniper.look_at(Vector3(player.global_position.x, sniper.global_position.y, player.global_position.z), Vector3.UP)
+	var windup := maxf(0.0, float(enemy_attack_windups.get(sniper_id, 0.0)) - delta)
+	if float(enemy_attack_windups.get(sniper_id, 0.0)) > 0.0:
+		if windup > 0.0:
+			enemy_attack_windups[sniper_id] = windup
+			var mesh := sniper.get_node_or_null("MeshInstance3D") as MeshInstance3D
+			if mesh != null and mesh.material_override is StandardMaterial3D:
+				var material := mesh.material_override as StandardMaterial3D
+				material.emission_enabled = true
+				material.emission = Color(0.04, 0.35, 0.85)
+			if is_instance_valid(hit_feedback_label):
+				hit_feedback_label.text = "SNIPER AIMING - DODGE!"
+				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
+			return
+		var damage := 9
+		match current_difficulty:
+			"story": damage = 4
+			"hard": damage = 14
+			"extreme": damage = 20
+		if distance <= 15.0 and dodge_timer <= 0.0:
+			player_health = maxi(0, player_health - damage)
+			_rumble_gamepads(0.28, 0.68, 0.16)
+			_set_hero_animation("hit_react", true)
+		enemy_attack_windups[sniper_id] = 0.0
+		enemy_attack_cooldowns[sniper_id] = 2.35
+		var mesh_after := sniper.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if mesh_after != null and mesh_after.material_override is StandardMaterial3D:
+			(mesh_after.material_override as StandardMaterial3D).emission_enabled = false
+		_update_hud()
+		if player_health <= 0:
+			mission_label.text = _text("mission_failed")
+		return
+	if state == "aim" and cooldown <= 0.0:
+		enemy_attack_windups[sniper_id] = 0.92
+		enemy_attack_cooldowns[sniper_id] = 2.35
 
 
 func _select_boss_attack_kind(phase: int, attack_count: int, distance: float) -> String:
