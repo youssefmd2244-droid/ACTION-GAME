@@ -60,9 +60,14 @@ def main():
         for name, item in entries:
             if not isinstance(item, dict) or not item.get("url"):
                 continue
-            filename = pathlib.Path(name).name
-            digest = download(item["url"], target / filename, item.get("md5"))
-            downloaded.append({"file": filename, "md5": digest, "url": item["url"]})
+            # Preserve Poly Haven's relative directory structure so Blender can
+            # resolve linked textures and other files beside the .blend source.
+            relative = pathlib.PurePosixPath(str(name).replace("\\", "/"))
+            if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+                raise ValueError(f"Unsafe dependency path for {asset_id}: {name}")
+            destination = target.joinpath(*relative.parts)
+            digest = download(item["url"], destination, item.get("md5"))
+            downloaded.append({"file": relative.as_posix(), "md5": digest, "url": item["url"]})
         manifest.append({
             "provider": "Poly Haven", "asset_id": asset_id,
             "name": info.get("name", asset_id), "source": f"https://polyhaven.com/a/{asset_id}",
