@@ -1161,17 +1161,19 @@ func _update_enemies(delta: float) -> void:
 			enemy.move_and_slide()
 			continue
 		var role := String(enemy_roles.get(enemy_id, "runner"))
-		var boss_phase := int(enemy_boss_phases.get(enemy_id, 1)) if is_boss else 0
 		if is_boss:
 			var boss_hp := int(enemy_health.get(enemy_id, 28))
-			boss_phase = 2 if boss_hp <= 14 else 1
+			var boss_phase := 2 if boss_hp <= 14 else 1
 			enemy_boss_phases[enemy_id] = boss_phase
-		var attack_range := 2.35 if is_boss else (1.8 if role == "runner" else 2.15)
-		var move_speed := (1.25 if boss_phase == 1 else 1.85) if is_boss else (2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85))
+			_update_boss_ai(enemy, enemy_id, delta, distance, to_player, cooldown, boss_phase)
+			enemy_attack_cooldowns[enemy_id] = float(enemy_attack_cooldowns.get(enemy_id, 0.0))
+			enemy.move_and_slide()
+			continue
+		var attack_range := 1.8 if role == "runner" else 2.15
+		var move_speed := 2.55 if role == "runner" else (1.15 if role == "enforcer" else 1.85)
 		if distance > attack_range:
 			var direction: Vector3 = to_player.normalized()
-			if role == "flanker" and not is_boss:
-				# Circle the target instead of following the same straight line.
+			if role == "flanker":
 				var side := Vector3(-direction.z, 0.0, direction.x)
 				direction = (direction * 0.72 + side * 0.68).normalized()
 			enemy.velocity.x = direction.x * move_speed
@@ -1181,42 +1183,7 @@ func _update_enemies(delta: float) -> void:
 		else:
 			enemy.velocity.x = 0.0
 			enemy.velocity.z = 0.0
-			if is_boss:
-				var windup := maxf(0.0, float(enemy_attack_windups.get(enemy_id, 0.0)) - delta)
-				if windup > 0.0:
-					enemy_attack_windups[enemy_id] = windup
-					# A visible red flash warns the player before the heavy strike lands.
-					var boss_mesh := enemy.get_node_or_null("BossBody") as MeshInstance3D
-					if boss_mesh != null:
-						var flash := boss_mesh.material_override as StandardMaterial3D
-						if flash != null:
-							flash.emission_enabled = true
-							flash.emission = Color(0.55, 0.015, 0.01)
-				elif float(enemy_attack_windups.get(enemy_id, 0.0)) > 0.0:
-					var incoming_boss := 11 if boss_phase == 1 else 15
-					match current_difficulty:
-						"story": incoming_boss = 5 if boss_phase == 1 else 7
-						"hard": incoming_boss = 15 if boss_phase == 1 else 19
-						"extreme": incoming_boss = 21 if boss_phase == 1 else 26
-					if distance <= 3.25 and parry_timer > 0.0:
-						_resolve_parry(enemy, enemy_id, true)
-					elif distance <= 3.25 and dodge_timer <= 0.0:
-						player_health = maxi(0, player_health - incoming_boss)
-						_rumble_gamepads(0.45, 0.82, 0.24)
-						_set_hero_animation("hit_react", true)
-					enemy_attack_windups[enemy_id] = 0.0
-					cooldown = 1.15 if boss_phase == 1 else 0.78
-					var boss_mesh_after := enemy.get_node_or_null("BossBody") as MeshInstance3D
-					if boss_mesh_after != null:
-						var boss_material := boss_mesh_after.material_override as StandardMaterial3D
-						if boss_material != null:
-							boss_material.emission_enabled = false
-					_update_hud()
-					if player_health <= 0:
-						mission_label.text = _text("mission_failed")
-				elif cooldown <= 0.0:
-					enemy_attack_windups[enemy_id] = 0.68 if boss_phase == 1 else 0.48
-			elif cooldown <= 0.0:
+			if cooldown <= 0.0:
 				var incoming := 8
 				match current_difficulty:
 					"story": incoming = 3
@@ -1711,6 +1678,78 @@ func _restore_finisher_time_scale() -> void:
 	await get_tree().create_timer(0.075, true, false, true).timeout
 	Engine.time_scale = 1.0
 	finisher_pulse_active = false
+
+
+func _update_boss_ai(boss: CharacterBody3D, boss_id: int, delta: float, distance: float, to_player: Vector3, cooldown: float, phase: int) -> void:
+	var attack_range := 2.35
+	var preferred_range := 3.0 if phase == 1 else 5.0
+	var windup := maxf(0.0, float(enemy_attack_windups.get(boss_id, 0.0)) - delta)
+	var attack_kind := String(boss.get_meta("next_attack_kind", "slam"))
+	var attack_active := float(enemy_attack_windups.get(boss_id, 0.0)) > 0.0
+	if not attack_active and distance > attack_range:
+		var direction := to_player.normalized()
+		if phase == 2 and distance < 8.0:
+			# Phase two deliberately holds a medium range to bait a shockwave dodge.
+			direction = -direction if distance < preferred_range - 0.8 else Vector3.ZERO
+		boss.velocity.x = direction.x * (1.25 if phase == 1 else 1.9)
+		boss.velocity.z = direction.z * (1.25 if phase == 1 else 1.9)
+		if direction.length_squared() > 0.01:
+			boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
+	else:
+		boss.velocity.x = 0.0
+		boss.velocity.z = 0.0
+		boss.look_at(Vector3(player.global_position.x, boss.global_position.y, player.global_position.z), Vector3.UP)
+	if attack_active:
+		if windup > 0.0:
+			enemy_attack_windups[boss_id] = windup
+			var warning_body := boss.get_node_or_null("BossBody") as MeshInstance3D
+			if warning_body != null:
+				var warning_material := warning_body.material_override as StandardMaterial3D
+				if warning_material != null:
+					warning_material.emission_enabled = true
+					warning_material.emission = Color(0.9, 0.025, 0.008) if attack_kind == "shockwave" else Color(0.55, 0.015, 0.01)
+			if attack_kind == "shockwave" and is_instance_valid(hit_feedback_label):
+				hit_feedback_label.text = "DODGE THE SHOCKWAVE!"
+				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
+			return
+		var damage := 11 if phase == 1 else (13 if attack_kind == "shockwave" else 15)
+		match current_difficulty:
+			"story": damage = 5 if phase == 1 else (6 if attack_kind == "shockwave" else 7)
+			"hard": damage = 15 if phase == 1 else (17 if attack_kind == "shockwave" else 19)
+			"extreme": damage = 21 if phase == 1 else (23 if attack_kind == "shockwave" else 26)
+		var reach := 3.25 if attack_kind == "slam" else 7.0
+		if distance <= reach:
+			if attack_kind == "slam" and distance <= 3.25 and parry_timer > 0.0:
+				_resolve_parry(boss, boss_id, true)
+			elif dodge_timer <= 0.0:
+				player_health = maxi(0, player_health - damage)
+				_rumble_gamepads(0.48, 0.88, 0.25)
+				_set_hero_animation("hit_react", true)
+		enemy_attack_windups[boss_id] = 0.0
+		enemy_attack_cooldowns[boss_id] = 1.15 if phase == 1 else 0.92
+		var body_after := boss.get_node_or_null("BossBody") as MeshInstance3D
+		if body_after != null:
+			var material_after := body_after.material_override as StandardMaterial3D
+			if material_after != null:
+				material_after.emission_enabled = false
+		_update_hud()
+		if player_health <= 0:
+			mission_label.text = _text("mission_failed")
+		return
+	if cooldown <= 0.0 and distance <= (3.8 if phase == 1 else 7.5):
+		var next_kind := "slam"
+		if phase == 2:
+			var attack_count := int(boss.get_meta("attack_count", 0))
+			next_kind = "shockwave" if attack_count % 2 == 1 and distance > 3.8 else "slam"
+			boss.set_meta("attack_count", attack_count + 1)
+		boss.set_meta("next_attack_kind", next_kind)
+		enemy_attack_windups[boss_id] = (0.68 if next_kind == "slam" else 0.95) if phase == 1 else (0.48 if next_kind == "slam" else 0.82)
+		var telegraph := boss.get_node_or_null("BossBody") as MeshInstance3D
+		if telegraph != null:
+			var telegraph_material := telegraph.material_override as StandardMaterial3D
+			if telegraph_material != null:
+				telegraph_material.emission_enabled = true
+				telegraph_material.emission = Color(0.55, 0.015, 0.01)
 
 func _parry() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or parry_cooldown > 0.0 or dodge_timer > 0.0 or slide_timer > 0.0:
