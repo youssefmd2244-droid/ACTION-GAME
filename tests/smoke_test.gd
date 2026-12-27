@@ -45,12 +45,12 @@ func _run_smoke_tests() -> void:
 	if controls != null:
 		for control_name in ["VirtualJoystick", "MovementModeButton", "HeroSwitchButton", "FireButton", "ReloadButton", "JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton"]:
 			_check(controls.get_node_or_null(control_name) != null, "mobile control exists: " + control_name)
-	_check(controls.get_node_or_null("BossHealthBar") != null or game.get("boss_health_bar") != null, "boss health bar is created")
 		var joystick := controls.get_node("VirtualJoystick") as Control
 		game.call("_toggle_movement_mode")
 		_check(joystick.visible, "joystick mode can be enabled")
 		game.call("_toggle_movement_mode")
 		_check(not joystick.visible, "D-pad mode can be restored")
+	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
 	_check(locale_file != null, "localization file opens")
