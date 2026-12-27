@@ -83,3 +83,6 @@
 - [دليل العالم الفني وPrompts والبيئات لـGodot 4](WORLD_ART_BIBLE_GODOT4_AR.md)
 - الخطة تحول أفكار ملفات Astra Game Kit و10 Prompts وSketch to Shooter إلى مسار Godot 4 مناسب للموبايل، مع أحياء القاهرة الثلاثة ومستويات جودة ورسومات قابلة للتدرج.
 - هذه خطة إنتاج؛ العالم الحالي ما زال Blockout ولا تمثل الصور المرجعية مجسمات جاهزة.
+
+## خطة إصدارات المنصات
+- [مصفوفة الإصدارات ومتطلبات Android وWindows وLinux وmacOS وPlayStation وXbox](PLATFORM_RELEASE_MATRIX_AR.md)
