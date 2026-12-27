@@ -1,17 +1,19 @@
 name: Cloud MCP configuration validation
 
 on:
-  pull_request:
+  push:
+    branches: [main, feature/complete-cloud-mcp-bootstrap]
     paths:
       - '.devcontainer/**'
       - '.vscode/mcp.json'
-      - 'CLOUD_DEVELOPMENT_ANDROID_AR.md'
-  push:
+      - '.github/workflows/cloud-mcp-validation.yml'
+  pull_request:
     branches: [main]
     paths:
       - '.devcontainer/**'
       - '.vscode/mcp.json'
-      - 'CLOUD_DEVELOPMENT_ANDROID_AR.md'
+      - '.github/workflows/cloud-mcp-validation.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,13 +25,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate bootstrap shell syntax
         run: bash -n .devcontainer/bootstrap.sh
-      - name: Validate MCP and Blender policy JSON
+      - name: Validate JSON configuration
         run: |
           python -m json.tool .vscode/mcp.json >/dev/null
+          python -m json.tool .devcontainer/devcontainer.json >/dev/null
           python -m json.tool .devcontainer/blender-mcp-policy.json >/dev/null
-      - name: Verify required project files
+      - name: Verify reproducible tool configuration
         run: |
-          test -f project.godot
-          grep -q '4.4.1' .devcontainer/bootstrap.sh
+          grep -q 'GODOT_VERSION="4.4.1"' .devcontainer/bootstrap.sh
+          grep -q 'blender-mcp-server==0.5.0' .devcontainer/bootstrap.sh
+          grep -q 'test -x "$VENV/bin/blender-mcp-server"' .devcontainer/bootstrap.sh
+          grep -q '"@coding-solo/godot-mcp"' .vscode/mcp.json
           grep -q 'BLENDER_MCP_HEADLESS' .vscode/mcp.json
           grep -q '"allow_python": false' .devcontainer/blender-mcp-policy.json
