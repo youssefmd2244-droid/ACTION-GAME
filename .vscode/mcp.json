@@ -2,8 +2,8 @@
   "servers": {
     "godot": {
       "type": "stdio",
-      "command": "${userHome}/.local/bin/godot",
-      "args": ["--headless", "--path", "${workspaceFolder}", "--editor", "--quit"],
+      "command": "npx",
+      "args": ["--yes", "@coding-solo/godot-mcp"],
       "env": {
         "GODOT_PATH": "${userHome}/.local/bin/godot",
         "DEBUG": "true"
