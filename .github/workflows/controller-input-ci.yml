@@ -33,6 +33,9 @@ jobs:
       - name: Verify hero-specific locomotion profiles
         run: godot --headless --path . --script res://tests/test_locomotion_profiles.gd
 
+      - name: Verify combat audio, recoil and impact feedback
+        run: godot --headless --path . --script res://tests/test_combat_feedback.gd
+
       - name: Verify boss phase attack patterns
         run: godot --headless --path . --script res://tests/test_boss_ai.gd
       - name: Verify tactical enemy role behavior
