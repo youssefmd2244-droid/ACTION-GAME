@@ -953,7 +953,7 @@ func _reload_weapon() -> void:
 		status_label.text = _text("reload") + "..."
 
 func _shoot() -> void:
-	if not game_started or mission_dialogue_active or not mission_phase in ["combat", "boss"] or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
+	if not game_started or mission_dialogue_active or not (mission_phase in ["combat", "boss"]) or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
 	hero_action_lock = 0.26
@@ -969,24 +969,24 @@ func _shoot() -> void:
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
-		var target: Object = hit.collider
-		if target is CharacterBody3D and enemies.has(target):
-			var target_id := target.get_instance_id()
+		var target_body := hit.collider as CharacterBody3D
+		if target_body != null and enemies.has(target_body):
+			var target_id := target_body.get_instance_id()
 			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
 			enemy_health[target_id] = remaining_health
-			var push := (target.global_position - player.global_position).normalized()
-			target.velocity.x = push.x * 2.8
-			target.velocity.z = push.z * 2.8
+			var push := (target_body.global_position - player.global_position).normalized()
+			target_body.velocity.x = push.x * 2.8
+			target_body.velocity.z = push.z * 2.8
 			enemy_hit_stun[target_id] = 0.18
 			hit_feedback_label.text = _text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
 			hit_feedback_timer = 0.45
 			if remaining_health <= 0:
-				enemies.erase(target)
+				enemies.erase(target_body)
 				enemy_health.erase(target_id)
 				enemy_attack_cooldowns.erase(target_id)
 				enemy_hit_stun.erase(target_id)
 				enemy_is_boss.erase(target_id)
-				target.queue_free()
+				target_body.queue_free()
 	_update_hud()
 
 func _process(delta: float) -> void:
@@ -1117,7 +1117,7 @@ func _continue_game() -> void:
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary or not int(data.get("version", 0)) in [1, 2]:
+	if not data is Dictionary or not (int(data.get("version", 0)) in [1, 2]):
 		status_label.text = "Save data is invalid or unsupported."
 		return
 	var p: Array = data.get("position", [0, 1, 8])
@@ -1219,7 +1219,7 @@ func _open_settings() -> void:
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
-	if not game_started or not mission_phase in ["combat", "boss"] or melee_cooldown > 0.0 or slide_timer > 0.0:
+	if not game_started or not (mission_phase in ["combat", "boss"]) or melee_cooldown > 0.0 or slide_timer > 0.0:
 		return
 	if heavy:
 		combo_stage = 0
