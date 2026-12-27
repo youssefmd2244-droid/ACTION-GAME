@@ -28,5 +28,8 @@ jobs:
       - name: Verify keyboard, mouse and gamepad mappings
         run: godot --headless --path . --script res://tests/test_input_actions.gd
 
+      - name: Verify hero combo and finisher animation clips
+        run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
+
       - name: Main scene smoke test
         run: godot --headless --path . --quit-after 3
