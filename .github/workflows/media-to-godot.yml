@@ -1,0 +1,51 @@
+name: Free Media to Godot Assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/cloud-3d-asset-pipeline
+    paths:
+      - "assets/incoming/media/**"
+      - "tools/asset_pipeline/media_to_godot.py"
+      - ".github/workflows/media-to-godot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  convert-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/cloud-3d-asset-pipeline
+
+      - name: Install free CPU conversion tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --user --break-system-packages Pillow
+          ffmpeg -version | head -n 1
+          python3 --version
+
+      - name: Convert images and videos to Godot-ready scenes
+        run: |
+          mkdir -p assets/incoming/media
+          python3 tools/asset_pipeline/media_to_godot.py \
+            --input assets/incoming/media \
+            --output build/media-to-godot \
+            --godot-root res://assets/generated \
+            --fps 10 \
+            --max-width 512 \
+            --columns 10
+
+      - name: Upload Godot scenes, atlases and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: cairo-shadows-media-to-godot
+          path: build/media-to-godot/
+          if-no-files-found: error
+          retention-days: 14
