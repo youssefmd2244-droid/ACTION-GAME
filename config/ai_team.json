@@ -335,5 +335,21 @@
     "tool_discovery": "Search skills, GitHub and official documentation; review compatibility, license, security, cost and cloud support before activation",
     "main_branch_protection": "Never modify or merge main without explicit owner approval",
     "runtime_lock": "Godot 4.4.1 Android until separately approved migration passes compatibility and physical-device validation"
-  }
+  },
+  "vendored_skills": [
+    {
+      "id": "game-designer",
+      "path": ".github/skills/game-designer/SKILL.md",
+      "source": "https://github.com/setcodes/gamedev-skills/tree/main/skills/game-designer",
+      "source_revision": "bd0a6d47a995d655501db76d570f9a53bfaeab32",
+      "license": "MIT"
+    },
+    {
+      "id": "godot-gamedev",
+      "path": ".github/skills/godot-gamedev/SKILL.md",
+      "source": "https://github.com/setcodes/gamedev-skills/tree/main/skills/godot-gamedev",
+      "source_revision": "0263a40380d02cb0176e04261dc27381de3753eb",
+      "license": "MIT"
+    }
+  ]
 }
