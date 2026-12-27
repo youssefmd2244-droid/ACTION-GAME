@@ -98,6 +98,23 @@
       "integration": "optional_character_rig_repair_before_glb_intake",
       "execution": "external_model_environment",
       "status": "evaluation_only"
+    },
+    {
+      "id": "bloodshot",
+      "name": "Bloodshot (Anomaly)",
+      "role": "code-first cinematic rendering, motion graphics, procedural 3D shots, simulations and static prop prototyping",
+      "upstream": "https://github.com/anomalyco/bloodshot",
+      "pinned_commit": "fdb63f553a41497c4aac94d79197ad6786ad1d55",
+      "license": "MIT",
+      "integration": "pinned Git submodule at vendor/bloodshot; project-authored Blood films live under cinematics/bloodshot; rendered video is a cinematic deliverable; static GLB export may enter the existing reviewed asset-intake lane",
+      "execution": "Linux x86_64 source build after upstream dependencies are installed; Windows support is experimental",
+      "status": "source_pinned_in_submodule_not_yet_built_or_runtime_integrated",
+      "constraints": [
+        "Bloodshot is not a replacement for Godot or a real-time gameplay engine.",
+        "Documented GLB export is for static instances; do not assume rigged character animation export.",
+        "Rendered video and static GLB props require separate review and Godot/mobile compatibility tests.",
+        "Do not automatically import or promote output into gameplay scenes."
+      ]
     }
   ],
   "handoff": {
@@ -112,6 +129,10 @@
       "animation_retarget",
       "Godot_4_4_1_import",
       "Android_memory_and_frame_time"
+    ],
+    "bloodshot_notes": [
+      "Use rendered video for reviewed pre-rendered cinematic sequences only after Android codec/performance testing.",
+      "Use static GLB export for prop prototypes; rigged characters and animation require a separate validated DCC/retarget pipeline."
     ]
   },
   "non_goals": [
