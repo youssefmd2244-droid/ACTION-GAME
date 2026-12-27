@@ -561,6 +561,7 @@ func _build_hud() -> void:
 	movement_mode_button.name = "MovementModeButton"
 	movement_mode_button.text = _text("dpad")
 	movement_mode_button.custom_minimum_size = Vector2(118, 38)
+	movement_mode_button.size = Vector2(118, 38)
 	movement_mode_button.anchor_left = 0.0
 	movement_mode_button.anchor_right = 0.0
 	movement_mode_button.anchor_top = 1.0
@@ -572,6 +573,7 @@ func _build_hud() -> void:
 	hero_switch_button.name = "HeroSwitchButton"
 	hero_switch_button.text = _text("switch_hero")
 	hero_switch_button.custom_minimum_size = Vector2(104, 42)
+	hero_switch_button.size = Vector2(104, 42)
 	hero_switch_button.anchor_left = 0.5
 	hero_switch_button.anchor_right = 0.5
 	hero_switch_button.anchor_top = 1.0
@@ -581,6 +583,7 @@ func _build_hud() -> void:
 
 	var fire := Button.new()
 	fire.custom_minimum_size = Vector2(104, 104)
+	fire.size = Vector2(104, 104)
 	fire.anchor_left = 1.0
 	fire.anchor_right = 1.0
 	fire.anchor_top = 1.0
@@ -594,6 +597,7 @@ func _build_hud() -> void:
 
 	var reload := Button.new()
 	reload.custom_minimum_size = Vector2(76, 52)
+	reload.size = Vector2(76, 52)
 	reload.anchor_left = 1.0
 	reload.anchor_right = 1.0
 	reload.anchor_top = 1.0
@@ -613,6 +617,7 @@ func _build_hud() -> void:
 
 	var slow := Button.new()
 	slow.custom_minimum_size = Vector2(84, 44)
+	slow.size = Vector2(84, 44)
 	slow.anchor_left = 1.0
 	slow.anchor_right = 1.0
 	slow.anchor_top = 1.0
@@ -627,6 +632,7 @@ func _build_hud() -> void:
 	pause_button.name = "MobilePauseButton"
 	pause_button.text = "Ⅱ"
 	pause_button.custom_minimum_size = Vector2(54, 48)
+	pause_button.size = Vector2(54, 48)
 	pause_button.anchor_left = 1.0
 	pause_button.anchor_right = 1.0
 	pause_button.position = Vector2(-72, 18)
@@ -643,18 +649,10 @@ func _build_hud() -> void:
 	for control_name in ["JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton", "ParryButton", "CoverButton"]:
 		var action_control := controls_layer.get_node(control_name) as Control
 		_mark_mobile_control(action_control)
+	_mark_mobile_control(fire)
 	get_viewport().size_changed.connect(_layout_mobile_controls)
 	_layout_mobile_controls()
 
-	_mark_mobile_control(virtual_joystick)
-	_mark_mobile_control(movement_mode_button)
-	_mark_mobile_control(hero_switch_button)
-	_mark_mobile_control(fire)
-	_mark_mobile_control(reload)
-	_mark_mobile_control(slow)
-	_mark_mobile_control(pause_button)
-	get_viewport().size_changed.connect(_layout_mobile_controls)
-	_layout_mobile_controls()
 
 func _mark_mobile_control(control: Control) -> void:
 	control.set_meta("mobile_control", true)
@@ -671,7 +669,7 @@ func _layout_mobile_controls() -> void:
 	var height := viewport_size.y
 	if width <= 0.0 or height <= 0.0:
 		return
-	var scale_factor := clampf(minf(width / 1280.0, height / 720.0), 0.78, 1.0)
+	var scale_factor := _mobile_ui_scale_for_size(viewport_size)
 	var left_margin := 28.0 * scale_factor
 	var bottom_margin := 24.0 * scale_factor
 	var right_margin := 28.0 * scale_factor
@@ -713,6 +711,7 @@ func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> 
 	button.set_meta("movement_button", true)
 	button.text = caption
 	button.custom_minimum_size = Vector2(64, 64)
+	button.size = Vector2(64, 64)
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.position = Vector2(20, -20) + offset
@@ -1129,6 +1128,7 @@ func _add_action_button(node_name: String, caption: String, offset: Vector2, cal
 	button.name = node_name
 	button.text = caption
 	button.custom_minimum_size = Vector2(96, 58)
+	button.size = Vector2(96, 58)
 	button.anchor_left = 1.0
 	button.anchor_right = 1.0
 	button.anchor_top = 1.0
