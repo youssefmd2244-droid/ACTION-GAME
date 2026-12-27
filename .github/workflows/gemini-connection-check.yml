@@ -13,13 +13,13 @@ permissions:
 
 jobs:
   gemini-smoke-test:
-    name: Verify Gemini API credentials
+    name: Verify Gemini API credentials and generation
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
-      - name: Send a minimal authenticated Gemini request with transient retries
+      - name: Authenticate, discover an available model, and generate a tiny response
         shell: bash
         run: |
           python3 - <<'PY'
@@ -35,62 +35,81 @@ jobs:
               print("GEMINI_SECRET_MISSING: Add repository secret GEMINI_API_KEY.")
               sys.exit(1)
 
-          models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
-          retryable = {429, 500, 502, 503, 504}
+          headers = {"x-goog-api-key": api_key}
+          list_request = urllib.request.Request(
+              "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
+              headers=headers,
+              method="GET"
+          )
+          try:
+              with urllib.request.urlopen(list_request, timeout=45) as response:
+                  model_data = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as error:
+              print(f"GEMINI_AUTH_OR_API_ERROR: HTTP {error.code} while listing models.")
+              sys.exit(1)
+          except (urllib.error.URLError, TimeoutError) as error:
+              print(f"GEMINI_NETWORK_ERROR during authentication check: {type(error).__name__}")
+              sys.exit(1)
 
-          for model in models:
-              url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-              payload = {
-                  "contents": [
-                      {"role": "user", "parts": [{"text": "Reply with exactly GEMINI_CONNECTION_OK"}]}
-                  ],
-                  "generationConfig": {"temperature": 0, "maxOutputTokens": 16}
-              }
-              request = urllib.request.Request(
-                  url,
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers={
-                      "Content-Type": "application/json",
-                      "x-goog-api-key": api_key
-                  },
-                  method="POST"
-              )
+          models = model_data.get("models", [])
+          if not models:
+              print("GEMINI_AUTH_OK_BUT_NO_MODELS: The key was accepted, but no models were returned.")
+              sys.exit(1)
+          print("GEMINI_AUTH_OK: Google accepted the API key.")
 
-              for attempt in range(1, 4):
-                  try:
-                      with urllib.request.urlopen(request, timeout=35) as response:
-                          result = json.loads(response.read().decode("utf-8"))
-                      candidates = result.get("candidates", [])
-                      parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-                      if not any(part.get("text") for part in parts):
-                          print(f"GEMINI_RESPONSE_INVALID: {model} returned no text.")
-                          sys.exit(1)
-                      print(f"GEMINI_CONNECTION_OK: Authenticated request succeeded with {model}.")
-                      sys.exit(0)
-                  except urllib.error.HTTPError as error:
-                      code = error.code
-                      if code in retryable and attempt < 3:
-                          delay = attempt * 5
-                          print(f"GEMINI_TEMPORARY_HTTP_{code}: retry {attempt}/2 after {delay}s.")
-                          time.sleep(delay)
-                          continue
-                      if code in {404, 503, 504}:
-                          print(f"GEMINI_MODEL_UNAVAILABLE_OR_BUSY: {model}, HTTP {code}; trying fallback if available.")
-                          break
-                      print(f"GEMINI_API_HTTP_ERROR: HTTP {code}. Check key validity, API access, and quota.")
-                      sys.exit(1)
-                  except urllib.error.URLError as error:
-                      if attempt < 3:
-                          delay = attempt * 5
-                          print(f"GEMINI_NETWORK_RETRY: attempt {attempt}/2 after {delay}s.")
-                          time.sleep(delay)
-                          continue
-                      print(f"GEMINI_NETWORK_ERROR: {error.reason}")
-                      sys.exit(1)
-                  except (TimeoutError, json.JSONDecodeError, KeyError, TypeError) as error:
-                      print(f"GEMINI_TEST_ERROR: {type(error).__name__}")
-                      sys.exit(1)
+          preferred = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.7-flash"]
+          available = {}
+          for item in models:
+              name = item.get("name", "")
+              methods = item.get("supportedGenerationMethods", [])
+              short_name = name.removeprefix("models/")
+              if "generateContent" in methods:
+                  available[short_name] = True
+          model = next((name for name in preferred if name in available), None)
+          if not model:
+              print("GEMINI_AUTH_OK_BUT_NO_TEST_MODEL: No preferred generateContent model was listed.")
+              sys.exit(1)
 
-          print("GEMINI_CONNECTION_FAILED: All tested models were unavailable or busy. The secret was present, but authentication was not confirmed.")
-          sys.exit(1)
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+          payload = {
+              "contents": [{"role": "user", "parts": [{"text": "Reply with exactly GEMINI_CONNECTION_OK"}]}],
+              "generationConfig": {"temperature": 0, "maxOutputTokens": 16}
+          }
+          request = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={**headers, "Content-Type": "application/json"},
+              method="POST"
+          )
+
+          for attempt in range(1, 4):
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      result = json.loads(response.read().decode("utf-8"))
+                  candidates = result.get("candidates", [])
+                  parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+                  if not any(part.get("text") for part in parts):
+                      print(f"GEMINI_RESPONSE_INVALID: {model} returned no text.")
+                      sys.exit(1)
+                  print(f"GEMINI_CONNECTION_OK: Authenticated generation succeeded with {model}.")
+                  sys.exit(0)
+              except urllib.error.HTTPError as error:
+                  if error.code in {429, 500, 502, 503, 504} and attempt < 3:
+                      delay = attempt * 8
+                      print(f"GEMINI_TEMPORARY_HTTP_{error.code}: retry {attempt}/2 after {delay}s.")
+                      time.sleep(delay)
+                      continue
+                  print(f"GEMINI_GENERATION_ERROR: HTTP {error.code}; authentication was already confirmed.")
+                  sys.exit(1)
+              except (urllib.error.URLError, TimeoutError) as error:
+                  if attempt < 3:
+                      delay = attempt * 8
+                      print(f"GEMINI_NETWORK_RETRY: attempt {attempt}/2 after {delay}s.")
+                      time.sleep(delay)
+                      continue
+                  print(f"GEMINI_GENERATION_NETWORK_ERROR: {type(error).__name__}; authentication was already confirmed.")
+                  sys.exit(1)
+              except (json.JSONDecodeError, KeyError, TypeError) as error:
+                  print(f"GEMINI_TEST_ERROR: {type(error).__name__}")
+                  sys.exit(1)
           PY
