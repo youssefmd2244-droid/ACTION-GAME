@@ -38,6 +38,11 @@ var next_dialogue_button: Button
 var locale_data: Dictionary = {}
 var current_locale := "ar_EG"
 var dialogue_index := 0
+var mission_phase := "approach_cafe"
+var mission_dialogue_active := false
+var mission_dialogue_index := 0
+var mission_dialogue_lines: Array[String] = []
+var mission_marker: MeshInstance3D
 var game_started := false
 var current_difficulty := "normal"
 var melee_cooldown := 0.0
@@ -201,7 +206,7 @@ func _build_enemies() -> void:
 	for i in range(4):
 		var enemy := CharacterBody3D.new()
 		enemy.name = "Target_%d" % i
-		enemy.position = Vector3(-7.0 + i * 4.5, 0, -8.0 - (i % 2) * 5.0)
+		enemy.position = Vector3(-7.0 + i * 4.5, 0, -43.0 - (i % 2) * 4.0)
 		var collision := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
 		capsule.radius = 0.42
@@ -226,6 +231,20 @@ func _build_enemies() -> void:
 		enemy_attack_cooldowns[enemy.get_instance_id()] = 0.0
 
 func _build_hud() -> void:
+	mission_marker = MeshInstance3D.new()
+	mission_marker.name = "CafeObjectiveMarker"
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = 0.45
+	marker_mesh.height = 0.9
+	mission_marker.mesh = marker_mesh
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color(1.0, 0.52, 0.12)
+	marker_material.emission_enabled = true
+	marker_material.emission = Color(1.0, 0.35, 0.06)
+	marker_material.emission_energy_multiplier = 2.0
+	mission_marker.material_override = marker_material
+	mission_marker.position = Vector3(0, 1.1, -48)
+	add_child(mission_marker)
 	controls_layer = CanvasLayer.new()
 	add_child(controls_layer)
 
@@ -449,9 +468,56 @@ func _current_dialogue_count() -> int:
 	return selected.size()
 
 func _next_dialogue() -> void:
+	if mission_dialogue_active:
+		mission_dialogue_index += 1
+		if mission_dialogue_index >= mission_dialogue_lines.size():
+			mission_dialogue_active = false
+			dialogue_label.text = ""
+			next_dialogue_button.visible = false
+			_start_cafe_encounter()
+		else:
+			dialogue_label.text = mission_dialogue_lines[mission_dialogue_index]
+		return
 	dialogue_index += 1
 	dialogue_label.text = _current_dialogue()
 	_play_current_dialogue_voice()
+
+func _begin_cafe_dialogue() -> void:
+	mission_phase = "cafe_dialogue"
+	mission_dialogue_active = true
+	mission_dialogue_index = 0
+	var is_egyptian := current_locale == "ar_EG"
+	if is_egyptian:
+		mission_dialogue_lines = [
+			"يوسف: المكالمة قطعت في نص الكلام... وده مش مطمّن.",
+			"ليلى عبر الهاتف: لو وصلت للمقهى، متدخلش من الباب الرئيسي. في حد مستنيك."
+		]
+	else:
+		mission_dialogue_lines = [
+			"Youssef: The call cut off halfway through... I don't like this.",
+			"Layla, over the phone: If you reached the cafe, don't use the front door. Someone is waiting."
+		]
+	dialogue_label.text = mission_dialogue_lines[0]
+	next_dialogue_button.visible = true
+	mission_label.text = "LAST CALL — " + ("استمع للمكالمة" if is_egyptian else "Listen to the call")
+
+func _start_cafe_encounter() -> void:
+	mission_phase = "combat"
+	mission_label.text = "LAST CALL — " + ("اهزم الحراس" if current_locale.begins_with("ar") else "Defeat the guards")
+	if is_instance_valid(mission_marker):
+		mission_marker.visible = false
+
+func _update_mission_progress() -> void:
+	if mission_phase == "approach_cafe":
+		var cafe_point := Vector3(0, 0, -48)
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(cafe_point.x, cafe_point.z)) <= 5.0:
+			_begin_cafe_dialogue()
+	elif mission_phase == "combat":
+		if enemies.is_empty():
+			mission_phase = "complete"
+			mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
+			dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
+			next_dialogue_button.visible = false
 
 func _update_hud() -> void:
 	if is_instance_valid(hud_label):
@@ -483,6 +549,7 @@ func _rotate_camera(relative: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or not game_started:
 		return
+	_update_mission_progress()
 	melee_cooldown = maxf(0.0, melee_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	var x := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
@@ -498,7 +565,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
-	_update_enemies(delta)
+	if mission_phase == "combat":
+		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
 	for enemy in enemies.duplicate():
@@ -652,6 +720,21 @@ func _menu_button(parent: VBoxContainer, caption: String, callback: Callable) ->
 func _new_game() -> void:
 	current_difficulty = str(difficulty_picker.get_item_metadata(difficulty_picker.selected))
 	player.global_position = Vector3(0, 1, 8)
+	mission_phase = "approach_cafe"
+	mission_dialogue_active = false
+	mission_dialogue_index = 0
+	dialogue_label.text = ""
+	next_dialogue_button.visible = false
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	enemies.clear()
+	enemy_health.clear()
+	enemy_attack_cooldowns.clear()
+	_build_enemies()
+	if is_instance_valid(mission_marker):
+		mission_marker.visible = true
+	mission_label.text = "LAST CALL — " + ("اتجه إلى مقهى آخر الليل" if current_locale.begins_with("ar") else "Reach Last Night Cafe")
 	player_health = 100
 	ammo = MAGAZINE_SIZE
 	reserve_ammo = 90
