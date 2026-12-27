@@ -123,6 +123,11 @@ func _run_smoke_tests() -> void:
 
 	game.call("_new_game")
 	_check(bool(game.get("game_started")), "new game starts")
+	_check(game.get("player") == youssef, "Youssef is the default active hero")
+	game.call("_switch_hero")
+	_check(game.get("player") == togeet and togeet.visible and not youssef.visible, "hero switch activates Togeet")
+	game.call("_switch_hero")
+	_check(game.get("player") == youssef and youssef.visible and not togeet.visible, "hero switch returns control to Youssef")
 	game.set("mission_phase", "combat")
 	game.call("_clear_enemies")
 	game.call("_update_mission_progress")
