@@ -21,6 +21,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender
           blender --version
+      - name: Install Node.js and glTF Transform
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install free GLB inspection and validation tools
+        run: |
+          npm install --global @gltf-transform/cli
+          gltf-transform --help
       - name: Download free Quaternius CC0 animation asset
         run: |
           mkdir -p build/blender
@@ -33,12 +41,17 @@ jobs:
           blender --background --factory-startup --python tools/blender/inspect_quaternius.py
           test -s build/blender/Quaternius_UAL1_Validated.glb
           test -s build/blender/animation_report.json
-      - name: Upload validated animation asset
+      - name: Validate exported GLB against glTF 2.0 specification
+        run: |
+          gltf-transform validate build/blender/Quaternius_UAL1_Validated.glb
+          gltf-transform inspect build/blender/Quaternius_UAL1_Validated.glb > build/blender/gltf_inspection.txt
+      - name: Upload validated asset and reports
         uses: actions/upload-artifact@v4
         with:
           name: cairo-shadows-quaternius-cc0-animation
           path: |
             build/blender/Quaternius_UAL1_Validated.glb
             build/blender/animation_report.json
+            build/blender/gltf_inspection.txt
           if-no-files-found: error
           retention-days: 7
