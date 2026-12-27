@@ -71,6 +71,9 @@ var combo_stage := 0
 var combo_window := 0.0
 var enemy_hit_stun: Dictionary = {}
 var weapon_show_timer := 0.0
+var reload_timer := 0.0
+var reload_pending := 0
+var dodge_direction := Vector3.ZERO
 
 func _ready() -> void:
 	_load_locales()
@@ -735,6 +738,13 @@ func _physics_process(delta: float) -> void:
 	combo_window = maxf(0.0, combo_window - delta)
 	if combo_window <= 0.0:
 		combo_stage = 0
+	if reload_timer > 0.0:
+		reload_timer = maxf(0.0, reload_timer - delta)
+		if reload_timer == 0.0:
+			ammo += reload_pending
+			reserve_ammo -= reload_pending
+			reload_pending = 0
+			_update_hud()
 	var x := joystick_vector.x if joystick_mode else Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	if player_health <= 0:
 		player.velocity = Vector3.ZERO
@@ -748,6 +758,9 @@ func _physics_process(delta: float) -> void:
 	if slide_timer > 0.0:
 		player.velocity.x = slide_direction.x * 9.2
 		player.velocity.z = slide_direction.z * 9.2
+	elif dodge_timer > 0.0:
+		player.velocity.x = dodge_direction.x * (8.5 if player == hero_youssef else 7.5)
+		player.velocity.z = dodge_direction.z * (8.5 if player == hero_youssef else 7.5)
 	else:
 		player.velocity.x = direction.x * active_speed
 		player.velocity.z = direction.z * active_speed
@@ -812,20 +825,18 @@ func _update_enemies(delta: float) -> void:
 		enemy.move_and_slide()
 
 func _reload_weapon() -> void:
-	if player_health <= 0 or ammo >= MAGAZINE_SIZE or reserve_ammo <= 0:
+	if not game_started or mission_dialogue_active or player_health <= 0 or reload_timer > 0.0 or ammo >= MAGAZINE_SIZE or reserve_ammo <= 0:
 		return
-	var active_model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
-	var active_model := player.get_node_or_null(active_model_name) as Node3D
-	if active_model != null:
-		_set_hero_animation("reload", true)
 	var needed := MAGAZINE_SIZE - ammo
-	var loaded := mini(needed, reserve_ammo)
-	ammo += loaded
-	reserve_ammo -= loaded
-	_update_hud()
+	reload_pending = mini(needed, reserve_ammo)
+	reload_timer = 1.05
+	hero_action_lock = reload_timer
+	_set_hero_animation("reload", true)
+	if is_instance_valid(status_label):
+		status_label.text = _text("reload") + "..."
 
 func _shoot() -> void:
-	if mission_phase != "combat" or ammo <= 0 or player_health <= 0:
+	if not game_started or mission_dialogue_active or mission_phase != "combat" or ammo <= 0 or player_health <= 0 or reload_timer > 0.0:
 		return
 	ammo -= 1
 	hero_action_lock = 0.26
@@ -846,6 +857,10 @@ func _shoot() -> void:
 			var target_id := target.get_instance_id()
 			var remaining_health := int(enemy_health.get(target_id, ENEMY_MAX_HEALTH)) - 1
 			enemy_health[target_id] = remaining_health
+			var push := (target.global_position - player.global_position).normalized()
+			target.velocity.x = push.x * 2.8
+			target.velocity.z = push.z * 2.8
+			enemy_hit_stun[target_id] = 0.18
 			hit_feedback_label.text = _text("hit") + "  %d/%d" % [ENEMY_MAX_HEALTH - remaining_health, ENEMY_MAX_HEALTH]
 			hit_feedback_timer = 0.45
 			if remaining_health <= 0:
@@ -979,12 +994,31 @@ func _continue_game() -> void:
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary or int(data.get("version", 0)) != 1:
+	if not data is Dictionary or not int(data.get("version", 0)) in [1, 2]:
 		status_label.text = "Save data is invalid or unsupported."
 		return
 	var p: Array = data.get("position", [0, 1, 8])
 	if p.size() == 3:
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	if int(data.get("version", 1)) >= 2:
+		var yp: Array = data.get("youssef_position", p)
+		var tp: Array = data.get("togeet_position", p)
+		if yp.size() == 3:
+			hero_youssef.global_position = Vector3(float(yp[0]), float(yp[1]), float(yp[2]))
+		if tp.size() == 3:
+			hero_togeet.global_position = Vector3(float(tp[0]), float(tp[1]), float(tp[2]))
+		mission_phase = str(data.get("mission_phase", "approach_cafe"))
+		var active_hero := str(data.get("active_hero", "youssef"))
+		player = hero_togeet if active_hero == "togeet" else hero_youssef
+		hero_youssef.visible = player == hero_youssef
+		hero_togeet.visible = player == hero_togeet
+		var yc := hero_youssef.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		var tc := hero_togeet.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if yc:
+			yc.disabled = player != hero_youssef
+		if tc:
+			tc.disabled = player != hero_togeet
+		camera_pivot.reparent(player)
 	player_health = clampi(int(data.get("health", 100)), 0, 100)
 	ammo = clampi(int(data.get("ammo", MAGAZINE_SIZE)), 0, MAGAZINE_SIZE)
 	reserve_ammo = maxi(0, int(data.get("reserve", 90)))
@@ -995,12 +1029,16 @@ func _continue_game() -> void:
 	game_started = true
 	main_menu.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if mission_phase == "combat":
+		mission_label.text = "LAST CALL — " + ("اهزم الحراس" if current_locale.begins_with("ar") else "Defeat the guards")
+		if is_instance_valid(mission_marker):
+			mission_marker.visible = false
 	_update_hud()
 
 func _save_game() -> void:
 	if not is_instance_valid(player):
 		return
-	var data := {"version": 1, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index}
+	var data := {"version": 2, "position": [player.global_position.x, player.global_position.y, player.global_position.z], "youssef_position": [hero_youssef.global_position.x, hero_youssef.global_position.y, hero_youssef.global_position.z], "togeet_position": [hero_togeet.global_position.x, hero_togeet.global_position.y, hero_togeet.global_position.z], "active_hero": "togeet" if player == hero_togeet else "youssef", "health": player_health, "ammo": ammo, "reserve": reserve_ammo, "difficulty": current_difficulty, "locale": current_locale, "dialogue": dialogue_index, "mission_phase": mission_phase}
 	var temp := "user://save_slot_1.tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -1088,9 +1126,12 @@ func _melee_attack(heavy: bool) -> void:
 	_update_hud()
 
 func _dodge() -> void:
-	if not game_started:
+	if not game_started or mission_dialogue_active or player_health <= 0 or dodge_timer > 0.0 or slide_timer > 0.0:
 		return
-	dodge_timer = 0.85 if player == hero_togeet else 0.7
-	var dodge_strength := 8.5 if player == hero_youssef else 7.5
-	player.velocity += -player.global_transform.basis.z * dodge_strength
-	player.move_and_slide()
+	var move_x := joystick_vector.x if joystick_mode else Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	var move_z := joystick_vector.y if joystick_mode else Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+	var input_direction := (player.global_transform.basis * Vector3(move_x, 0, move_z)).normalized()
+	dodge_direction = input_direction if input_direction.length_squared() > 0.01 else -player.global_transform.basis.z
+	dodge_timer = 0.62 if player == hero_togeet else 0.55
+	hero_action_lock = dodge_timer
+	_set_hero_animation("dodge", true)
