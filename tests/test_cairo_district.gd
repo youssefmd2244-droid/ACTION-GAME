@@ -57,8 +57,11 @@ func _run() -> void:
 	var pickup_types: Array[String] = []
 	for pickup in pickups:
 		pickup_types.append(str(pickup.get_meta("pickup_type", "")))
-		var pickup_shape := pickup.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if pickup_shape == null or pickup_shape.shape == null:
+		var has_pickup_shape := false
+		for pickup_child in pickup.get_children():
+			if pickup_child is CollisionShape3D and pickup_child.shape != null:
+				has_pickup_shape = true
+		if not has_pickup_shape:
 			push_error("Supply pickup %s has no interaction collision." % pickup.name)
 			failures += 1
 	if not ("ammo" in pickup_types and "medkit" in pickup_types):
