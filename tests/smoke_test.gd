@@ -57,6 +57,8 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
+	for action_name in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump"]:
+		_check(InputMap.action_get_events(action_name).size() > 1, "keyboard and gamepad bindings exist: " + action_name)
 	var cairo_district := game.get_node_or_null("CairoDowntownDistrict") as Node3D
 	_check(cairo_district != null, "Cairo district detail scene is instantiated")
 	if cairo_district != null:
