@@ -36,6 +36,20 @@ func _run() -> void:
 		push_error("Expected two parked scooters as street-life landmarks; got %d." % scooters.size())
 		failures += 1
 
+	var cafe := district.get_node_or_null("LastNightCafe_Interior")
+	if cafe == null:
+		push_error("Last Night Cafe is missing its enterable interior.")
+		failures += 1
+	else:
+		for required_node in ["CafeFloor", "CafeLeftWall", "CafeRightWall", "CafeBackWall", "CafeServiceCounter", "CafeTable_0", "CafeTable_1"]:
+			if cafe.find_child(required_node, true, false) == null:
+				push_error("Cafe interior is missing required gameplay space node: %s." % required_node)
+				failures += 1
+		var cafe_floor := cafe.find_child("CafeFloor", true, false) as MeshInstance3D
+		if cafe_floor == null or cafe_floor.mesh == null:
+			push_error("Cafe interior floor geometry is missing.")
+			failures += 1
+
 	var collision_bodies := district.find_children("*_Collision", "StaticBody3D", true, false)
 	if collision_bodies.size() < 8:
 		push_error("Cairo district should include collision-backed shop facades and cover props.")
