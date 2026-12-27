@@ -61,6 +61,9 @@ func _run_smoke_tests() -> void:
 	_check(cairo_district != null, "Cairo district detail scene is instantiated")
 	if cairo_district != null:
 		_check(cairo_district.get_node_or_null("LastNightCafe_Landmark") != null, "mission cafe landmark exists")
+		var cafe_landmark := cairo_district.get_node_or_null("LastNightCafe_Landmark")
+		var cafe_title := cafe_landmark.get_node_or_null("CafeTitle") as Label3D if cafe_landmark != null else null
+		_check(cafe_title != null and cafe_title.text == "LAST NIGHT CAFE", "mission cafe sign has readable 3D title")
 		var rooftop_found := false
 		for child in cairo_district.get_children():
 			if str(child.name).begins_with("CairoRooftopDetails_") and child.get_node_or_null("WaterTank") != null:
