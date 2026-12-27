@@ -1733,11 +1733,7 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 				hit_feedback_label.text = "SNIPER AIMING - DODGE!"
 				hit_feedback_timer = maxf(hit_feedback_timer, 0.12)
 			return
-		var damage := 9
-		match current_difficulty:
-			"story": damage = 4
-			"hard": damage = 14
-			"extreme": damage = 20
+		var damage := _sniper_damage_for_difficulty(current_difficulty)
 		_fire_sniper_shot(sniper, damage, distance)
 		enemy_attack_windups[sniper_id] = 0.0
 		enemy_attack_cooldowns[sniper_id] = 2.35
@@ -1751,6 +1747,14 @@ func _update_sniper_ai(sniper: CharacterBody3D, sniper_id: int, delta: float, di
 	if state == "aim" and cooldown <= 0.0:
 		enemy_attack_windups[sniper_id] = 0.92
 		enemy_attack_cooldowns[sniper_id] = 2.35
+
+
+func _sniper_damage_for_difficulty(difficulty: String) -> int:
+	match difficulty:
+		"story": return 4
+		"hard": return 14
+		"extreme": return 20
+		_: return 9
 
 
 func _fire_sniper_shot(sniper: CharacterBody3D, damage: int, distance: float) -> void:
