@@ -70,6 +70,7 @@ var slide_direction := Vector3.ZERO
 var combo_stage := 0
 var combo_window := 0.0
 var enemy_hit_stun: Dictionary = {}
+var weapon_show_timer := 0.0
 
 func _ready() -> void:
 	_load_locales()
@@ -813,6 +814,10 @@ func _update_enemies(delta: float) -> void:
 func _reload_weapon() -> void:
 	if player_health <= 0 or ammo >= MAGAZINE_SIZE or reserve_ammo <= 0:
 		return
+	var active_model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	var active_model := player.get_node_or_null(active_model_name) as Node3D
+	if active_model != null:
+		_set_hero_animation("reload", true)
 	var needed := MAGAZINE_SIZE - ammo
 	var loaded := mini(needed, reserve_ammo)
 	ammo += loaded
@@ -824,6 +829,11 @@ func _shoot() -> void:
 		return
 	ammo -= 1
 	hero_action_lock = 0.26
+	weapon_show_timer = 0.22
+	var active_model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	var active_model := player.get_node_or_null(active_model_name) as Node3D
+	if active_model != null:
+		HERO_MODELS.set_weapon_visible(active_model, true)
 	_set_hero_animation("shoot", true)
 	var origin := camera.global_position
 	var target_point := origin + -camera.global_transform.basis.z * BULLET_RANGE
@@ -846,6 +856,13 @@ func _shoot() -> void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	if weapon_show_timer > 0.0:
+		weapon_show_timer = maxf(0.0, weapon_show_timer - delta)
+		if weapon_show_timer == 0.0 and is_instance_valid(player):
+			var active_model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+			var active_model := player.get_node_or_null(active_model_name) as Node3D
+			if active_model != null:
+				HERO_MODELS.set_weapon_visible(active_model, false)
 	if hit_feedback_timer > 0.0:
 		hit_feedback_timer = maxf(0.0, hit_feedback_timer - delta)
 		if hit_feedback_timer == 0.0 and is_instance_valid(hit_feedback_label):
