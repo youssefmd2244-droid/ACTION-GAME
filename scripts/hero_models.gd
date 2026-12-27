@@ -92,6 +92,12 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 		"walk": {"loop": true, "duration": 0.72, "arm": 0.42, "leg": 0.58},
 		"run": {"loop": true, "duration": 0.48, "arm": 0.72, "leg": 0.88},
 		"melee": {"loop": false, "duration": 0.42, "arm": 1.15, "leg": 0.12},
+		"melee_2": {"loop": false, "duration": 0.40, "arm": 1.05, "leg": 0.16},
+		"melee_3": {"loop": false, "duration": 0.48, "arm": 1.3, "leg": 0.22},
+		"jump": {"loop": false, "duration": 0.55, "arm": 0.42, "leg": 0.34},
+		"slide": {"loop": false, "duration": 0.58, "arm": 0.7, "leg": 0.3},
+		"hit_react": {"loop": false, "duration": 0.34, "arm": 0.55, "leg": 0.08},
+		"reload": {"loop": false, "duration": 0.9, "arm": 0.4, "leg": 0.0},
 		"shoot": {"loop": false, "duration": 0.24, "arm": 0.16, "leg": 0.0}
 	}
 	for clip_name in clips:
@@ -108,10 +114,28 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 				anim.track_insert_key(track, 0.0, Vector3(0, 0, 0))
 				anim.track_insert_key(track, anim.length * 0.5, Vector3(sign * amplitude, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3(0, 0, 0))
-			elif clip_name == "melee" and pivot_name == "RightArm":
+			elif clip_name.begins_with("melee") and pivot_name == "RightArm":
+				var swing := -1.35 if clip_name == "melee" else (-1.1 if clip_name == "melee_2" else -1.55)
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
-				anim.track_insert_key(track, anim.length * 0.38, Vector3(-1.35, 0, -0.18))
+				anim.track_insert_key(track, anim.length * 0.34, Vector3(swing, 0, -0.18))
 				anim.track_insert_key(track, anim.length * 0.68, Vector3(0.25, 0, 0.08))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "jump" and pivot_name.ends_with("Leg"):
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.38, Vector3(-0.48, 0, 0))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "slide" and pivot_name.ends_with("Leg"):
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.3, Vector3(0.9, 0, 0))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "hit_react" and pivot_name.ends_with("Arm"):
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.3, Vector3(-0.65, 0, 0.25))
+				anim.track_insert_key(track, anim.length, Vector3.ZERO)
+			elif clip_name == "reload" and pivot_name == "RightArm":
+				anim.track_insert_key(track, 0.0, Vector3.ZERO)
+				anim.track_insert_key(track, anim.length * 0.4, Vector3(-0.85, 0, 0.15))
+				anim.track_insert_key(track, anim.length * 0.8, Vector3(-0.35, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3.ZERO)
 			elif clip_name == "shoot" and pivot_name.ends_with("Arm"):
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
@@ -136,6 +160,19 @@ static func play_oneshot(root: Node3D, animation_name: String) -> void:
 	if player == null or not player.has_animation(animation_name):
 		return
 	player.play(animation_name)
+
+static func _add_sidearm(right_arm: Node3D) -> void:
+	var weapon := Node3D.new()
+	weapon.name = "Sidearm"
+	right_arm.add_child(weapon)
+	_box(weapon, "Sidearm_Slide", Vector3(0, -0.53, -0.16), Vector3(0.105, 0.09, 0.34), _mat(Color(0.035, 0.04, 0.045), 0.3, 0.7))
+	_box(weapon, "Sidearm_Grip", Vector3(0, -0.64, -0.055), Vector3(0.09, 0.19, 0.1), _mat(Color(0.012, 0.014, 0.018), 0.7))
+	weapon.visible = false
+
+static func set_weapon_visible(root: Node3D, visible: bool) -> void:
+	var weapon := root.get_node_or_null("Rig/RightArm/Sidearm") as Node3D
+	if weapon != null:
+		weapon.visible = visible
 
 static func build_youssef() -> Node3D:
 	var root := Node3D.new()
@@ -162,6 +199,7 @@ static func build_youssef() -> Node3D:
 	for arm in [left_arm, right_arm]:
 		_animated_capsule(root, arm, "Youssef_Suit_Sleeve", Vector3(0, -0.19, 0), 0.105, 0.66, burgundy, "youssef_suit")
 		_animated_capsule(root, arm, "Youssef_Hand", Vector3(0, -0.54, -0.005), 0.065, 0.17, skin)
+	_add_sidearm(right_arm)
 	for leg in [left_leg, right_leg]:
 		_animated_capsule(root, leg, "Youssef_Trousers", Vector3(0, -0.22, 0.015), 0.13, 0.86, burgundy, "youssef_suit")
 		_box(leg, "Youssef_Dress_Shoe", Vector3(0, -0.79, -0.075), Vector3(0.22, 0.16, 0.38), shoe_mat)
@@ -206,6 +244,7 @@ static func build_togeet() -> Node3D:
 	for arm in [left_arm, right_arm]:
 		_animated_capsule(root, arm, "Togeet_Jacket_Sleeve", Vector3(0, -0.19, 0), 0.115, 0.68, black_leather, "togeet_clothing")
 		_animated_capsule(root, arm, "Togeet_Glove", Vector3(0, -0.54, -0.005), 0.075, 0.18, glove)
+	_add_sidearm(right_arm)
 	for leg in [left_leg, right_leg]:
 		_animated_capsule(root, leg, "Togeet_Cargo_Leg", Vector3(0, -0.22, 0.025), 0.145, 0.86, cargo, "togeet_clothing")
 		_box(leg, "Togeet_Cargo_Pocket", Vector3(0.09, -0.25, -0.12), Vector3(0.16, 0.22, 0.09), black_leather, "togeet_clothing")
