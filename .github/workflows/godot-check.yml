@@ -10,6 +10,12 @@ on:
       - '**.godot'
       - 'translations/**'
       - 'audio/**'
+      - 'tests/**'
+      - 'docs/**'
+      - 'tools/**'
+      - 'assets/generated/**'
+      - 'addons/**'
+      - '*.md'
       - '.github/workflows/godot-check.yml'
   pull_request:
     branches: [main, feature/cloud-3d-asset-pipeline]
