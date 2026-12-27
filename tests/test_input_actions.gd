@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var keyboard_actions := [
 		"move_forward", "move_back", "move_left", "move_right",
 		"sprint", "jump", "reload", "melee_light", "melee_heavy",
-		"dodge", "parry", "slide", "switch_hero", "pause",
+		"dodge", "parry", "slide", "cover", "switch_hero", "pause",
 		"lock_on", "target_next", "target_previous"
 	]
 	for action_name in keyboard_actions:
@@ -41,7 +41,7 @@ func _initialize() -> void:
 		"move_forward", "move_back", "move_left", "move_right",
 		"look_left", "look_right", "look_up", "look_down",
 		"sprint", "jump", "fire", "reload", "melee_light",
-		"melee_heavy", "dodge", "parry", "slide", "switch_hero", "pause",
+		"melee_heavy", "dodge", "parry", "slide", "cover", "switch_hero", "pause",
 		"lock_on", "target_next", "target_previous"
 	]
 	for action_name in gamepad_actions:
