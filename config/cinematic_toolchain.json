@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "project": "Cairo Shadows",
+  "branch_policy": "feature/cloud-3d-asset-pipeline",
+  "engine_strategy": {
+    "current_runtime": "Godot 4.4.1 Android",
+    "cinematic_candidate": "Unreal Engine 5.9",
+    "migration_status": "not_migrated",
+    "rule": "Keep Godot runtime and Android APK workflow until a separate Unreal Android prototype passes device benchmarks."
+  },
+  "tools": [
+    {
+      "id": "unreal_engine",
+      "name": "Unreal Engine 5.9",
+      "role": "cinematic_prototype_engine",
+      "upstream": "https://www.unrealengine.com/",
+      "integration": "separate_prototype_and_glb_fbx_asset_handoff",
+      "execution": "external_workstation_required",
+      "status": "planned_not_installed"
+    },
+    {
+      "id": "metahuman",
+      "name": "MetaHuman / MetaHuman Animator",
+      "role": "digital_humans_and_facial_performance",
+      "upstream": "https://www.metahuman.com/",
+      "integration": "export_reviewed_character_animation_asset_through_unreal_and_blender_to_glb",
+      "execution": "unreal_workstation_and_account_required",
+      "status": "planned_not_connected"
+    },
+    {
+      "id": "posecap",
+      "name": "PoseCap",
+      "role": "markerless_motion_capture",
+      "upstream": "https://github.com/CorridorTech/PoseCap",
+      "integration": "capture_motion_then_clean_retarget_in_blender_and_export_glb_animation",
+      "execution": "external_python_blender_model_setup",
+      "status": "planned_not_installed"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "role": "asset_conversion_rig_cleanup_and_glb_handoff",
+      "upstream": "https://www.blender.org/",
+      "integration": "existing_blend_to_glb_and_incoming_asset_validation",
+      "execution": "existing_github_ci_blender_lane",
+      "status": "ci_conversion_available"
+    },
+    {
+      "id": "charbaby",
+      "name": "Charbaby",
+      "role": "multi_view_character_generation",
+      "upstream": "https://github.com/directed-games/charbaby",
+      "integration": "existing_charbaby_glb_intake_bridge",
+      "execution": "external_gpu_blender_5_3_python_3_12_environment",
+      "status": "intake_bridge_available_generation_not_run"
+    },
+    {
+      "id": "polyhaven",
+      "name": "Poly Haven",
+      "role": "cc0_environment_assets_and_materials",
+      "upstream": "https://polyhaven.com/",
+      "integration": "existing_download_blend_glb_pipeline",
+      "execution": "github_actions",
+      "status": "working_asset_pipeline"
+    },
+    {
+      "id": "ambientcg",
+      "name": "ambientCG",
+      "role": "cc0_pbr_materials",
+      "upstream": "https://ambientcg.com/",
+      "integration": "planned_pbr_texture_intake_with_provenance",
+      "execution": "download_and_godot_import",
+      "status": "catalogued_not_automated"
+    },
+    {
+      "id": "houdini",
+      "name": "Houdini",
+      "role": "procedural_environment_authoring",
+      "upstream": "https://www.sidefx.com/products/houdini/",
+      "integration": "export_modular_environment_assets_to_glb",
+      "execution": "external_workstation_license_dependent",
+      "status": "evaluation_only"
+    },
+    {
+      "id": "meshroom",
+      "name": "Meshroom",
+      "role": "photogrammetry_reconstruction",
+      "upstream": "https://github.com/alicevision/meshroom",
+      "integration": "scan_cleanup_in_blender_then_glb_intake",
+      "execution": "external_gpu_workstation",
+      "status": "evaluation_only"
+    },
+    {
+      "id": "unirig",
+      "name": "UniRig",
+      "role": "automatic_character_rigging",
+      "upstream": "https://github.com/VAST-AI-Research/UniRig",
+      "integration": "optional_character_rig_repair_before_glb_intake",
+      "execution": "external_model_environment",
+      "status": "evaluation_only"
+    }
+  ],
+  "handoff": {
+    "accepted_runtime_format": "GLB 2.0 self-contained",
+    "incoming_directory": "assets/incoming/cinematic",
+    "required_sidecar": "<asset>.glb.asset.json",
+    "runtime_destination": "assets/generated/cinematic",
+    "review_required": [
+      "source_and_model_license",
+      "visual_quality",
+      "skeleton_and_skinning",
+      "animation_retarget",
+      "Godot_4_4_1_import",
+      "Android_memory_and_frame_time"
+    ]
+  },
+  "non_goals": [
+    "No Unreal installation is performed by GitHub Actions.",
+    "No MetaHuman or PoseCap account/session is connected by this repository manifest.",
+    "No third-party model weights are downloaded automatically.",
+    "No automatic promotion of incoming assets into gameplay scenes.",
+    "No edits to main."
+  ]
+}
