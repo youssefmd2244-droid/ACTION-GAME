@@ -40,6 +40,17 @@ def main() -> int:
     charter = ROOT / autonomy["charter"]
     if not charter.is_file():
         raise SystemExit("Missing autonomous studio charter")
+    skills = data.get("vendored_skills", [])
+    skill_ids = [skill.get("id") for skill in skills]
+    if len(skill_ids) != len(set(skill_ids)):
+        raise SystemExit("Duplicate vendored skill IDs")
+    for skill in skills:
+        if not (ROOT / skill["path"]).is_file():
+            raise SystemExit(f"Missing vendored skill: {skill['path']}")
+        if skill.get("license") not in {"MIT", "Apache-2.0", "BSD-3-Clause"}:
+            raise SystemExit(f"Unapproved vendored skill license: {skill.get('id')}")
+    if skills and not (ROOT / ".github/skills/game-dev-skills-MIT-LICENSE.txt").is_file():
+        raise SystemExit("Missing upstream MIT license for vendored skills")
     integrations = data.get("integrations", [])
     integration_ids = [item.get("id") for item in integrations]
     if len(integration_ids) != len(set(integration_ids)):
