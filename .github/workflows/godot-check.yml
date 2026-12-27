@@ -12,7 +12,6 @@ on:
       - 'audio/**'
       - '.github/workflows/godot-check.yml'
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
