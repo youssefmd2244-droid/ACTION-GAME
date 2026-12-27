@@ -34,6 +34,21 @@ workflows:
           unzip -oq "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
           cp -R "$HOME/godot/templates/templates/." "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable/"
           "$GODOT_BIN" --version
+      - name: Download licensed Noto fonts for all game languages
+        script: |
+          set -e
+          mkdir -p fonts
+          curl -fL --retry 3 -o fonts/NotoSansArabic.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansSC.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansJP.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansKR.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
+          curl -fL --retry 3 -o fonts/NotoSansDevanagari.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf"
+          test -s fonts/NotoSansArabic.ttf
+          test -s fonts/NotoSansSC.ttf
+          test -s fonts/NotoSansJP.ttf
+          test -s fonts/NotoSansKR.ttf
+          test -s fonts/NotoSansDevanagari.ttf
+          echo "All locale font files downloaded successfully."
       - name: Import project resources
         script: |
           set -e
