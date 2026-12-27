@@ -312,6 +312,7 @@ func _build_hud() -> void:
 	next_dialogue_button.position = Vector2(-65, -150)
 	next_dialogue_button.custom_minimum_size = Vector2(130, 48)
 	next_dialogue_button.pressed.connect(_next_dialogue)
+	next_dialogue_button.visible = false
 	controls_layer.add_child(next_dialogue_button)
 
 	_add_hold_button("W", Vector2(92, -150), "move_forward")
@@ -613,7 +614,7 @@ func _reload_weapon() -> void:
 	_update_hud()
 
 func _shoot() -> void:
-	if ammo <= 0 or player_health <= 0:
+	if mission_phase != "combat" or ammo <= 0 or player_health <= 0:
 		return
 	ammo -= 1
 	var origin := camera.global_position
@@ -823,7 +824,7 @@ func _open_settings() -> void:
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
-	if not game_started or melee_cooldown > 0.0:
+	if not game_started or mission_phase != "combat" or melee_cooldown > 0.0:
 		return
 	melee_cooldown = 0.8 if heavy else 0.4
 	var start := camera.global_position
