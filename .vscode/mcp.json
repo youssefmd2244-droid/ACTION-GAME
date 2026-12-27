@@ -11,6 +11,16 @@
     },
     "blender": {
       "type": "stdio",
+      "command": "${workspaceFolder}/.venv-blender-mcp/bin/blender-mcp-server",
+      "args": ["--profile", "compact"],
+      "env": {
+        "BLENDER_BIN": "/usr/bin/blender",
+        "BLENDER_MCP_HEADLESS": "1",
+        "BLENDER_MCP_POLICY_FILE": "${workspaceFolder}/.devcontainer/blender-mcp-policy.json"
+      }
+    },
+    "blender-upstream": {
+      "type": "stdio",
       "command": "uvx",
       "args": ["mcp-for-blender"]
     }
