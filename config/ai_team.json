@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "project": "Cairo Shadows",
+  "branch_policy": "feature/cloud-3d-asset-pipeline",
+  "current_runtime": "Godot 4.4.1 Android",
+  "team": [
+    {
+      "id": "producer-reviewer",
+      "role": "technical_producer",
+      "profile": ".github/agents/producer-reviewer.agent.md",
+      "responsibility": "decompose requests, coordinate dependencies, review integration"
+    },
+    {
+      "id": "gameplay-engineer",
+      "role": "gameplay",
+      "profile": ".github/agents/gameplay-engineer.agent.md",
+      "responsibility": "movement, combat, camera, enemies, mobile controls"
+    },
+    {
+      "id": "graphics-pipeline",
+      "role": "environment_art",
+      "profile": ".github/agents/graphics-pipeline.agent.md",
+      "responsibility": "Blender, GLB, PBR, environments, asset validation"
+    },
+    {
+      "id": "character-animation",
+      "role": "characters_animation",
+      "profile": ".github/agents/character-animation.agent.md",
+      "responsibility": "image-to-3D, rigging, retargeting, locomotion, cinematic animation"
+    },
+    {
+      "id": "qa-performance",
+      "role": "qa",
+      "profile": ".github/agents/qa-performance.agent.md",
+      "responsibility": "CI, regression tests, APK export, device/performance evidence"
+    }
+  ],
+  "integrations": [
+    {
+      "id": "openhands",
+      "project": "https://github.com/OpenHands/OpenHands",
+      "role": "parallel coding agents and GitHub issue/PR automation",
+      "status": "candidate_external_agent_runtime_not_connected",
+      "license": "MIT"
+    },
+    {
+      "id": "openhands-sdk",
+      "project": "https://github.com/OpenHands/software-agent-sdk",
+      "role": "self-hosted agent server and multi-agent execution",
+      "status": "candidate_requires_host_and_auth",
+      "license": "MIT"
+    },
+    {
+      "id": "wasd-engine",
+      "project": "https://github.com/WASDEngine/WASD-Engine",
+      "role": "AI-first Godot/Blender game authoring harness",
+      "status": "desktop_only_evaluation_not_integrated",
+      "license": "GPL-3.0-only",
+      "constraint": "requires Windows/macOS desktop; not a GitHub-hosted mobile workflow"
+    },
+    {
+      "id": "godot-agent",
+      "project": "https://github.com/aigengame/godot-agent",
+      "role": "Godot CLI/MCP live validation and editor automation",
+      "status": "not_compatible_with_current_godot_4_4_1",
+      "license": "MIT",
+      "constraint": "upstream currently specifies Godot 4.6+; do not install until engine upgrade is separately approved"
+    },
+    {
+      "id": "funplay-godot-mcp",
+      "project": "https://github.com/FunplayAI/funplay-godot-mcp",
+      "role": "Godot editor automation through MCP",
+      "status": "candidate_requires_live_desktop_editor",
+      "license": "MIT"
+    },
+    {
+      "id": "godot-mcp-srdarkoll",
+      "project": "https://github.com/SrDarkoll/godot-mcp",
+      "role": "Godot editor MCP",
+      "status": "not_selected_version_evidence_targets_4_6_3",
+      "license": "verify_upstream"
+    },
+    {
+      "id": "gamedev-skills",
+      "project": "https://github.com/setcodes/gamedev-skills",
+      "role": "reusable game design, Godot and Blender agent skills",
+      "status": "candidate_skill_pack",
+      "license": "MIT"
+    }
+  ],
+  "execution_policy": {
+    "parallelism": "Use independent task branches/worktrees; never allow two agents to edit the same files concurrently.",
+    "review": "All agent outputs require QA review and CI before integration.",
+    "credentials": "External agent runtimes require user-provided secrets configured in GitHub/host settings; never commit credentials.",
+    "merge": "No automatic merge to main.",
+    "asset_intake": "Only validated, licensed GLB and PBR assets may enter generated runtime folders."
+  }
+}
