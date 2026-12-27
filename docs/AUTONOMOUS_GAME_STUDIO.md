@@ -63,3 +63,23 @@ The agent must pause for:
 - Use a blind/independent reviewer for usability and presentation checks.
 - Limit each milestone to two focused repair/review rounds; if still failing, report the concrete blocker and next safe options.
 - Keep all work on `feature/cloud-3d-asset-pipeline`. Main is protected.
+
+## Vendored skills
+Two selected MIT skills from [setcodes/gamedev-skills](https://github.com/setcodes/gamedev-skills) are included in `.github/skills/`:
+- `.github/skills/game-designer/SKILL.md` plus system-design and playtesting references.
+- `.github/skills/godot-gamedev/SKILL.md` plus version-aware verification reference.
+
+The upstream MIT license is preserved at `.github/skills/game-dev-skills-MIT-LICENSE.txt`. Source revisions are recorded in the Git history. The Blender asset skill was deliberately not copied because it requires a live Blender 5.1+ MCP host and contains workflow-specific assumptions; it remains an optional reference until those requirements are satisfied.
+
+## Tool candidates discovered in this review
+- Godot Gamestudio (Apache-2.0): promising supervisor/reviewer/evidence-gated orchestration candidate; isolate-test against Godot 4.4.1 before use.
+- Godot QA (MIT): candidate headless input replay, assertions and screenshot-diff CI lane; compatibility review required.
+- Godot Stagehand (MIT): candidate live game control and screenshot scenario testing; requires a running game and external agent host.
+- Godot Agent Kit (MIT): not selected because upstream requires Godot 4.5+.
+- Godot Indie Game Skill (MIT): candidate only; upstream tested on Godot 4.7, so scripts need compatibility review.
+- Blender AI Plugin (MIT): candidate only; requires Blender 5.2+ and live Blender Lab MCP.
+- Scenario Agent Skills (MIT): candidate only; requires Scenario MCP account and service/cost review.
+- GodotMaker: blocked pending an asserted upstream license and a suitable remote host.
+- Open Game Studio (MIT): candidate remote runner; requires a remote machine and compatible AI CLI credentials.
+
+All candidates and their precise statuses are tracked in `config/ai_team.json`. They are not claimed as installed or running.
