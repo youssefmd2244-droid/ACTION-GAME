@@ -1,6 +1,7 @@
 extends Node3D
 
 const HERO_MODELS = preload("res://scripts/hero_models.gd")
+const COMBAT_VFX = preload("res://scripts/combat_vfx.gd")
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const MOVE_SPEED := 5.0
 const YOUSSEF_MOVE_SPEED := 5.0
@@ -1531,6 +1532,8 @@ func _shoot() -> void:
 	var query := PhysicsRayQueryParameters3D.create(origin, target_point)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var impact_point: Vector3 = hit.position if not hit.is_empty() else target_point
+	COMBAT_VFX.spawn_hitscan(self, origin, impact_point, not hit.is_empty())
 	if not hit.is_empty():
 		var target_body := hit.collider as CharacterBody3D
 		if target_body != null and enemies.has(target_body):
