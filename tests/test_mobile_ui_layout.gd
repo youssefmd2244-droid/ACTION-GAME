@@ -27,19 +27,15 @@ func _run_tests() -> void:
 	_check(is_equal_approx(medium_scale, 0.75), "medium landscape resolution scales controls proportionally")
 	_check(is_equal_approx(small_scale, 0.72), "small landscape resolution respects the minimum touch target scale")
 
-	var pause_button := game.get_node_or_null("CanvasLayer/MobilePauseButton") as Button
+	var pause_button := game.find_child("MobilePauseButton", true, false) as Button
 	_check(pause_button != null, "mobile pause button exists")
 	if pause_button != null:
 		_check(pause_button.has_meta("mobile_control"), "pause button participates in responsive layout")
 		_check(pause_button.pressed.is_connected(Callable(game, "_toggle_pause")), "pause button is connected to pause action")
 
-	var fire := game.get_node_or_null("CanvasLayer/FireButton") as Button
-	if fire == null:
-		for child in game.get_children():
-			if child is CanvasLayer:
-				fire = child.get_node_or_null("FireButton") as Button
-		_check(false, "fire button exists for responsive layout")
-	else:
+	var fire := game.find_child("FireButton", true, false) as Button
+	_check(fire != null, "fire button exists for responsive layout")
+	if fire != null:
 		_check(fire.has_meta("mobile_control"), "fire button participates in responsive layout")
 		var original_size := fire.custom_minimum_size
 		game.call("_layout_mobile_controls")
