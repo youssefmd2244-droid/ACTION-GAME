@@ -90,6 +90,18 @@ func _initialize() -> void:
 		if hazard_damage != hazard_case.expected:
 			push_error("Boss hazard damage mismatch for difficulty %s" % hazard_case.difficulty)
 			failures += 1
+
+	var ending_locales := ["ar_EG", "ar_SA", "en", "en_GB", "fr", "es", "de", "it", "tr", "pt_BR", "ru", "zh_CN", "ko", "ja", "hi"]
+	for locale in ending_locales:
+		var ending_lines: Array = controller.call("_ending_dialogue_for_locale", locale)
+		if ending_lines.size() != 3 or str(ending_lines[0]).strip_edges().is_empty() or str(ending_lines[1]).strip_edges().is_empty() or str(ending_lines[2]).strip_edges().is_empty():
+			push_error("Mission ending dialogue must contain three non-empty lines for locale: " + locale)
+			failures += 1
+	var egyptian_ending: Array = controller.call("_ending_dialogue_for_locale", "ar_EG")
+	var saudi_ending: Array = controller.call("_ending_dialogue_for_locale", "ar_SA")
+	if not str(egyptian_ending[1]).contains("الليلة دي") or not str(saudi_ending[1]).contains("الليلة هذي"):
+		push_error("Egyptian and Saudi Arabic ending dialogue must preserve regional phrasing.")
+		failures += 1
 	controller.free()
 	if failures == 0:
 		print("PASS: boss phase attack patterns select slam and shockwave correctly.")

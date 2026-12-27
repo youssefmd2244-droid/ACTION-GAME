@@ -92,6 +92,10 @@ var enemy_roles: Dictionary = {}
 var enemy_boss_phases: Dictionary = {}
 var enemy_attack_windups: Dictionary = {}
 var active_boss_hazards: Array[Dictionary] = []
+var rooftop_reveal: Node3D
+var ending_dialogue_active := false
+var ending_dialogue_index := 0
+var ending_dialogue_lines: Array[String] = []
 var enemy_last_seen_positions: Dictionary = {}
 var enemy_search_timers: Dictionary = {}
 var weapon_show_timer := 0.0
@@ -974,6 +978,15 @@ func _current_dialogue_count() -> int:
 	return selected.size()
 
 func _next_dialogue() -> void:
+	if ending_dialogue_active:
+		ending_dialogue_index += 1
+		if ending_dialogue_index >= ending_dialogue_lines.size():
+			ending_dialogue_active = false
+			dialogue_label.text = ""
+			next_dialogue_button.visible = false
+		else:
+			dialogue_label.text = ending_dialogue_lines[ending_dialogue_index]
+		return
 	if mission_dialogue_active:
 		mission_dialogue_index += 1
 		if mission_dialogue_index >= mission_dialogue_lines.size():
@@ -1133,6 +1146,66 @@ func _clear_enemies() -> void:
 	sniper_reposition_timers.clear()
 	enemy_squad_attack_timer = 0.0
 
+func _spawn_rooftop_reveal() -> void:
+	if is_instance_valid(rooftop_reveal):
+		return
+	rooftop_reveal = Node3D.new()
+	rooftop_reveal.name = "RooftopRevealSet"
+	var figure := HERO_MODELS.build_togeet()
+	figure.name = "Togeet_Rooftop_Reveal"
+	figure.scale = Vector3.ONE * 0.82
+	rooftop_reveal.add_child(figure)
+	var rim := MeshInstance3D.new()
+	rim.name = "RooftopEdge"
+	var rim_mesh := BoxMesh.new()
+	rim_mesh.size = Vector3(3.8, 0.18, 1.1)
+	rim.mesh = rim_mesh
+	var rim_material := StandardMaterial3D.new()
+	rim_material.albedo_color = Color(0.12, 0.13, 0.15)
+	rim_material.roughness = 0.92
+	rim.material_override = rim_material
+	rim.position = Vector3(0.0, -0.12, 0.35)
+	rooftop_reveal.add_child(rim)
+	var reveal_light := OmniLight3D.new()
+	reveal_light.name = "RooftopRevealLight"
+	reveal_light.position = Vector3(0.0, 2.2, 0.4)
+	reveal_light.light_color = Color(0.64, 0.78, 1.0)
+	reveal_light.light_energy = 1.15
+	reveal_light.omni_range = 6.0
+	reveal_light.shadow_enabled = false
+	rooftop_reveal.add_child(reveal_light)
+	add_child(rooftop_reveal)
+	rooftop_reveal.global_position = Vector3(4.6, 5.1, -62.0)
+	rooftop_reveal.look_at(Vector3(player.global_position.x, 5.1, player.global_position.z), Vector3.UP)
+
+
+func _ending_dialogue_for_locale(locale: String) -> Array[String]:
+	match locale:
+		"ar_EG":
+			return ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة دي لسه مخلصتش.", "يوسف: استنى يا توجيت! رايح فين؟"]
+		"ar_SA":
+			return ["يوسف: مين اللي واقف فوق؟", "توجيت: الليلة هذي ما انتهت.", "يوسف: انتظر يا توجيت! وين رايح؟"]
+		"fr":
+			return ["Youssef : Qui se tient là-haut ?", "Togeet : Cette nuit est loin d'être terminée.", "Youssef : Attends, Togeet ! Où vas-tu ?"]
+		"zh_CN":
+			return ["优素福：上面站着的是谁？", "托吉特：今晚还没有结束。", "优素福：等等，托吉特！你要去哪？"]
+		"ja":
+			return ["ユセフ：屋上にいるのは誰だ？", "トゲート：今夜はまだ終わっていない。", "ユセフ：待て、トゲート！どこへ行く？"]
+		"ko":
+			return ["유세프: 저 위에 서 있는 사람은 누구야?", "토지트: 오늘 밤은 아직 끝나지 않았어.", "유세프: 기다려, 토지트! 어디 가는 거야?"]
+		"hi":
+			return ["यूसुफ: ऊपर कौन खड़ा है?", "तोजीत: यह रात अभी खत्म नहीं हुई।", "यूसुफ: रुको, तोजीत! कहाँ जा रहे हो?"]
+		_:
+			return ["Youssef: Who's standing up there?", "Togeet: This night is not over yet.", "Youssef: Wait, Togeet! Where are you going?"]
+
+
+func _begin_ending_dialogue() -> void:
+	ending_dialogue_active = true
+	ending_dialogue_index = 0
+	ending_dialogue_lines = _ending_dialogue_for_locale(current_locale)
+	dialogue_label.text = ending_dialogue_lines[0]
+	next_dialogue_button.visible = true
+
 func _update_mission_progress() -> void:
 	if mission_phase == "approach_cafe":
 		var cafe_point := Vector3(0, 0, -48)
@@ -1148,8 +1221,8 @@ func _update_mission_progress() -> void:
 	elif mission_phase == "boss" and enemies.is_empty():
 		mission_phase = "complete"
 		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
-		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
-		next_dialogue_button.visible = false
+		_spawn_rooftop_reveal()
+		_begin_ending_dialogue()
 
 func _update_hud() -> void:
 	var is_arabic := current_locale.begins_with("ar")
@@ -1902,6 +1975,17 @@ func _new_game() -> void:
 	hero_togeet.global_position = Vector3(1.5, 1, 8)
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
+	if is_instance_valid(rooftop_reveal):
+		rooftop_reveal.queue_free()
+	rooftop_reveal = null
+	for hazard_data in active_boss_hazards:
+		var hazard_node := hazard_data.get("node") as Node3D
+		if is_instance_valid(hazard_node):
+			hazard_node.queue_free()
+	active_boss_hazards.clear()
+	ending_dialogue_active = false
+	ending_dialogue_index = 0
+	ending_dialogue_lines.clear()
 	mission_dialogue_active = false
 	mission_dialogue_index = 0
 	dialogue_label.text = ""
@@ -1964,6 +2048,7 @@ func _continue_game() -> void:
 			_spawn_boss()
 		elif mission_phase == "complete":
 			_clear_enemies()
+			_spawn_rooftop_reveal()
 		var active_hero := str(data.get("active_hero", "youssef"))
 		player = hero_togeet if active_hero == "togeet" else hero_youssef
 		hero_youssef.visible = player == hero_youssef

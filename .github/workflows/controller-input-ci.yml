@@ -40,5 +40,8 @@ jobs:
         run: godot --headless --path . --script res://tests/test_boss_ai.gd
       - name: Verify tactical enemy role behavior
         run: godot --headless --path . --script res://tests/test_enemy_ai.gd
+
+      - name: Verify localized mission ending dialogue
+        run: godot --headless --path . --script res://tests/test_mission_ending.gd
       - name: Main scene smoke test
         run: godot --headless --path . --quit-after 3
