@@ -126,7 +126,16 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 				anim.track_insert_key(track, anim.length * 0.5, Vector3(sign * amplitude, 0, 0))
 				anim.track_insert_key(track, anim.length, Vector3(0, 0, 0))
 			elif (clip_name.begins_with("melee") or clip_name.begins_with("youssef_melee") or clip_name.begins_with("togeet_melee") or (clip_name.begins_with("finisher") or clip_name.ends_with("_heavy"))) and pivot_name == "RightArm":
-				var swing := -1.35 if clip_name in ["melee", "youssef_melee_1"] else (-1.1 if clip_name in ["melee_2", "youssef_melee_2"] else (-1.55 if clip_name in ["melee_3", "youssef_melee_3"] else (-1.28 if clip_name == "togeet_melee_1" else (-1.48 if clip_name == "togeet_melee_2" else (-1.82 if clip_name == "togeet_melee_3" else (-2.0 if clip_name in ["finisher_togeet", "togeet_heavy"] else (-1.88 if clip_name == "youssef_heavy" else -1.72))))))
+				var swing := -1.35
+				match clip_name:
+					"melee_2", "youssef_melee_2": swing = -1.1
+					"melee_3", "youssef_melee_3": swing = -1.55
+					"togeet_melee_1": swing = -1.28
+					"togeet_melee_2": swing = -1.48
+					"togeet_melee_3": swing = -1.82
+					"finisher_togeet", "togeet_heavy": swing = -2.0
+					"youssef_heavy": swing = -1.88
+					"finisher_youssef": swing = -1.72
 				anim.track_insert_key(track, 0.0, Vector3.ZERO)
 				anim.track_insert_key(track, anim.length * 0.34, Vector3(swing, 0, -0.18))
 				anim.track_insert_key(track, anim.length * 0.68, Vector3(0.25, 0, 0.08))
