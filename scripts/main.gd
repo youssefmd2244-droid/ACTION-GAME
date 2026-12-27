@@ -537,6 +537,7 @@ func _build_hud() -> void:
 	next_dialogue_button.visible = false
 	controls_layer.add_child(next_dialogue_button)
 
+	# PUBG-style landscape touch layout: left thumb moves, right thumb aims and acts.
 	_add_hold_button("W", Vector2(92, -150), "move_forward")
 	_add_hold_button("S", Vector2(92, -78), "move_back")
 	_add_hold_button("A", Vector2(20, -78), "move_left")
@@ -548,73 +549,76 @@ func _build_hud() -> void:
 	virtual_joystick.anchor_right = 0.0
 	virtual_joystick.anchor_top = 1.0
 	virtual_joystick.anchor_bottom = 1.0
-	virtual_joystick.position = Vector2(22, -192)
-	virtual_joystick.size = Vector2(160, 160)
+	virtual_joystick.size = Vector2(176, 176)
 	virtual_joystick.vector_changed.connect(_on_joystick_changed)
-	virtual_joystick.visible = false
+	virtual_joystick.visible = true
 	controls_layer.add_child(virtual_joystick)
+	joystick_mode = true
 	movement_mode_button = Button.new()
 	movement_mode_button.name = "MovementModeButton"
-	movement_mode_button.text = "JOYSTICK / D-PAD"
-	movement_mode_button.custom_minimum_size = Vector2(150, 42)
+	movement_mode_button.text = _text("dpad")
+	movement_mode_button.custom_minimum_size = Vector2(118, 38)
+	movement_mode_button.anchor_left = 0.0
+	movement_mode_button.anchor_right = 0.0
 	movement_mode_button.anchor_top = 1.0
 	movement_mode_button.anchor_bottom = 1.0
-	movement_mode_button.position = Vector2(22, -245)
 	movement_mode_button.pressed.connect(_toggle_movement_mode)
 	controls_layer.add_child(movement_mode_button)
 
 	hero_switch_button = Button.new()
 	hero_switch_button.name = "HeroSwitchButton"
-	hero_switch_button.custom_minimum_size = Vector2(150, 48)
+	hero_switch_button.text = _text("switch_hero")
+	hero_switch_button.custom_minimum_size = Vector2(104, 42)
 	hero_switch_button.anchor_left = 0.5
 	hero_switch_button.anchor_right = 0.5
 	hero_switch_button.anchor_top = 1.0
 	hero_switch_button.anchor_bottom = 1.0
-	hero_switch_button.position = Vector2(-75, -88)
 	hero_switch_button.pressed.connect(_switch_hero)
 	controls_layer.add_child(hero_switch_button)
 
 	var fire := Button.new()
-	fire.custom_minimum_size = Vector2(108, 58)
+	fire.custom_minimum_size = Vector2(104, 104)
 	fire.anchor_left = 1.0
 	fire.anchor_right = 1.0
 	fire.anchor_top = 1.0
 	fire.anchor_bottom = 1.0
-	fire.position = Vector2(-132, -150)
 	fire.name = "FireButton"
+	fire.text = _text("fire")
+	fire.add_theme_font_size_override("font_size", 20)
 	fire.pressed.connect(_shoot)
 	controls_layer.add_child(fire)
 	_mark_mobile_control(fire)
 
 	var reload := Button.new()
-	reload.custom_minimum_size = Vector2(108, 52)
+	reload.custom_minimum_size = Vector2(76, 52)
 	reload.anchor_left = 1.0
 	reload.anchor_right = 1.0
 	reload.anchor_top = 1.0
 	reload.anchor_bottom = 1.0
-	reload.position = Vector2(-252, -150)
 	reload.name = "ReloadButton"
+	reload.text = _text("reload")
 	reload.pressed.connect(_reload_weapon)
 	controls_layer.add_child(reload)
 	_mark_mobile_control(reload)
 
-	_add_action_button("JumpButton", "JUMP", Vector2(-104, -228), _jump)
-	_add_action_button("PunchButton", "PUNCH", Vector2(-214, -228), func(): _melee_attack(false))
-	_add_action_button("HeavyPunchButton", "HEAVY", Vector2(-104, -306), func(): _melee_attack(true))
-	_add_action_button("SlideButton", "SLIDE", Vector2(-214, -306), _slide)
-	_add_action_button("ParryButton", "PARRY", Vector2(-214, -384), _parry)
-	_add_action_button("CoverButton", "COVER", Vector2(-104, -384), _toggle_cover_stance)
+	_add_action_button("JumpButton", "JUMP", Vector2.ZERO, _jump)
+	_add_action_button("PunchButton", "PUNCH", Vector2.ZERO, func(): _melee_attack(false))
+	_add_action_button("HeavyPunchButton", "HEAVY", Vector2.ZERO, func(): _melee_attack(true))
+	_add_action_button("SlideButton", "SLIDE", Vector2.ZERO, _slide)
+	_add_action_button("ParryButton", "PARRY", Vector2.ZERO, _parry)
+	_add_action_button("CoverButton", "COVER", Vector2.ZERO, _toggle_cover_stance)
 
 	var slow := Button.new()
-	slow.custom_minimum_size = Vector2(132, 48)
+	slow.custom_minimum_size = Vector2(84, 44)
 	slow.anchor_left = 1.0
 	slow.anchor_right = 1.0
 	slow.anchor_top = 1.0
 	slow.anchor_bottom = 1.0
-	slow.position = Vector2(-156, -82)
 	slow.name = "BulletTimeButton"
+	slow.text = _text("bullet_time")
 	slow.pressed.connect(_toggle_slow_motion)
 	controls_layer.add_child(slow)
+	_mark_mobile_control(slow)
 
 	var pause_button := Button.new()
 	pause_button.name = "MobilePauseButton"
@@ -622,10 +626,22 @@ func _build_hud() -> void:
 	pause_button.custom_minimum_size = Vector2(54, 48)
 	pause_button.anchor_left = 1.0
 	pause_button.anchor_right = 1.0
-	pause_button.position = Vector2(-292, 18)
+	pause_button.position = Vector2(-72, 18)
 	pause_button.add_theme_font_size_override("font_size", 22)
 	pause_button.pressed.connect(_toggle_pause)
 	controls_layer.add_child(pause_button)
+
+	_mark_mobile_control(virtual_joystick)
+	_mark_mobile_control(movement_mode_button)
+	_mark_mobile_control(hero_switch_button)
+	_mark_mobile_control(reload)
+	_mark_mobile_control(slow)
+	_mark_mobile_control(pause_button)
+	for control_name in ["JumpButton", "PunchButton", "HeavyPunchButton", "SlideButton", "ParryButton", "CoverButton"]:
+		var action_control := controls_layer.get_node(control_name) as Control
+		_mark_mobile_control(action_control)
+	get_viewport().size_changed.connect(_layout_mobile_controls)
+	_layout_mobile_controls()
 
 	_mark_mobile_control(virtual_joystick)
 	_mark_mobile_control(movement_mode_button)
@@ -648,24 +664,47 @@ func _layout_mobile_controls() -> void:
 	if not is_instance_valid(controls_layer):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var ui_scale := _mobile_ui_scale_for_size(viewport_size)
-	var safe_margin := 18.0 * ui_scale
-	for child in controls_layer.get_children():
-		if not child is Control or not child.has_meta("mobile_control"):
-			continue
-		var control := child as Control
-		var base_position: Vector2 = control.get_meta("mobile_base_position")
-		var next_position := base_position * ui_scale
-		if control.anchor_left >= 0.9:
-			next_position.x -= safe_margin
-		elif control.anchor_left <= 0.1:
-			next_position.x += safe_margin
-		if control.anchor_top >= 0.9:
-			next_position.y -= safe_margin
-		elif control.anchor_bottom <= 0.1:
-			next_position.y += safe_margin
-		control.position = next_position
-		control.scale = Vector2.ONE * ui_scale
+	var width := viewport_size.x
+	var height := viewport_size.y
+	if width <= 0.0 or height <= 0.0:
+		return
+	var scale_factor := clampf(minf(width / 1280.0, height / 720.0), 0.78, 1.0)
+	var left_margin := 28.0 * scale_factor
+	var bottom_margin := 24.0 * scale_factor
+	var right_margin := 28.0 * scale_factor
+	var gap := 12.0 * scale_factor
+	var joystick := controls_layer.get_node_or_null("VirtualJoystick") as Control
+	if joystick:
+		joystick.position = Vector2(left_margin, -176.0 * scale_factor - bottom_margin)
+		joystick.size = Vector2.ONE * (176.0 * scale_factor)
+	var mode_button := controls_layer.get_node_or_null("MovementModeButton") as Control
+	if mode_button:
+		mode_button.position = Vector2(left_margin + 20.0, -42.0 * scale_factor - bottom_margin)
+		mode_button.scale = Vector2.ONE * scale_factor
+	var switch_button := controls_layer.get_node_or_null("HeroSwitchButton") as Control
+	if switch_button:
+		switch_button.position = Vector2(-switch_button.size.x * 0.5, -46.0 * scale_factor - bottom_margin)
+		switch_button.scale = Vector2.ONE * scale_factor
+	var right_controls := {
+		"FireButton": Vector2(-right_margin - 104.0 * scale_factor, -bottom_margin - 104.0 * scale_factor),
+		"ReloadButton": Vector2(-right_margin - 116.0 * scale_factor, -bottom_margin - 164.0 * scale_factor),
+		"JumpButton": Vector2(-right_margin - 224.0 * scale_factor, -bottom_margin - 104.0 * scale_factor),
+		"PunchButton": Vector2(-right_margin - 224.0 * scale_factor, -bottom_margin - 174.0 * scale_factor),
+		"HeavyPunchButton": Vector2(-right_margin - 224.0 * scale_factor, -bottom_margin - 244.0 * scale_factor),
+		"SlideButton": Vector2(-right_margin - 112.0 * scale_factor, -bottom_margin - 224.0 * scale_factor),
+		"ParryButton": Vector2(-right_margin - 224.0 * scale_factor, -bottom_margin - 314.0 * scale_factor),
+		"CoverButton": Vector2(-right_margin - 112.0 * scale_factor, -bottom_margin - 294.0 * scale_factor),
+		"BulletTimeButton": Vector2(-right_margin - 112.0 * scale_factor, -bottom_margin - 354.0 * scale_factor)
+	}
+	for control_name in right_controls:
+		var control := controls_layer.get_node_or_null(control_name) as Control
+		if control:
+			control.position = right_controls[control_name]
+			control.scale = Vector2.ONE * scale_factor
+	var pause_button := controls_layer.get_node_or_null("MobilePauseButton") as Control
+	if pause_button:
+		pause_button.position = Vector2(-right_margin - 54.0 * scale_factor, 18.0 * scale_factor)
+		pause_button.scale = Vector2.ONE * scale_factor
 
 func _add_hold_button(caption: String, offset: Vector2, action_name: String) -> void:
 	var button := Button.new()
@@ -1087,13 +1126,13 @@ func _add_action_button(node_name: String, caption: String, offset: Vector2, cal
 	var button := Button.new()
 	button.name = node_name
 	button.text = caption
-	button.custom_minimum_size = Vector2(94, 64)
+	button.custom_minimum_size = Vector2(96, 58)
 	button.anchor_left = 1.0
 	button.anchor_right = 1.0
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.position = offset
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(callback)
 	controls_layer.add_child(button)
 	_mark_mobile_control(button)
