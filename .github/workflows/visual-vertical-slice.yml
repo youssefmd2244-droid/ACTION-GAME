@@ -1,0 +1,39 @@
+name: Visual vertical slice validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/free-studio-toolkit-catalog
+    paths:
+      - 'scenes/visual_vertical_slice.*'
+      - '.github/workflows/visual-vertical-slice.yml'
+      - 'project.godot'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-visual-slice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated studio branch
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Run isolated Cairo visual scene
+        run: godot --headless --path . res://scenes/visual_vertical_slice.tscn --quit-after 8
+
+      - name: Confirm visual-slice source files
+        run: |
+          test -s scenes/visual_vertical_slice.tscn
+          test -s scenes/visual_vertical_slice.gd
