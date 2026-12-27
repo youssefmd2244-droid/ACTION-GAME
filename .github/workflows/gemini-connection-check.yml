@@ -13,13 +13,13 @@ permissions:
 
 jobs:
   gemini-smoke-test:
-    name: Verify Gemini API connection
+    name: Verify Gemini Interactions API and model access
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
-      - name: Run the official Gemini Interactions API smoke test
+      - name: Verify a real Gemini Helium response
         shell: bash
         run: |
           python3 - <<'PY'
@@ -29,49 +29,68 @@ jobs:
           import urllib.error
           import urllib.request
 
-          api_key = os.environ.get("GEMINI_API_KEY", "")
-          if not api_key:
-              print("GEMINI_SECRET_MISSING: Add repository secret GEMINI_API_KEY.")
+          ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
+          MODEL = "gemini-helium"
+          EXPECTED = "GEMINI_CONNECTION_OK"
+          API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+          if not API_KEY:
+              print("GEMINI_SECRET_MISSING: Add GEMINI_API_KEY in Settings > Secrets and variables > Actions.")
               sys.exit(1)
 
           payload = {
-              "model": "gemini-helium",
-              "input": "Reply with exactly GEMINI_CONNECTION_OK",
+              "model": MODEL,
+              "input": f"Reply with exactly {EXPECTED}",
               "store": False
           }
           request = urllib.request.Request(
-              "https://generativelanguage.googleapis.com/v1beta/interactions",
+              ENDPOINT,
               data=json.dumps(payload).encode("utf-8"),
               headers={
-                  "x-goog-api-key": api_key,
+                  "x-goog-api-key": API_KEY,
                   "Content-Type": "application/json",
                   "Api-Revision": "2026-05-20"
               },
               method="POST"
           )
+
           try:
-              with urllib.request.urlopen(request, timeout=90) as response:
+              with urllib.request.urlopen(request, timeout=120) as response:
                   result = json.loads(response.read().decode("utf-8"))
+
               steps = result.get("steps", [])
-              output = [
-                  item.get("text", "")
+              output = "\n".join(
+                  block.get("text", "")
                   for step in steps
                   if step.get("type") == "model_output"
-                  for item in step.get("content", [])
-                  if item.get("type") == "text"
-              ]
-              if result.get("status") != "completed" or not output:
-                  print("GEMINI_RESPONSE_INVALID: API returned no completed text response.")
+                  for block in step.get("content", [])
+                  if block.get("type") == "text" and isinstance(block.get("text"), str)
+              ).strip()
+
+              if result.get("status") != "completed":
+                  print(f"GEMINI_INTERACTION_INCOMPLETE: status={result.get('status', 'missing')}")
                   sys.exit(1)
-              print("GEMINI_CONNECTION_OK: API key authenticated and Gemini generated a response.")
-              print(f"Model: {result.get('model', 'gemini-helium')}")
+              if EXPECTED not in output:
+                  print("GEMINI_OUTPUT_INVALID: Interaction completed but did not contain the expected text marker.")
+                  sys.exit(1)
+
+              print("GEMINI_CONNECTION_OK: API key accepted, Interactions API completed, and model returned the expected text.")
+              print(f"Model: {result.get('model', MODEL)}")
           except urllib.error.HTTPError as error:
-              print(f"GEMINI_API_HTTP_ERROR: HTTP {error.code}. API key was supplied securely; inspect API access, model availability, and quota.")
+              try:
+                  details = json.loads(error.read().decode("utf-8"))
+                  api_error = details.get("error", {})
+                  status = api_error.get("status", "unknown")
+                  code = api_error.get("code", error.code)
+                  message = api_error.get("message", "No provider error message returned.")
+                  print(f"GEMINI_API_HTTP_ERROR: HTTP {error.code}; code={code}; status={status}; message={message}")
+              except (json.JSONDecodeError, UnicodeDecodeError):
+                  print(f"GEMINI_API_HTTP_ERROR: HTTP {error.code}; provider returned a non-JSON error body.")
               sys.exit(1)
           except (urllib.error.URLError, TimeoutError) as error:
-              print(f"GEMINI_NETWORK_ERROR: {type(error).__name__}. The request did not complete.")
+              print(f"GEMINI_NETWORK_ERROR: {type(error).__name__}; request did not complete.")
               sys.exit(1)
-          except (json.JSONDecodeError, KeyError, TypeError) as error:
-              print(f"GEMINI_TEST_ERROR: {type(error).__name__}")
+          except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as error:
+              print(f"GEMINI_TEST_ERROR: {type(error).__name__}; response could not be validated.")
               sys.exit(1)
           PY
