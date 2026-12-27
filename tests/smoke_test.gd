@@ -57,6 +57,12 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
+	var cairo_district := game.get_node_or_null("CairoDowntownDistrict") as Node3D
+	_check(cairo_district != null, "Cairo district detail scene is instantiated")
+	if cairo_district != null:
+		_check(cairo_district.get_node_or_null("LastNightCafe_Landmark") != null, "mission cafe landmark exists")
+		_check(cairo_district.get_node_or_null("CairoRooftopDetails_1.0_0") != null, "Cairo rooftop water tank details exist")
+		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 	var world_environment := game.get("world_environment") as WorldEnvironment
 	_check(world_environment != null and world_environment.environment.sky != null, "procedural Cairo sky is configured")
 	game.call("_apply_graphics_quality", "performance")
