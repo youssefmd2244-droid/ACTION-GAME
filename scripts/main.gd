@@ -131,6 +131,26 @@ func _setup_input_actions() -> void:
 		key_event.physical_keycode = actions[action_name]
 		InputMap.action_add_event(action_name, key_event)
 
+	# Standard left-stick movement for Xbox/PlayStation-compatible controllers.
+	var stick_bindings := {
+		"move_forward": [JOY_AXIS_LEFT_Y, -1.0],
+		"move_back": [JOY_AXIS_LEFT_Y, 1.0],
+		"move_left": [JOY_AXIS_LEFT_X, -1.0],
+		"move_right": [JOY_AXIS_LEFT_X, 1.0]
+	}
+	for action_name in stick_bindings:
+		var motion := InputEventJoypadMotion.new()
+		motion.axis = stick_bindings[action_name][0]
+		motion.axis_value = stick_bindings[action_name][1]
+		InputMap.action_add_event(action_name, motion)
+
+	var sprint_button := InputEventJoypadButton.new()
+	sprint_button.button_index = JOY_BUTTON_LEFT_STICK
+	InputMap.action_add_event("sprint", sprint_button)
+	var jump_button := InputEventJoypadButton.new()
+	jump_button.button_index = JOY_BUTTON_A
+	InputMap.action_add_event("jump", jump_button)
+
 func _build_world() -> void:
 	world_environment = WorldEnvironment.new()
 	world_environment.name = "CairoWorldEnvironment"
