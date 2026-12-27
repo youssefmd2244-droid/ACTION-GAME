@@ -1597,10 +1597,9 @@ func _melee_attack(heavy: bool) -> void:
 	hero_action_lock = 0.48 if heavy or combo_stage == 3 else 0.38
 	var clip := ""
 	if heavy:
-		clip = "finisher_togeet" if is_togeet else "finisher_youssef"
+		clip = "togeet_heavy" if is_togeet else "youssef_heavy"
 	else:
 		clip = ("togeet_melee_%d" % combo_stage) if is_togeet else ("youssef_melee_%d" % combo_stage)
-	_set_hero_animation(clip, true)
 
 	var reach := (3.15 if is_togeet else 2.85) if heavy else (2.45 if is_togeet else 2.2)
 	var start := camera.global_position
@@ -1626,6 +1625,7 @@ func _melee_attack(heavy: bool) -> void:
 		damage = 2 if combo_stage == 3 else 1
 	var health_before := int(enemy_health.get(id, ENEMY_MAX_HEALTH))
 	var is_finisher := not is_boss and health_before <= damage
+	_set_hero_animation(("finisher_togeet" if is_togeet else "finisher_youssef") if is_finisher else clip, true)
 	enemy_health[id] = health_before - damage
 	_rumble_gamepads(0.28 if heavy or combo_stage == 3 else 0.16, 0.68 if is_togeet else 0.52, 0.16 if heavy else 0.11)
 	var knockback_strength := (7.0 if is_togeet else 5.5) if heavy else ((5.8 if is_togeet else 4.2) if combo_stage == 3 else (4.4 if is_togeet else 3.2))
