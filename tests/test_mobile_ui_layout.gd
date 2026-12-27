@@ -46,6 +46,22 @@ func _run_tests() -> void:
 		_check(fire.custom_minimum_size == original_size, "responsive layout does not shrink button twice")
 		_check(fire.scale.x >= 0.72 and fire.scale.x <= 1.0, "fire button scale stays within safe bounds")
 
+	var aim := game.get_node_or_null("CanvasLayer/AimButton") as Button
+	_check(aim != null, "mobile aim button exists")
+	if aim != null:
+		_check(aim.has_meta("mobile_control"), "aim button participates in responsive layout")
+		var camera := game.get("camera") as Camera3D
+		game.call("_toggle_aim_mode")
+		_check(is_equal_approx(camera.fov, 48.0), "aim mode narrows camera field of view")
+		game.call("_toggle_aim_mode")
+		_check(is_equal_approx(camera.fov, 75.0), "aim mode restores normal camera field of view")
+
+	var joystick := game.get_node_or_null("CanvasLayer/VirtualJoystick") as Control
+	_check(joystick != null, "virtual joystick exists for touch movement")
+	if fire != null:
+		_check(fire.button_down.is_connected(Callable(game, "_on_fire_button_down")), "fire button starts hold-to-fire")
+		_check(fire.button_up.is_connected(Callable(game, "_on_fire_button_up")), "fire button stops hold-to-fire")
+
 	game.queue_free()
 	await process_frame
 	if failures == 0:
