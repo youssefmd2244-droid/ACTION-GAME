@@ -53,6 +53,10 @@ func _ready() -> void:
 	_load_voice_manifest()
 	_setup_input_actions()
 	_build_world()
+	var cairo_district := Node3D.new()
+	cairo_district.name = "CairoDowntownDistrict"
+	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
+	add_child(cairo_district)
 	_build_player()
 	_build_enemies()
 	_build_hud()
