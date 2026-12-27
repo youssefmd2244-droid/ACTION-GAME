@@ -73,6 +73,22 @@ func _run_smoke_tests() -> void:
 	_check(str(game.get("mission_phase")) == "boss", "guard wave advances to boss phase")
 	var enemies: Array = game.get("enemies")
 	_check(enemies.size() == 1, "boss encounter spawns one boss")
+	var boss := enemies[0] as CharacterBody3D
+	var boss_id := boss.get_instance_id()
+	_check(bool(game.get("enemy_is_boss").get(boss_id, false)), "boss is registered as a boss")
+	_check(int(game.get("enemy_boss_phases").get(boss_id, 0)) == 1, "boss starts in phase one")
+	_check(game.get("enemy_attack_windups").has(boss_id), "boss telegraph timer is initialized")
+	game.set("mission_phase", "combat")
+	game.call("_clear_enemies")
+	game.call("_build_enemies")
+	var roles: Dictionary = game.get("enemy_roles")
+	var found_roles := {}
+	for role in roles.values():
+		found_roles[role] = true
+	_check(found_roles.has("runner") and found_roles.has("enforcer") and found_roles.has("flanker"), "enemy combat roles are assigned")
+	game.call("_clear_enemies")
+	game.call("_update_mission_progress")
+	_check(str(game.get("mission_phase")) == "boss", "boss phase can be spawned again after role checks")
 	var boss_bar := game.get("boss_health_bar") as ProgressBar
 	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
 	game.call("_save_game")
