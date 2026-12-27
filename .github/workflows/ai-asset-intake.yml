@@ -1,0 +1,67 @@
+name: AI Asset Intake and Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/cloud-3d-asset-pipeline
+    paths:
+      - 'assets/incoming/**'
+      - 'tools/asset_pipeline/**'
+      - '.github/workflows/ai-asset-intake.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-game-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender and Node.js
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+          node --version || true
+
+      - name: Install glTF validation tools
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --global @gltf-transform/cli
+          gltf-transform --help
+
+      - name: Validate asset provenance manifests
+        run: |
+          python3 tools/asset_pipeline/validate_manifests.py
+
+      - name: Validate every incoming GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/asset-intake
+          mapfile -t assets < <(find assets/incoming -type f -iname '*.glb' 2>/dev/null | sort)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No incoming GLB files. Manifest checks passed; nothing to import."
+            exit 0
+          fi
+          for asset in "${assets[@]}"; do
+            name="$(basename "$asset" .glb)"
+            echo "Validating $asset"
+            gltf-transform validate "$asset"
+            gltf-transform inspect "$asset" > "build/asset-intake/${name}-inspect.txt"
+            blender --background --factory-startup --python-expr "import bpy; bpy.ops.import_scene.gltf(filepath='$asset'); print('BLENDER_IMPORT_OK', len(bpy.data.objects), len(bpy.data.armatures))"
+          done
+
+      - name: Upload validation reports (never auto-import into game scenes)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cairo-shadows-ai-asset-validation
+          path: build/asset-intake/
+          if-no-files-found: ignore
+          retention-days: 7
