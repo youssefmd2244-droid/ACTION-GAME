@@ -1,0 +1,11 @@
+SPDX-License-Identifier: CC0-1.0
+
+The generated assets in this directory are authored by the ACTION-GAME project
+using tools/blender/build_studio_assets.py. They are dedicated to the public
+domain under CC0 1.0 Universal.
+
+License text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+No third-party meshes or textures are downloaded by this generator. Generated
+binary GLB files are produced by the visual-vertical-slice GitHub Actions job
+and published as the cairo-shadows-cc0-studio-assets artifact.
