@@ -73,6 +73,8 @@ var slide_cooldown := 0.0
 var slide_direction := Vector3.ZERO
 var combo_stage := 0
 var combo_window := 0.0
+var finisher_pulse_active := false
+var finisher_feedback_timer := 0.0
 var enemy_hit_stun: Dictionary = {}
 var enemy_is_boss: Dictionary = {}
 var enemy_roles: Dictionary = {}
@@ -1079,6 +1081,10 @@ func _physics_process(delta: float) -> void:
 	combo_window = maxf(0.0, combo_window - delta)
 	if combo_window <= 0.0:
 		combo_stage = 0
+	finisher_feedback_timer = maxf(0.0, finisher_feedback_timer - delta)
+	if finisher_feedback_timer <= 0.0 and is_instance_valid(hit_feedback_label) and hit_feedback_label.has_meta("finisher_feedback"):
+		hit_feedback_label.remove_meta("finisher_feedback")
+		hit_feedback_label.text = ""
 	if reload_timer > 0.0:
 		reload_timer = maxf(0.0, reload_timer - delta)
 		if reload_timer == 0.0:
@@ -1287,7 +1293,7 @@ func _process(delta: float) -> void:
 				HERO_MODELS.set_weapon_visible(active_model, false)
 	if hit_feedback_timer > 0.0:
 		hit_feedback_timer = maxf(0.0, hit_feedback_timer - delta)
-		if hit_feedback_timer == 0.0 and is_instance_valid(hit_feedback_label):
+		if hit_feedback_timer == 0.0 and is_instance_valid(hit_feedback_label) and not hit_feedback_label.has_meta("finisher_feedback"):
 			hit_feedback_label.text = ""
 
 
@@ -1579,49 +1585,118 @@ func _open_settings() -> void:
 func _melee_attack(heavy: bool) -> void:
 	if not game_started or not (mission_phase in ["combat", "boss"]) or melee_cooldown > 0.0 or slide_timer > 0.0:
 		return
+	var is_togeet := player == hero_togeet
 	if heavy:
 		combo_stage = 0
 		combo_window = 0.0
 	else:
 		combo_stage = (combo_stage % 3) + 1 if combo_window > 0.0 else 1
-		combo_window = 0.82
-	melee_cooldown = 0.72 if heavy else 0.28
-	hero_action_lock = 0.46
-	var clip := "melee" if heavy or combo_stage == 1 else ("melee_2" if combo_stage == 2 else "melee_3")
+		combo_window = 0.92 if is_togeet else 0.78
+
+	melee_cooldown = (0.38 if is_togeet else 0.24) if not heavy else (0.86 if is_togeet else 0.68)
+	hero_action_lock = 0.48 if heavy or combo_stage == 3 else 0.38
+	var clip := ""
+	if heavy:
+		clip = "finisher_togeet" if is_togeet else "finisher_youssef"
+	else:
+		clip = ("togeet_melee_%d" % combo_stage) if is_togeet else ("youssef_melee_%d" % combo_stage)
 	_set_hero_animation(clip, true)
-	var reach := 2.9 if heavy else 2.15
+
+	var reach := (3.15 if is_togeet else 2.85) if heavy else (2.45 if is_togeet else 2.2)
 	var start := camera.global_position
 	var attack_direction := -camera.global_transform.basis.z
-	if is_instance_valid(locked_enemy):
+	if _is_lock_target_valid(locked_enemy):
 		attack_direction = (locked_enemy.global_position + Vector3.UP * 1.0 - start).normalized()
 	var finish := start + attack_direction * reach
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty() and hit.collider is CharacterBody3D and enemies.has(hit.collider):
-		_rumble_gamepads(0.20 if heavy else 0.12, 0.55 if heavy else 0.30, 0.13 if heavy else 0.08)
-		var victim: CharacterBody3D = hit.collider
-		var id := victim.get_instance_id()
-		var damage := 3 if heavy and player == hero_togeet else (2 if heavy or combo_stage == 3 else 1)
-		enemy_health[id] = int(enemy_health.get(id, ENEMY_MAX_HEALTH)) - damage
-		var knockback := (victim.global_position - player.global_position).normalized()
-		victim.velocity.x = knockback.x * (5.0 if heavy else 3.4)
-		victim.velocity.z = knockback.z * (5.0 if heavy else 3.4)
-		enemy_hit_stun[id] = 0.24 if heavy else 0.16
-		var reaction := victim.create_tween()
-		reaction.tween_property(victim, "scale", Vector3(0.9, 1.08, 0.9), 0.07)
-		reaction.tween_property(victim, "scale", Vector3.ONE, 0.12)
-		if int(enemy_health[id]) <= 0:
-			enemies.erase(victim)
-			enemy_health.erase(id)
-			enemy_attack_cooldowns.erase(id)
-			enemy_hit_stun.erase(id)
-			enemy_is_boss.erase(id)
-			enemy_roles.erase(id)
-			enemy_boss_phases.erase(id)
-			enemy_attack_windups.erase(id)
-			victim.queue_free()
+	if hit.is_empty() or not (hit.collider is CharacterBody3D) or not enemies.has(hit.collider):
+		return
+
+	var victim: CharacterBody3D = hit.collider
+	var id := victim.get_instance_id()
+	var is_boss := bool(enemy_is_boss.get(id, false))
+	var damage := 0
+	if heavy:
+		damage = 3 if is_togeet else 2
+	elif is_togeet:
+		damage = 2 if combo_stage >= 2 else 1
+	else:
+		damage = 2 if combo_stage == 3 else 1
+	var health_before := int(enemy_health.get(id, ENEMY_MAX_HEALTH))
+	var is_finisher := not is_boss and health_before <= damage
+	enemy_health[id] = health_before - damage
+	_rumble_gamepads(0.28 if heavy or combo_stage == 3 else 0.16, 0.68 if is_togeet else 0.52, 0.16 if heavy else 0.11)
+	var knockback_strength := (7.0 if is_togeet else 5.5) if heavy else ((5.8 if is_togeet else 4.2) if combo_stage == 3 else (4.4 if is_togeet else 3.2))
+	var knockback := (victim.global_position - player.global_position).normalized()
+	victim.velocity.x = knockback.x * knockback_strength
+	victim.velocity.z = knockback.z * knockback_strength
+	enemy_hit_stun[id] = 0.38 if is_finisher else (0.30 if heavy or combo_stage == 3 else 0.19)
+	var reaction := victim.create_tween()
+	reaction.tween_property(victim, "scale", Vector3(0.86, 1.12, 0.86), 0.075)
+	reaction.tween_property(victim, "scale", Vector3.ONE, 0.14)
+
+	if is_finisher:
+		_play_finisher_effect(victim, is_togeet)
+		if locked_enemy == victim:
+			locked_enemy = null
+		if is_instance_valid(hit_feedback_label):
+			hit_feedback_label.text = "إنهاء حاسم!" if current_locale.begins_with("ar") else "FINISHER!"
+			hit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.22))
+			hit_feedback_label.set_meta("finisher_feedback", true)
+			finisher_feedback_timer = 1.0
+		enemy_health.erase(id)
+		enemy_attack_cooldowns.erase(id)
+		enemy_hit_stun.erase(id)
+		enemy_is_boss.erase(id)
+		enemy_roles.erase(id)
+		enemy_boss_phases.erase(id)
+		enemy_attack_windups.erase(id)
+		enemies.erase(victim)
+		victim.queue_free()
+	elif int(enemy_health[id]) <= 0:
+		enemy_health.erase(id)
+		enemy_attack_cooldowns.erase(id)
+		enemy_hit_stun.erase(id)
+		enemy_is_boss.erase(id)
+		enemy_roles.erase(id)
+		enemy_boss_phases.erase(id)
+		enemy_attack_windups.erase(id)
+		enemies.erase(victim)
+		victim.queue_free()
+	_update_lock_label()
 	_update_hud()
+
+
+func _play_finisher_effect(victim: CharacterBody3D, is_togeet: bool) -> void:
+	if not finisher_pulse_active:
+		finisher_pulse_active = true
+		Engine.time_scale = 0.16
+		_restore_finisher_time_scale()
+	var impact := MeshInstance3D.new()
+	var ring := SphereMesh.new()
+	ring.radius = 0.32 if is_togeet else 0.24
+	ring.height = 0.12
+	impact.mesh = ring
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.95, 0.34, 0.08) if is_togeet else Color(1.0, 0.68, 0.22)
+	material.emission_enabled = true
+	material.emission = material.albedo_color
+	material.emission_energy_multiplier = 2.2
+	impact.material_override = material
+	impact.position = victim.global_position + Vector3.UP * 1.05
+	add_child(impact)
+	var effect_tween := create_tween()
+	effect_tween.tween_property(impact, "scale", Vector3(3.4, 0.45, 3.4), 0.22)
+	effect_tween.parallel().tween_property(material, "albedo_color", Color(1, 1, 1, 0), 0.22)
+	effect_tween.tween_callback(impact.queue_free)
+
+
+func _restore_finisher_time_scale() -> void:
+	await get_tree().create_timer(0.075, true, false, true).timeout
+	Engine.time_scale = 1.0
+	finisher_pulse_active = false
 
 func _dodge() -> void:
 	if not game_started or mission_dialogue_active or player_health <= 0 or dodge_timer > 0.0 or slide_timer > 0.0:
