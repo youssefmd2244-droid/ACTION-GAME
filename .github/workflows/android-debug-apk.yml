@@ -1,6 +1,20 @@
 name: Android Debug APK
 
 on:
+  push:
+    branches: [feature/cloud-3d-asset-pipeline]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - 'translations/**'
+      - 'audio/**'
+      - 'fonts/**'
+      - 'assets/generated/**'
+      - 'addons/**'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-debug-apk.yml'
   pull_request:
     branches: [main]
     paths:
