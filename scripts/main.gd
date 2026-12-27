@@ -1501,9 +1501,9 @@ func _spawn_bullet_impact(world_position: Vector3, surface_normal: Vector3) -> v
 	var effect := Node3D.new()
 	effect.name = "BulletImpactVFX"
 	add_child(effect)
-	effect.global_position = world_position + surface_normal.normalized() * 0.025
-	if surface_normal.length_squared() > 0.001:
-		effect.global_basis = Basis(Vector3.FORWARD, surface_normal.normalized())
+	var normal := surface_normal.normalized() if surface_normal.length_squared() > 0.001 else Vector3.UP
+	effect.global_position = world_position + normal * 0.025
+	effect.global_basis = Basis(Vector3.UP, normal)
 
 	var flash := MeshInstance3D.new()
 	var flash_mesh := SphereMesh.new()
