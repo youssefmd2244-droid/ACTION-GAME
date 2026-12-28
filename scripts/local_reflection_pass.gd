@@ -1,6 +1,6 @@
 extends Node3D
 ## Bounded local reflection probes; kept disabled at low quality for mobile performance.
-var probes: Array[ReflectionProbe3D] = []
+var probes: Array[ReflectionProbe] = []
 var quality_level := 0
 
 func _ready() -> void:
@@ -10,7 +10,7 @@ func _ready() -> void:
 	set_quality_level(0)
 
 func _add_probe(probe_name: String, at: Vector3, extents: Vector3) -> void:
-	var probe := ReflectionProbe3D.new()
+	var probe := ReflectionProbe.new()
 	probe.name = probe_name
 	probe.position = at
 	probe.size = extents
