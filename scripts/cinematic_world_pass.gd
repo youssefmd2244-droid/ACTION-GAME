@@ -155,24 +155,22 @@ func _apply_procedural_asphalt() -> void:
 
 
 func _add_rain_system() -> void:
-	# Compatibility-renderer-safe CPU rain adds motion and depth on mobile devices.
+	# CPU particles run on the mobile compatibility renderer without a GPU process material.
 	var rain := CPUParticles3D.new()
 	rain.name = "CairoRainParticles"
 	rain.amount = 110
 	rain.lifetime = 1.25
 	rain.position = Vector3(0.0, 8.0, -15.0)
 	rain.visibility_aabb = AABB(Vector3(-9.0, -1.0, -36.0), Vector3(18.0, 12.0, 42.0))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(7.0, 0.1, 28.0)
-	process.direction = Vector3(0.0, -1.0, 0.0)
-	process.spread = 3.0
-	process.initial_velocity_min = 13.0
-	process.initial_velocity_max = 17.0
-	process.gravity = Vector3(0.0, -9.8, 0.0)
-	process.scale_min = 0.8
-	process.scale_max = 1.15
-	rain.process_material = process
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(7.0, 0.1, 28.0)
+	rain.direction = Vector3(0.0, -1.0, 0.0)
+	rain.spread = 3.0
+	rain.initial_velocity_min = 13.0
+	rain.initial_velocity_max = 17.0
+	rain.gravity = Vector3(0.0, -9.8, 0.0)
+	rain.scale_amount_min = 0.8
+	rain.scale_amount_max = 1.15
 	var streak_material := StandardMaterial3D.new()
 	streak_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	streak_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -180,5 +178,5 @@ func _add_rain_system() -> void:
 	var streak := QuadMesh.new()
 	streak.size = Vector2(0.018, 0.48)
 	streak.material = streak_material
-	rain.draw_pass_1 = streak
+	rain.mesh = streak
 	add_child(rain)
