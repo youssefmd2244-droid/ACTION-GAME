@@ -1,0 +1,12 @@
+SKETCH TO SHOOTER: THE PROMPTS
+
+PROMPT 1. Sketch to game art (attach the photo of your sketch)
+Using Higgsfield, turn this sketch into a realistic game soldier. Soft grey daylight haze, pale sage-grey camo, amber goggles, cyan armband. Blurred port and helicopter behind. Keep my pose and rifle.
+
+PROMPT 2. Game art to a playable game (same chat)
+Make this image a playable first-person shooter. I move with WASD, shoot and throw grenades through a narrow port street full of enemy soldiers. Show everything through my character's eyes and keep the square sight on the rifle.
+
+* This is a demo prompt, a short starting point. Keep asking for changes in the same chat to build your own game.
+
+PROMPT 1, FIRST-PERSON VERSION (also seen in the reel)
+Use Higgsfield to turn my sketch into a realistic first-person game scene: two gloved hands holding an assault rifle on a narrow old port street at dusk. Keep the big square sight from my drawing.
