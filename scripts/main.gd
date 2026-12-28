@@ -102,6 +102,8 @@ var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
 var lock_target_label: Label
 var lock_refresh_timer := 0.0
+var ground_trace_system: Node3D
+var ground_trace_timer := 0.0
 
 func _ready() -> void:
 	_load_locales()
@@ -124,6 +126,10 @@ func _ready() -> void:
 	visual_director.name = "CairoVisualQualityDirector"
 	visual_director.set_script(load("res://scripts/visual_quality_director.gd"))
 	add_child(visual_director)
+	ground_trace_system = Node3D.new()
+	ground_trace_system.name = "GroundTraceSystem"
+	ground_trace_system.set_script(load("res://scripts/ground_trace_system.gd"))
+	add_child(ground_trace_system)
 	_build_enemies()
 	_build_hud()
 	_apply_language()
@@ -1469,6 +1475,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
+	if slide_timer > 0.0 and player.is_on_floor() and ground_trace_system != null:
+		ground_trace_timer -= delta
+		if ground_trace_timer <= 0.0:
+			ground_trace_system.call("add_slide_scuff", player.global_position + Vector3(0.0, 0.035, 0.0), slide_direction)
+			ground_trace_timer = 0.16
+	elif slide_timer <= 0.0:
+		ground_trace_timer = 0.0
 	if slide_timer > 0.0:
 		_set_hero_animation("slide")
 	elif hero_action_lock <= 0.0:
