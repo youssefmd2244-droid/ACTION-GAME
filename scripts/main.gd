@@ -126,6 +126,10 @@ func _ready() -> void:
 	visual_director.name = "CairoVisualQualityDirector"
 	visual_director.set_script(load("res://scripts/visual_quality_director.gd"))
 	add_child(visual_director)
+	var material_detail_pass := Node3D.new()
+	material_detail_pass.name = "EnvironmentMaterialDetailPass"
+	material_detail_pass.set_script(load("res://scripts/environment_material_detail_pass.gd"))
+	add_child(material_detail_pass)
 	ground_trace_system = Node3D.new()
 	ground_trace_system.name = "GroundTraceSystem"
 	ground_trace_system.set_script(load("res://scripts/ground_trace_system.gd"))
