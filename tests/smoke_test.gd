@@ -72,7 +72,7 @@ func _run_smoke_tests() -> void:
 		_check(sahara.get_node_or_null("ArchFractureTrigger") is Area3D, "rock arch fracture trigger exists")
 		_check(sahara.get_node_or_null("VerletSimulatedDesertBanner") != null, "Verlet cloth banner is generated")
 		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
-	_check(game.get_node_or_null("CinematicCairoPass") != null, "cinematic Cairo pass is instantiated")
+	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
 	if cinematic_pass != null:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
