@@ -22,6 +22,8 @@ float noise2(vec2 p) {
     float c = hash21(i + vec2(0.0, 1.0));
     float d = hash21(i + vec2(1.0, 1.0));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 void fragment() {
     vec2 uv = UV;
     vec2 texel = TEXTURE_PIXEL_SIZE;
@@ -57,7 +59,6 @@ void fragment() {
         result = floor(color * 3.0 + 0.5) / 3.0;
         result *= mix(0.78, 1.08, step(0.5, grain));
     } else if (style_index == 8) { // toy bricks
-        vec2 cell = floor(uv / (texel * pixel_size));
         float seam = step(0.91, max(fract(uv.x / (texel.x * pixel_size)), fract(uv.y / (texel.y * pixel_size))));
         result = floor(color * 4.0 + 0.5) / 4.0;
         result *= 1.0 - seam * 0.16;
