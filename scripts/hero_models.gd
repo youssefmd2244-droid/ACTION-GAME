@@ -175,7 +175,7 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 	player.add_animation_library("", library)
 
 static func play_animation(root: Node3D, animation_name: String) -> void:
-	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var player := root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player == null or not player.has_animation(animation_name):
 		return
 	if player.current_animation != animation_name or not player.is_playing():
@@ -201,6 +201,9 @@ static func set_weapon_visible(root: Node3D, visible: bool) -> void:
 		weapon.visible = visible
 
 static func build_youssef() -> Node3D:
+	var imported := _try_imported_hero("res://generated/hero_burgundy.glb", "Youssef_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Youssef_Reference_Model"
 	var skin := _mat(Color(0.66, 0.39, 0.27))
@@ -248,6 +251,9 @@ static func build_youssef() -> Node3D:
 	return root
 
 static func build_togeet() -> Node3D:
+	var imported := _try_imported_hero("res://generated/hero_masked.glb", "Togeet_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Togeet_Reference_Model"
 	var black := _mat(Color(0.025, 0.028, 0.032), 0.88)
