@@ -1,0 +1,5 @@
+Quaternius Universal Base Characters — Superhero Male (base rigged humanoid mesh)
+Source: https://github.com/programasweights/avatar/blob/main/public/assets/character.glb
+Original asset metadata identifies Quaternius and CC0 1.0 Universal.
+License: CC0 1.0 Universal (public domain dedication).
+This project uses the unmodified source mesh as a rigged enemy prototype; in-game tint and animation are applied at runtime.

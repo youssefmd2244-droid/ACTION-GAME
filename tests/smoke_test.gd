@@ -64,6 +64,7 @@ func _run_smoke_tests() -> void:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
 		_check(cinematic_pass.get_node_or_null("WarmCafeKey") != null, "cinematic warm key light is generated")
 		_check(cinematic_pass.get_node_or_null("CoolAlleyFill") != null, "cinematic cool fill light is generated")
+		_check(cinematic_pass.get_node_or_null("CairoRainParticles") != null, "cinematic rain particle system is generated")
 		_check(youssef_model.get_node_or_null("Youssef_Lapel_Pin") != null, "Youssef 3D tailoring details are attached")
 		_check(togeet_model.get_node_or_null("Togeet_Chest_Harness_Left") != null, "Togeet 3D tactical harness details are attached")
 	for action_name in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump"]:
@@ -145,6 +146,7 @@ func _run_smoke_tests() -> void:
 	_check(str(game.get("mission_phase")) == "boss", "guard wave advances to boss phase")
 	var enemies: Array = game.get("enemies")
 	_check(enemies.size() == 1, "boss encounter spawns one boss")
+	_check(enemies[0].get_node_or_null("RiggedEnemyModel") != null, "boss uses imported rigged humanoid model")
 	var boss := enemies[0] as CharacterBody3D
 	var boss_id := boss.get_instance_id()
 	_check(bool(game.get("enemy_is_boss").get(boss_id, false)), "boss is registered as a boss")
@@ -158,6 +160,14 @@ func _run_smoke_tests() -> void:
 	for role in roles.values():
 		found_roles[role] = true
 	_check(found_roles.has("runner") and found_roles.has("enforcer") and found_roles.has("flanker"), "enemy combat roles are assigned")
+	var rigged_enemy_found := false
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.get_node_or_null("RiggedEnemyModel") != null:
+			rigged_enemy_found = true
+			var rig: Node = enemy.get_node_or_null("RiggedEnemyModel")
+			_check(rig.find_child("Skeleton3D", true, false) is Skeleton3D, "enemy uses imported skinned 3D humanoid rig")
+			break
+	_check(rigged_enemy_found, "enemy squad uses imported CC0 rigged humanoid model")
 	game.call("_clear_enemies")
 	game.call("_update_mission_progress")
 	_check(str(game.get("mission_phase")) == "boss", "boss phase can be spawned again after role checks")
