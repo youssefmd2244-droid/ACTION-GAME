@@ -402,17 +402,18 @@ func _build_enemies() -> void:
 		collision.shape = capsule
 		collision.position.y = 0.9
 		enemy.add_child(collision)
-		var mesh := MeshInstance3D.new()
-		var model := CapsuleMesh.new()
-		model.radius = 0.42
-		model.height = 1.8
-		mesh.mesh = model
-		mesh.position.y = 0.9
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = role_colors[role]
-		mat.roughness = 0.75
-		mesh.material_override = mat
-		enemy.add_child(mesh)
+		if not _attach_rigged_enemy_visual(enemy, role, role_colors[role], false):
+			var mesh := MeshInstance3D.new()
+			var model := CapsuleMesh.new()
+			model.radius = 0.42
+			model.height = 1.8
+			mesh.mesh = model
+			mesh.position.y = 0.9
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = role_colors[role]
+			mat.roughness = 0.75
+			mesh.material_override = mat
+			enemy.add_child(mesh)
 		enemy.set_meta("combat_role", role)
 		add_child(enemy)
 		enemies.append(enemy)
@@ -421,6 +422,24 @@ func _build_enemies() -> void:
 		enemy_health[enemy_id] = ENEMY_MAX_HEALTH + (2 if role == "enforcer" else 0)
 		enemy_attack_cooldowns[enemy_id] = 0.18 * i
 		enemy_attack_windups[enemy_id] = 0.0
+
+
+func _attach_rigged_enemy_visual(actor: CharacterBody3D, role: String, tint: Color, boss: bool = false) -> bool:
+	const model_path := "res://assets/models/enemies/quaternius_humanoid.glb"
+	if not ResourceLoader.exists(model_path):
+		return false
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Rigged enemy model could not be imported; using capsule fallback.")
+		return false
+	var visual := packed.instantiate() as Node3D
+	if visual == null:
+		return false
+	visual.name = "RiggedEnemyModel"
+	visual.set_script(load("res://scripts/rigged_enemy_visual.gd"))
+	actor.add_child(visual)
+	visual.call("configure", role, tint, boss)
+	return true
 
 func _build_hud() -> void:
 	mission_marker = MeshInstance3D.new()
@@ -946,25 +965,26 @@ func _spawn_boss() -> void:
 	collision.shape = shape
 	collision.position.y = 1.12
 	boss.add_child(collision)
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.62
-	capsule.height = 2.25
-	body.name = "BossBody"
-	body.mesh = capsule
-	body.position.y = 1.12
 	var armor := StandardMaterial3D.new()
 	armor.albedo_color = Color(0.075, 0.085, 0.105)
 	armor.roughness = 0.58
-	body.material_override = armor
-	boss.add_child(body)
-	var chest := MeshInstance3D.new()
-	var chest_mesh := BoxMesh.new()
-	chest_mesh.size = Vector3(0.88, 0.62, 0.48)
-	chest.mesh = chest_mesh
-	chest.position = Vector3(0, 1.25, -0.02)
-	chest.material_override = armor
-	boss.add_child(chest)
+	if not _attach_rigged_enemy_visual(boss, "boss", Color(0.12, 0.035, 0.045), true):
+		var body := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.62
+		capsule.height = 2.25
+		body.name = "BossBody"
+		body.mesh = capsule
+		body.position.y = 1.12
+		body.material_override = armor
+		boss.add_child(body)
+		var chest := MeshInstance3D.new()
+		var chest_mesh := BoxMesh.new()
+		chest_mesh.size = Vector3(0.88, 0.62, 0.48)
+		chest.mesh = chest_mesh
+		chest.position = Vector3(0, 1.25, -0.02)
+		chest.material_override = armor
+		boss.add_child(chest)
 	var insignia := MeshInstance3D.new()
 	var insignia_mesh := BoxMesh.new()
 	insignia_mesh.size = Vector3(0.38, 0.09, 0.025)
