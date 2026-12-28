@@ -178,6 +178,8 @@ func _run_smoke_tests() -> void:
 	game.call("_apply_graphics_quality", "balanced")
 	var perf_snapshot: Dictionary = game.call("_get_graphics_performance_snapshot")
 	_check(perf_snapshot.has("fps_average") and perf_snapshot.has("fps_min") and perf_snapshot.has("frame_time_ms_estimate") and perf_snapshot.has("sample_count"), "graphics performance snapshot exposes comparable telemetry fields")
+	var perf_comparison: Dictionary = game.call("_get_graphics_performance_comparison")
+	_check(perf_comparison.has("has_baseline") and perf_comparison.has("current"), "Android performance comparison reports baseline availability and current measurements")
 	var wet_shader := load("res://scripts/wet_cairo_road.gdshader") as Shader
 	_check(wet_shader != null, "wet asphalt shader resource imports")
 	var art_shader := load("res://scripts/art_style_gallery.gdshader") as Shader
