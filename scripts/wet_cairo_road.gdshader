@@ -33,7 +33,7 @@ void fragment() {
     float broad_noise = noise2(p * 0.19) * 0.55 + noise2(p * 0.63 + 17.0) * 0.45;
     float puddle_mask = smoothstep(0.48, 0.76, broad_noise) * wetness;
     float grain = noise2(p * detail_scale) * 0.12;
-    float ring_phase = length(fract(p * 0.11) - vec2(0.5));
+    float ring_phase = length(fract(p * (0.11 * puddle_scale / 9.0)) - vec2(0.5));
     float ripple = sin(ring_phase * 115.0 - TIME * ripple_speed * 5.0 + broad_noise * 3.0);
     float fine_ripple = sin(p.x * 17.0 + p.y * 11.0 - TIME * ripple_speed * 2.2);
 
