@@ -11,6 +11,7 @@ on:
       - 'translations/**'
       - 'audio/**'
       - 'generated/**'
+      - 'tools/**.py'
       - '.github/workflows/godot-check.yml'
   pull_request:
     branches: [main]
@@ -32,6 +33,9 @@ jobs:
           version: 4.4.1
           use-dotnet: false
 
+      - name: Generate reference-locked skinned hero GLBs
+        run: python tools/build_hero_glb.py
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
@@ -40,4 +44,11 @@ jobs:
 
       - name: Run gameplay smoke tests
         run: godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Upload skinned hero GLB assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-Hero-GLB-Rigs
+          path: generated/*.glb
+          if-no-files-found: error
 

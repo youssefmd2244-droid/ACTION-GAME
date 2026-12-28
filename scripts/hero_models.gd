@@ -217,7 +217,7 @@ static func _try_imported_hero(scene_path: String, model_name: String) -> Node3D
 
 
 static func build_youssef() -> Node3D:
-	var imported := _try_imported_hero("res://generated/hero_burgundy.glb", "Youssef_Reference_Model")
+	var imported := _try_imported_hero("res://generated/hero_youssef.glb", "Youssef_Reference_Model")
 	if imported != null:
 		return imported
 	var root := Node3D.new()
@@ -267,7 +267,7 @@ static func build_youssef() -> Node3D:
 	return root
 
 static func build_togeet() -> Node3D:
-	var imported := _try_imported_hero("res://generated/hero_masked.glb", "Togeet_Reference_Model")
+	var imported := _try_imported_hero("res://generated/hero_togeet.glb", "Togeet_Reference_Model")
 	if imported != null:
 		return imported
 	var root := Node3D.new()
