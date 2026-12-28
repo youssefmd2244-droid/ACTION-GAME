@@ -10,6 +10,8 @@ on:
       - '**.godot'
       - 'translations/**'
       - 'audio/**'
+      - 'tools/**.py'
+      - 'generated/**'
       - 'fonts/**'
       - 'export_presets.cfg'
       - '.github/workflows/android-debug-apk.yml'
@@ -55,6 +57,9 @@ jobs:
           mkdir -p "$HOME/.android" build/android
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Generate reference-locked skinned hero GLBs
+        run: python tools/build_hero_glb.py
+
       - name: Import Godot project resources
         run: godot --headless --editor --path . --import
 
@@ -70,6 +75,14 @@ jobs:
           cp "$HOME/.android/debug.keystore" .github/debug.keystore
           godot --headless --path . --export-debug "Android" build/android/CairoShadows-debug.apk
           test -s build/android/CairoShadows-debug.apk
+
+      - name: Upload skinned hero GLB assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-Hero-GLB-Rigs
+          path: generated/*.glb
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
