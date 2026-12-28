@@ -1,0 +1,11 @@
+Uploaded visual references listed in the NOIR CAIRO source archive:
+character_lineup.png
+main_character_burgundy.png
+masked_team.png
+main_character_dark_leather.png
+main_character_black_coat.png
+main_character_green_shirt.png
+main_character_white_shirt.png
+main_character_burgundy_casual.png
+main_character_black_leather.png
+masked_character_poster.jpg
