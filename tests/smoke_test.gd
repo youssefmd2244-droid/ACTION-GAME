@@ -70,6 +70,11 @@ func _run_smoke_tests() -> void:
 		_check(sahara.get_node_or_null("OasisPalmTrunks") is MultiMeshInstance3D, "oasis palms use GPU instancing")
 		_check(sahara.get_node_or_null("VolumetricSandstormHorizon") != null, "animated sandstorm horizon is generated")
 		_check(sahara.get_node_or_null("ArchFractureTrigger") is Area3D, "rock arch fracture trigger exists")
+		var voronoi_cells := 0
+		for arch_part in sahara.get_children():
+			if str(arch_part.name).begins_with("VoronoiArchCell_"):
+				voronoi_cells += 1
+		_check(voronoi_cells >= 20, "arch is tessellated into fitted Voronoi fracture cells")
 		_check(sahara.get_node_or_null("VerletSimulatedDesertBanner") != null, "Verlet cloth banner is generated")
 		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
 	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
