@@ -164,7 +164,7 @@ func _run_smoke_tests() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy) and enemy.get_node_or_null("RiggedEnemyModel") != null:
 			rigged_enemy_found = true
-			var rig := enemy.get_node_or_null("RiggedEnemyModel")
+			var rig: Node = enemy.get_node_or_null("RiggedEnemyModel")
 			_check(rig.find_child("Skeleton3D", true, false) is Skeleton3D, "enemy uses imported skinned 3D humanoid rig")
 			break
 	_check(rigged_enemy_found, "enemy squad uses imported CC0 rigged humanoid model")
