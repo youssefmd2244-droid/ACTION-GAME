@@ -2,6 +2,29 @@ extends RefCounted
 ## Procedural first-pass hero meshes. Silhouette and signature outfit details follow
 ## the supplied Youssef/Togeet reference; replace with scanned/high-poly assets later.
 
+static func _load_imported_hero(asset_path: String, fallback_name: String) -> Node3D:
+	if not ResourceLoader.exists(asset_path):
+		return null
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_warning("Hero asset exists but is not a PackedScene: " + asset_path)
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("Hero asset root must inherit Node3D: " + asset_path)
+		return null
+	instance.name = fallback_name
+	return instance
+
+static func _find_animation_player(root: Node3D) -> AnimationPlayer:
+	var direct := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if direct != null:
+		return direct
+	var players := root.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return null
+	return players[0] as AnimationPlayer
+
 static func _mat(color: Color, roughness: float = 0.78, metallic: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -175,14 +198,14 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 	player.add_animation_library("", library)
 
 static func play_animation(root: Node3D, animation_name: String) -> void:
-	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var player := _find_animation_player(root)
 	if player == null or not player.has_animation(animation_name):
 		return
 	if player.current_animation != animation_name or not player.is_playing():
 		player.play(animation_name)
 
 static func play_oneshot(root: Node3D, animation_name: String) -> void:
-	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var player := _find_animation_player(root)
 	if player == null or not player.has_animation(animation_name):
 		return
 	player.play(animation_name)
@@ -201,6 +224,9 @@ static func set_weapon_visible(root: Node3D, visible: bool) -> void:
 		weapon.visible = visible
 
 static func build_youssef() -> Node3D:
+	var imported := _load_imported_hero("res://assets/models/heroes/youssef.glb", "Youssef_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Youssef_Reference_Model"
 	var skin := _mat(Color(0.66, 0.39, 0.27))
@@ -231,6 +257,11 @@ static func build_youssef() -> Node3D:
 		_box(leg, "Youssef_Dress_Shoe", Vector3(0, -0.79, -0.075), Vector3(0.22, 0.16, 0.38), shoe_mat)
 	_box(root, "Youssef_Lapel_L", Vector3(-0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = -0.24
 	_box(root, "Youssef_Lapel_R", Vector3(0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = 0.24
+	# Small tailoring details visible at gameplay camera distance.
+	_box(root, "Youssef_Belt_Buckle", Vector3(0, 0.78, -0.185), Vector3(0.13, 0.07, 0.025), black)
+	_box(root, "Youssef_Lapel_Pin", Vector3(-0.22, 1.39, -0.23), Vector3(0.035, 0.07, 0.018), _mat(Color(0.72, 0.55, 0.24), 0.3, 0.75))
+	_box(root, "Youssef_Cuff_Left", Vector3(-0.46, 1.08, -0.015), Vector3(0.16, 0.055, 0.14), white)
+	_box(root, "Youssef_Cuff_Right", Vector3(0.46, 1.08, -0.015), Vector3(0.16, 0.055, 0.14), white)
 
 	# Neck, face and recognizable curly black hair.
 	_capsule(root, "Youssef_Neck", Vector3(0, 1.55, 0), 0.105, 0.22, skin)
@@ -248,6 +279,9 @@ static func build_youssef() -> Node3D:
 	return root
 
 static func build_togeet() -> Node3D:
+	var imported := _load_imported_hero("res://assets/models/heroes/togeet.glb", "Togeet_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Togeet_Reference_Model"
 	var black := _mat(Color(0.025, 0.028, 0.032), 0.88)
@@ -283,6 +317,19 @@ static func build_togeet() -> Node3D:
 	_part(left_arm, "Togeet_Red_Armband", band, Vector3(0, -0.08, 0), Vector3(1, 1, 1), red, "togeet_accent")
 	_box(root, "Togeet_Chest_Pocket_L", Vector3(-0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_box(root, "Togeet_Chest_Pocket_R", Vector3(0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
+	# Utility belt, metal buckle, shoulder webbing and reinforced knee pads.
+	_box(root, "Togeet_Utility_Belt", Vector3(0, 0.79, -0.205), Vector3(0.72, 0.095, 0.055), glove, "togeet_clothing")
+	_box(root, "Togeet_Belt_Buckle", Vector3(0, 0.79, -0.24), Vector3(0.12, 0.075, 0.025), _mat(Color(0.34, 0.34, 0.32), 0.35, 0.72))
+	_box(root, "Togeet_Shoulder_Strap_L", Vector3(-0.22, 1.38, -0.22), Vector3(0.075, 0.35, 0.025), black, "togeet_clothing")
+	_box(root, "Togeet_Knee_Pad_L", Vector3(-0.19, 0.48, -0.125), Vector3(0.24, 0.16, 0.075), black_leather, "togeet_clothing")
+	_box(root, "Togeet_Knee_Pad_R", Vector3(0.19, 0.48, -0.125), Vector3(0.24, 0.16, 0.075), black_leather, "togeet_clothing")
+	# A low-cost metallic chain detail over the jacket.
+	var chain := TorusMesh.new()
+	chain.inner_radius = 0.075
+	chain.outer_radius = 0.09
+	chain.rings = 8
+	chain.ring_segments = 6
+	_part(root, "Togeet_Neck_Chain", chain, Vector3(0, 1.47, -0.215), Vector3(1.8, 1.0, 0.65), _mat(Color(0.42, 0.42, 0.39), 0.28, 0.82))
 	_capsule(root, "Togeet_Neck", Vector3(0, 1.53, 0), 0.11, 0.2, black)
 	_sphere(root, "Togeet_Head_Under_Mask", Vector3(0, 1.72, 0), Vector3(0.4, 0.49, 0.34), black)
 	# Pale knitted balaclava; crosswise strands suggest the crochet texture.
