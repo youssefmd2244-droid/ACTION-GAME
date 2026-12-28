@@ -1008,6 +1008,7 @@ func _spawn_boss() -> void:
 	enemy_is_boss[boss_id] = true
 	enemy_boss_phases[boss_id] = 1
 	enemy_attack_windups[boss_id] = 0.0
+	boss_health_bar.max_value = 28
 
 func _spawn_sahara_boss() -> void:
 	var boss := CharacterBody3D.new()
@@ -1752,6 +1753,7 @@ func _new_game() -> void:
 	hero_togeet.global_position = Vector3(1.5, 1, 8)
 	player.global_position = Vector3(0, 1, 8)
 	mission_phase = "approach_cafe"
+	boss_health_bar.max_value = 28
 	mission_dialogue_active = false
 	mission_dialogue_index = 0
 	dialogue_label.text = ""
@@ -1848,7 +1850,10 @@ func _continue_game() -> void:
 	elif mission_phase == "complete":
 		mission_label.text = "LAST CALL — " + ("اكتملت المهمة" if current_locale.begins_with("ar") else "MISSION COMPLETE")
 		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
-	if mission_phase in ["combat", "boss", "complete"] and is_instance_valid(mission_marker):
+	if mission_phase == "sahara_approach" and is_instance_valid(mission_marker):
+		mission_marker.position = Vector3(0, 2.2, -207)
+		mission_marker.visible = true
+	elif mission_phase in ["combat", "boss", "complete", "sahara_boss", "sahara_complete"] and is_instance_valid(mission_marker):
 		mission_marker.visible = false
 	_update_hud()
 
