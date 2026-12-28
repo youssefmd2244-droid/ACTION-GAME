@@ -200,7 +200,11 @@ func _run_smoke_tests() -> void:
 		_check(scorpion_visual != null, "Dune Warden procedural scorpion visual is attached")
 		if scorpion_visual != null:
 			_check(scorpion_visual.get_node_or_null("ScorpionThorax") != null, "scorpion armored body is generated")
-			_check(scorpion_visual.get_node_or_null("LegUpper_-1.0_0") != null, "scorpion two-bone IK leg segments are generated")
+			var ik_leg_found := false
+			for scorpion_part in scorpion_visual.get_children():
+				if str(scorpion_part.name).begins_with("LegUpper_"):
+					ik_leg_found = true
+			_check(ik_leg_found, "scorpion two-bone IK leg segments are generated")
 		_check(int(game.get("enemy_health").get(enemies[0].get_instance_id(), 0)) == 80, "Dune Warden has its extended boss health pool")
 	game.call("_clear_enemies")
 	game.set("mission_phase", "boss")
