@@ -1,0 +1,13 @@
+Sketch to shooter: start here
+
+You need ChatGPT with GPT-6.3 Astra, the Higgsfield plugin, paper and a marker.
+1. Draw it: Draw your character or gun on paper. A few lines are enough. Take a photo.
+2. Connect Higgsfield: Open chatgpt.com, go to Plugins, search "higgsfield", add the one by Higgsfield AI, Inc. and sign in. Then pick Astra 6.3 as the model.
+3. Turn the sketch into game art: Attach the photo and send this. Swap the colors, place and details for yours.
+Want the first-person view right away? Use this one instead:
+4. Make it a game: Same chat, once the image is ready:
+* This is a demo prompt, a short starting point. Keep asking for changes in the same chat to build your own game.
+
+Links
+Higgsfield MCP: https://higgsfield.ai/ab/daopxh
+Play the game from the reel: Fracture: Dead Air
