@@ -117,6 +117,9 @@ func _ready() -> void:
 	var cinematic_pass := Node3D.new()
 	cinematic_pass.set_script(load("res://scripts/cinematic_world_pass.gd"))
 	add_child(cinematic_pass)
+	var sahara_pass := Node3D.new()
+	sahara_pass.set_script(load("res://scripts/sahara_world_pass.gd"))
+	add_child(sahara_pass)
 	_build_enemies()
 	_build_hud()
 	_apply_language()
@@ -1006,6 +1009,33 @@ func _spawn_boss() -> void:
 	enemy_boss_phases[boss_id] = 1
 	enemy_attack_windups[boss_id] = 0.0
 
+func _spawn_sahara_boss() -> void:
+	var boss := CharacterBody3D.new()
+	boss.name = "The_Dune_Warden"
+	boss.position = Vector3(0, 0, -207)
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 1.05
+	shape.height = 2.8
+	collision.shape = shape
+	collision.position.y = 1.35
+	boss.add_child(collision)
+	var scorpion := Node3D.new()
+	scorpion.name = "ScorpionBossVisual"
+	scorpion.set_script(load("res://scripts/sahara_scorpion.gd"))
+	boss.add_child(scorpion)
+	add_child(boss)
+	enemies.append(boss)
+	var boss_id := boss.get_instance_id()
+	enemy_health[boss_id] = 80
+	enemy_attack_cooldowns[boss_id] = 0.0
+	enemy_hit_stun[boss_id] = 0.0
+	enemy_is_boss[boss_id] = true
+	enemy_boss_phases[boss_id] = 1
+	enemy_attack_windups[boss_id] = 0.0
+	boss_health_bar.max_value = 80
+	_update_hud()
+
 func _clear_enemies() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy):
@@ -1067,9 +1097,27 @@ func _update_mission_progress() -> void:
 		next_dialogue_button.visible = false
 	elif mission_phase == "boss" and enemies.is_empty():
 		mission_phase = "complete"
-		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح." if current_locale.begins_with("ar") else "MISSION COMPLETE — A masked figure appears above.")
-		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
+		mission_label.text = "LAST CALL — " + ("اكتملت المهمة! توجيت ظهر على السطح. الطريق الصحراوي مفتوح." if current_locale.begins_with("ar") else "MISSION COMPLETE — The desert frontier is now open.")
+		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح. وعلى أطراف القاهرة عاصفة تخفي سرًا قديمًا." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop. Beyond Cairo, a storm hides an older threat."
 		next_dialogue_button.visible = false
+	elif mission_phase == "complete" and player.global_position.z < -68.0 and absf(player.global_position.x) < 14.0:
+		mission_phase = "sahara_approach"
+		mission_marker.position = Vector3(0, 2.2, -207)
+		mission_marker.visible = true
+		mission_label.text = "THE DUNE WARDEN — " + ("اتبع آثار العقرب وسط الكثبان" if current_locale.begins_with("ar") else "Follow the scorpion tracks into the dunes")
+		dialogue_label.text = "يوسف: إيه اللي بيتحرك وسط العاصفة دي؟" if current_locale.begins_with("ar") else "Youssef: What is moving inside that storm?"
+	elif mission_phase == "sahara_approach":
+		var warden_point := Vector3(0, 0, -207)
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(warden_point.x, warden_point.z)) <= 8.0:
+			_spawn_sahara_boss()
+			mission_phase = "sahara_boss"
+			mission_marker.visible = false
+			mission_label.text = "THE DUNE WARDEN — " + ("الزعيم: حارس الكثبان" if current_locale.begins_with("ar") else "BOSS: THE DUNE WARDEN")
+			dialogue_label.text = "حارس الكثبان يرفع ذيله المسموم ويستعد للهجوم!" if current_locale.begins_with("ar") else "The Dune Warden raises its venomous tail and prepares to strike!"
+	elif mission_phase == "sahara_boss" and enemies.is_empty():
+		mission_phase = "sahara_complete"
+		mission_label.text = "THE DUNE WARDEN — " + ("تم إسقاط حارس الكثبان!" if current_locale.begins_with("ar") else "THE DUNE WARDEN DEFEATED")
+		dialogue_label.text = "هدأت العاصفة، وظهرت الواحة خلف الصخور." if current_locale.begins_with("ar") else "The storm begins to clear. An oasis emerges beyond the broken arch."
 
 func _update_hud() -> void:
 	var is_arabic := current_locale.begins_with("ar")
@@ -1089,7 +1137,7 @@ func _update_hud() -> void:
 		boss_name_label.visible = active_boss_health >= 0
 		if active_boss_health >= 0:
 			boss_health_bar.value = active_boss_health
-			boss_name_label.text = _text("boss")
+			boss_name_label.text = "حارس الكثبان" if mission_phase == "sahara_boss" and is_arabic else ("THE DUNE WARDEN" if mission_phase == "sahara_boss" else _text("boss"))
 
 
 func _toggle_lock_on() -> void:
@@ -1425,7 +1473,7 @@ func _physics_process(delta: float) -> void:
 			_set_hero_animation("run")
 		else:
 			_set_hero_animation("walk")
-	if mission_phase == "combat" or mission_phase == "boss":
+	if mission_phase == "combat" or mission_phase == "boss" or mission_phase == "sahara_boss":
 		_update_enemies(delta)
 
 func _update_enemies(delta: float) -> void:
@@ -1756,6 +1804,9 @@ func _continue_game() -> void:
 		if mission_phase == "boss":
 			_clear_enemies()
 			_spawn_boss()
+		elif mission_phase == "sahara_boss":
+			_clear_enemies()
+			_spawn_sahara_boss()
 		elif mission_phase == "complete":
 			_clear_enemies()
 		var active_hero := str(data.get("active_hero", "youssef"))
@@ -1787,6 +1838,13 @@ func _continue_game() -> void:
 	elif mission_phase == "boss":
 		mission_label.text = "LAST CALL — " + ("الزعيم: فؤاد الميزان" if current_locale.begins_with("ar") else "BOSS: FOUAD AL-MIZAN")
 		dialogue_label.text = "فؤاد: فاكر إنك هتخرج من هنا بسهولة؟" if current_locale.begins_with("ar") else "Fouad: You think you are walking out of here?"
+	elif mission_phase == "sahara_approach":
+		mission_label.text = "THE DUNE WARDEN — " + ("اتبع آثار العقرب وسط الكثبان" if current_locale.begins_with("ar") else "Follow the scorpion tracks into the dunes")
+	elif mission_phase == "sahara_boss":
+		mission_label.text = "THE DUNE WARDEN — " + ("الزعيم: حارس الكثبان" if current_locale.begins_with("ar") else "BOSS: THE DUNE WARDEN")
+		dialogue_label.text = "حارس الكثبان يرفع ذيله المسموم!" if current_locale.begins_with("ar") else "The Dune Warden raises its venomous tail!"
+	elif mission_phase == "sahara_complete":
+		mission_label.text = "THE DUNE WARDEN — " + ("تم إسقاط حارس الكثبان!" if current_locale.begins_with("ar") else "THE DUNE WARDEN DEFEATED")
 	elif mission_phase == "complete":
 		mission_label.text = "LAST CALL — " + ("اكتملت المهمة" if current_locale.begins_with("ar") else "MISSION COMPLETE")
 		dialogue_label.text = "ظلّ أبيض يراقب الشارع من السطح." if current_locale.begins_with("ar") else "A white silhouette watches from the rooftop."
