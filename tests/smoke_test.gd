@@ -107,6 +107,12 @@ func _run_smoke_tests() -> void:
 		_check(visual_director.get_node_or_null("CairoWeatherAccent") is CPUParticles3D, "scalable weather accent system exists")
 		visual_director.call("set_level", 9)
 		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
+		var reflections := game.get_node_or_null("LocalReflectionPass")
+		_check(reflections != null and reflections.get("probes").size() == 3, "three bounded local reflection probes are configured")
+		if reflections != null:
+			_check((reflections.get("probes") as Array).all(func(probe): return probe.visible), "local reflections enable at high visual quality")
+		var lod_system := game.get_node_or_null("EnvironmentLodPass")
+		_check(lod_system != null and int(lod_system.get("quality_level")) == 9, "distance LOD follows the selected visual quality tier")
 		var wet_material := visual_director.get("wet_road_material") as ShaderMaterial
 		_check(wet_material != null and wet_material.shader != null, "wet asphalt shader is integrated into the quality director")
 		_check(wet_material != null and float(wet_material.get_shader_parameter("wetness")) > 0.0, "higher quality levels enable controlled road wetness")
