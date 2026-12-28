@@ -58,6 +58,14 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
+	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
+	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
+	if cinematic_pass != null:
+		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
+		_check(cinematic_pass.get_node_or_null("WarmCafeKey") != null, "cinematic warm key light is generated")
+		_check(cinematic_pass.get_node_or_null("CoolAlleyFill") != null, "cinematic cool fill light is generated")
+		_check(youssef_model.get_node_or_null("Youssef_Lapel_Pin") != null, "Youssef 3D tailoring details are attached")
+		_check(togeet_model.get_node_or_null("Togeet_Chest_Harness_Left") != null, "Togeet 3D tactical harness details are attached")
 	for action_name in ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump"]:
 		_check(InputMap.action_get_events(action_name).size() > 1, "keyboard and gamepad bindings exist: " + action_name)
 	var cairo_district := game.get_node_or_null("CairoDowntownDistrict") as Node3D
