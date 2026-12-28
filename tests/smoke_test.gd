@@ -187,6 +187,24 @@ func _run_smoke_tests() -> void:
 	_check(str(game.get("mission_phase")) == "boss", "boss phase can be spawned again after role checks")
 	var boss_bar := game.get("boss_health_bar") as ProgressBar
 	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
+	game.call("_clear_enemies")
+	game.set("mission_phase", "sahara_approach")
+	player = game.get("player") as CharacterBody3D
+	player.global_position = Vector3(0, 1, -207)
+	game.call("_update_mission_progress")
+	_check(str(game.get("mission_phase")) == "sahara_boss", "Sahara approach starts the new scorpion boss encounter")
+	enemies = game.get("enemies")
+	_check(enemies.size() == 1 and enemies[0].name == "The_Dune_Warden", "Dune Warden boss is spawned as a campaign enemy")
+	if enemies.size() == 1:
+		var scorpion_visual := enemies[0].get_node_or_null("ScorpionBossVisual") as Node3D
+		_check(scorpion_visual != null, "Dune Warden procedural scorpion visual is attached")
+		if scorpion_visual != null:
+			_check(scorpion_visual.get_node_or_null("ScorpionThorax") != null, "scorpion armored body is generated")
+			_check(scorpion_visual.get_node_or_null("LegUpper_-1.0_0") != null, "scorpion two-bone IK leg segments are generated")
+		_check(int(game.get("enemy_health").get(enemies[0].get_instance_id(), 0)) == 80, "Dune Warden has its extended boss health pool")
+	game.call("_clear_enemies")
+	game.set("mission_phase", "boss")
+	game.call("_spawn_boss")
 	game.call("_save_game")
 	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
 	game.call("_continue_game")
