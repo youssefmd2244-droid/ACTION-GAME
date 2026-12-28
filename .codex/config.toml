@@ -1,0 +1,5 @@
+# Project-scoped Comfy Cloud MCP connection.
+# Codex will request OAuth authentication when this server is enabled.
+# Do not put API keys or tokens in this file.
+[mcp_servers.comfy-cloud]
+url = "https://cloud.comfy.org/mcp"
