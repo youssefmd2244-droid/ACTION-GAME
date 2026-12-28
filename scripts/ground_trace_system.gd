@@ -16,7 +16,20 @@ func add_slide_scuff(world_position: Vector3, travel_direction: Vector3) -> void
 	add_trace(world_position - side * 0.19, direction, 0.105, 0.82)
 	add_trace(world_position + side * 0.19, direction, 0.105, 0.82)
 
-func add_trace(world_position: Vector3, direction: Vector3, width: float = 0.12, length: float = 0.8) -> void:
+func add_vehicle_skid(world_position: Vector3, travel_direction: Vector3, sand_surface: bool = false) -> void:
+	var direction := travel_direction
+	direction.y = 0.0
+	if direction.length_squared() < 0.001:
+		return
+	direction = direction.normalized()
+	var side := Vector3.UP.cross(direction).normalized()
+	var tint := Color(0.30, 0.19, 0.10, 0.42) if sand_surface else Color(0.035, 0.032, 0.03, 0.46)
+	var width := 0.17 if sand_surface else 0.14
+	var length := 1.65 if sand_surface else 1.35
+	add_trace(world_position - side * 0.28, direction, width, length, tint)
+	add_trace(world_position + side * 0.28, direction, width, length, tint)
+
+func add_trace(world_position: Vector3, direction: Vector3, width: float = 0.12, length: float = 0.8, tint: Color = Color(0.055, 0.043, 0.032, 0.34)) -> void:
 	var flat_direction := direction
 	flat_direction.y = 0.0
 	if flat_direction.length_squared() < 0.001:
@@ -33,7 +46,7 @@ func add_trace(world_position: Vector3, direction: Vector3, width: float = 0.12,
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(0.055, 0.043, 0.032, 0.34)
+	material.albedo_color = tint
 	material.roughness = 1.0
 	quad.material = material
 
