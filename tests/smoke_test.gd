@@ -79,6 +79,15 @@ func _run_smoke_tests() -> void:
 		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
 	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
+	var visual_director := game.get_node_or_null("CairoVisualQualityDirector") as Node3D
+	_check(visual_director != null, "prompt-driven Godot visual quality director is instantiated")
+	if visual_director != null:
+		_check(visual_director.get_node_or_null("CairoInstancedFacadeDetails") is MultiMeshInstance3D, "seeded Cairo facade details use MultiMesh instancing")
+		_check(visual_director.get_node_or_null("CairoWeatherAccent") is CPUParticles3D, "scalable weather accent system exists")
+		visual_director.call("set_level", 9)
+		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
+		visual_director.call("set_level", 0)
+		_check(int(visual_director.get("current_level")) == 0, "visual quality level 0 restores baseline settings")
 	if cinematic_pass != null:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
 		_check(cinematic_pass.get_node_or_null("WarmCafeKey") != null, "cinematic warm key light is generated")

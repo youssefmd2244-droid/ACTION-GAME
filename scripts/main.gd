@@ -120,6 +120,10 @@ func _ready() -> void:
 	var sahara_pass := Node3D.new()
 	sahara_pass.set_script(load("res://scripts/sahara_world_pass.gd"))
 	add_child(sahara_pass)
+	var visual_director := Node3D.new()
+	visual_director.name = "CairoVisualQualityDirector"
+	visual_director.set_script(load("res://scripts/visual_quality_director.gd"))
+	add_child(visual_director)
 	_build_enemies()
 	_build_hud()
 	_apply_language()
