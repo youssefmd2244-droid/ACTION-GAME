@@ -2,6 +2,29 @@ extends RefCounted
 ## Procedural first-pass hero meshes. Silhouette and signature outfit details follow
 ## the supplied Youssef/Togeet reference; replace with scanned/high-poly assets later.
 
+static func _load_imported_hero(asset_path: String, fallback_name: String) -> Node3D:
+	if not ResourceLoader.exists(asset_path):
+		return null
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_warning("Hero asset exists but is not a PackedScene: " + asset_path)
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("Hero asset root must inherit Node3D: " + asset_path)
+		return null
+	instance.name = fallback_name
+	return instance
+
+static func _find_animation_player(root: Node3D) -> AnimationPlayer:
+	var direct := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if direct != null:
+		return direct
+	var players := root.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return null
+	return players[0] as AnimationPlayer
+
 static func _mat(color: Color, roughness: float = 0.78, metallic: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -175,7 +198,7 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 	player.add_animation_library("", library)
 
 static func play_animation(root: Node3D, animation_name: String) -> void:
-	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var player := _find_animation_player(root)
 	if player == null or not player.has_animation(animation_name):
 		return
 	if player.current_animation != animation_name or not player.is_playing():
@@ -201,6 +224,9 @@ static func set_weapon_visible(root: Node3D, visible: bool) -> void:
 		weapon.visible = visible
 
 static func build_youssef() -> Node3D:
+	var imported := _load_imported_hero("res://assets/models/heroes/youssef.glb", "Youssef_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Youssef_Reference_Model"
 	var skin := _mat(Color(0.66, 0.39, 0.27))
@@ -248,6 +274,9 @@ static func build_youssef() -> Node3D:
 	return root
 
 static func build_togeet() -> Node3D:
+	var imported := _load_imported_hero("res://assets/models/heroes/togeet.glb", "Togeet_Reference_Model")
+	if imported != null:
+		return imported
 	var root := Node3D.new()
 	root.name = "Togeet_Reference_Model"
 	var black := _mat(Color(0.025, 0.028, 0.032), 0.88)
