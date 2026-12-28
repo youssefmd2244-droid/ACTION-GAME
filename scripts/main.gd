@@ -100,6 +100,7 @@ var graphics_fps_average := 60.0
 var graphics_min_fps := 999.0
 var graphics_frame_time_ms := 0.0
 var graphics_sample_count := 0
+var graphics_baseline_snapshot: Dictionary = {}
 var graphics_quality_applied := "balanced"
 var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
@@ -1677,8 +1678,6 @@ func _apply_graphics_quality(profile: String) -> void:
 			env.ambient_light_energy = 0.72
 
 func _update_adaptive_graphics(delta: float) -> void:
-	if graphics_profile != "auto":
-		return
 	graphics_sample_timer += delta
 	if graphics_sample_timer < 2.5:
 		return
@@ -1690,6 +1689,8 @@ func _update_adaptive_graphics(delta: float) -> void:
 	graphics_min_fps = minf(graphics_min_fps, measured_fps)
 	graphics_frame_time_ms = 1000.0 / measured_fps
 	graphics_sample_count += 1
+	if graphics_profile != "auto":
+		return
 	var target_profile := "balanced"
 	if graphics_fps_average < 43.0:
 		target_profile = "performance"
@@ -1704,8 +1705,50 @@ func _get_graphics_performance_snapshot() -> Dictionary:
 		"fps_min": graphics_min_fps if graphics_sample_count > 0 else 0.0,
 		"frame_time_ms_estimate": graphics_frame_time_ms,
 		"sample_count": graphics_sample_count,
-		"profile": graphics_quality_applied
+		"profile": graphics_quality_applied,
+		"quality_level": int(get_node_or_null("CairoVisualQualityDirector").get("current_level")) if get_node_or_null("CairoVisualQualityDirector") != null else 0
 	}
+
+func _capture_graphics_baseline() -> void:
+	graphics_baseline_snapshot = _get_graphics_performance_snapshot()
+	var config := ConfigFile.new()
+	config.set_value("android_performance", "baseline", graphics_baseline_snapshot)
+	config.save("user://graphics_baseline.cfg")
+	if is_instance_valid(status_label):
+		status_label.text = "PERFORMANCE BASELINE CAPTURED"
+
+func _get_graphics_performance_comparison() -> Dictionary:
+	var baseline := graphics_baseline_snapshot
+	if baseline.is_empty():
+		var config := ConfigFile.new()
+		if config.load("user://graphics_baseline.cfg") == OK:
+			baseline = config.get_value("android_performance", "baseline", {})
+	var current := _get_graphics_performance_snapshot()
+	if baseline.is_empty():
+		return {"has_baseline": false, "current": current}
+	return {
+		"has_baseline": true,
+		"baseline": baseline,
+		"current": current,
+		"fps_delta": float(current.get("fps_average", 0.0)) - float(baseline.get("fps_average", 0.0)),
+		"frame_time_delta_ms": float(current.get("frame_time_ms_estimate", 0.0)) - float(baseline.get("frame_time_ms_estimate", 0.0))
+	}
+
+func _show_graphics_performance_comparison() -> void:
+	var popup := _create_menu_panel("ANDROID PERFORMANCE")
+	var box := popup.get_node("Panel/Margin/Items") as VBoxContainer
+	var comparison := _get_graphics_performance_comparison()
+	var label := Label.new()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not bool(comparison.get("has_baseline", false)):
+		var current: Dictionary = comparison.get("current", {})
+		label.text = "No baseline saved yet. Run the same scene for at least 30 seconds, then capture a baseline.\nCurrent FPS: %.1f\nEstimated frame time: %.2f ms\nSamples: %d" % [float(current.get("fps_average", 0.0)), float(current.get("frame_time_ms_estimate", 0.0)), int(current.get("sample_count", 0))]
+	else:
+		var baseline: Dictionary = comparison.get("baseline", {})
+		var current: Dictionary = comparison.get("current", {})
+		label.text = "BASELINE FPS: %.1f | CURRENT FPS: %.1f\nFPS CHANGE: %+0.1f\nBASELINE FRAME: %.2f ms | CURRENT FRAME: %.2f ms\nFRAME CHANGE: %+0.2f ms\nSamples: %d / %d\nKeep device, scene, quality level and warm-up time identical." % [float(baseline.get("fps_average", 0.0)), float(current.get("fps_average", 0.0)), float(comparison.get("fps_delta", 0.0)), float(baseline.get("frame_time_ms_estimate", 0.0)), float(current.get("frame_time_ms_estimate", 0.0)), float(comparison.get("frame_time_delta_ms", 0.0)), int(baseline.get("sample_count", 0)), int(current.get("sample_count", 0))]
+	box.add_child(label)
+	_menu_button(box, "CLOSE", func(): popup.queue_free())
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
@@ -1961,6 +2004,8 @@ func _open_settings() -> void:
 			_apply_graphics_quality(graphics_profile)
 	)
 	box.add_child(graphics_picker)
+	_menu_button(box, "CAPTURE PERFORMANCE BASELINE", _capture_graphics_baseline)
+	_menu_button(box, "VIEW PERFORMANCE COMPARISON", _show_graphics_performance_comparison)
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
