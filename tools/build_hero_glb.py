@@ -105,7 +105,7 @@ def build(hero, out_path):
     total=12+8+len(js)+8+len(blob)
     with open(out_path,"wb") as f:
         f.write(struct.pack("<4sII",b"glTF",2,total)); f.write(struct.pack("<I4s",len(js),b"JSON")); f.write(js)
-        f.write(struct.pack("<I4s",len(blob),b"BIN\\0")); f.write(blob)
+        f.write(struct.pack("<I4s",len(blob),b"BIN\0")); f.write(blob)
 
 if __name__=="__main__":
     os.makedirs("generated",exist_ok=True)
