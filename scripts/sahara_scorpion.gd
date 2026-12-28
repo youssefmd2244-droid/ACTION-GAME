@@ -124,6 +124,15 @@ func _process(delta: float) -> void:
 		var stride := sin(phase)*0.42
 		var lift := maxf(0.0,cos(phase))*0.32
 		var foot_target := Vector3(side*(2.0+0.12*float(index)),0.16+lift,hip.z+stride+(float(index)-1.5)*0.08)
+		var ray_from := to_global(Vector3(foot_target.x, foot_target.y + 4.0, foot_target.z))
+		var ray_to := ray_from + Vector3.DOWN * 10.0
+		var ray_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
+		var boss_root := get_parent() as CollisionObject3D
+		if boss_root != null:
+			ray_query.exclude = [boss_root.get_rid()]
+		var ground_hit := get_world_3d().direct_space_state.intersect_ray(ray_query)
+		if not ground_hit.is_empty():
+			foot_target.y = to_local(ground_hit.position).y + 0.12
 		var knee_point := _solve_two_bone(hip,foot_target,1.35,1.35,side)
 		_place_segment(data.upper,hip,knee_point)
 		_place_segment(data.lower,knee_point,foot_target)
