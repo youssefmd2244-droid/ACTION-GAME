@@ -84,6 +84,8 @@ func _run_smoke_tests() -> void:
 	if ground_traces != null:
 		ground_traces.call("add_slide_scuff", Vector3(0.0, 0.03, 0.0), Vector3(0.0, 0.0, -1.0))
 		_check(ground_traces.get_child_count() >= 2, "slide action creates paired ground scuff marks")
+		ground_traces.call("add_vehicle_skid", Vector3(0.0, 0.03, -2.0), Vector3(0.0, 0.0, -1.0), true)
+		_check(ground_traces.get_child_count() >= 4, "desert vehicle skid creates paired temporary sand tracks")
 	var visual_director := game.get_node_or_null("CairoVisualQualityDirector") as Node3D
 	_check(visual_director != null, "prompt-driven Godot visual quality director is instantiated")
 	if visual_director != null:
@@ -91,6 +93,9 @@ func _run_smoke_tests() -> void:
 		_check(visual_director.get_node_or_null("CairoWeatherAccent") is CPUParticles3D, "scalable weather accent system exists")
 		visual_director.call("set_level", 9)
 		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
+		var wet_material := visual_director.get("wet_road_material") as ShaderMaterial
+		_check(wet_material != null and wet_material.shader != null, "wet asphalt shader is integrated into the quality director")
+		_check(wet_material != null and float(wet_material.get_shader_parameter("wetness")) > 0.0, "higher quality levels enable controlled road wetness")
 		var linked_material_pass := game.get_node_or_null("EnvironmentMaterialDetailPass")
 		_check(linked_material_pass != null and int(linked_material_pass.get("current_quality_level")) == 9, "visual quality selection updates environment PBR detail level")
 		visual_director.call("set_level", 0)
@@ -143,6 +148,10 @@ func _run_smoke_tests() -> void:
 		_check(rooftop_found, "Cairo rooftop water tank details exist")
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
+		var scooter_model := cairo_district.get_node_or_null("ParkedScooter_00")
+		_check(scooter_model != null and scooter_model.get_node_or_null("ScooterExhaust") != null and scooter_model.get_node_or_null("ScooterFrontFork_0.13") != null, "parked scooter has mechanical exhaust and fork detailing")
+		var neon_shop := cairo_district.get_node_or_null("ShopFront_-1.0_00")
+		_check(neon_shop != null and neon_shop.get_node_or_null("NeonOpenPanel") != null and neon_shop.get_node_or_null("NeonOpenText") != null, "Cairo storefronts include emissive neon accents")
 		var scooter_detail := cairo_district.get_node_or_null("ParkedScooter_00")
 		_check(scooter_detail != null and scooter_detail.get_node_or_null("ScooterHeadlamp") != null and scooter_detail.get_node_or_null("ScooterSeat") != null, "parked scooter has seat and headlamp details")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
@@ -167,6 +176,20 @@ func _run_smoke_tests() -> void:
 	game.call("_apply_graphics_quality", "quality")
 	_check(sun_light != null and sun_light.shadow_enabled, "quality profile enables sun shadows")
 	game.call("_apply_graphics_quality", "balanced")
+	var perf_snapshot: Dictionary = game.call("_get_graphics_performance_snapshot")
+	_check(perf_snapshot.has("fps_average") and perf_snapshot.has("fps_min") and perf_snapshot.has("frame_time_ms_estimate") and perf_snapshot.has("sample_count"), "graphics performance snapshot exposes comparable telemetry fields")
+	var wet_shader := load("res://scripts/wet_cairo_road.gdshader") as Shader
+	_check(wet_shader != null, "wet asphalt shader resource imports")
+	var art_shader := load("res://scripts/art_style_gallery.gdshader") as Shader
+	_check(art_shader != null, "optional ten-style art shader imports")
+	var style_preview := TextureRect.new()
+	style_preview.set_script(load("res://scripts/art_style_gallery.gd"))
+	root.add_child(style_preview)
+	await process_frame
+	for style_index in range(10):
+		style_preview.call("set_art_style", style_index)
+		_check(str(style_preview.call("get_style_name", style_index)) != "", "optional art style is selectable: %d" % style_index)
+	style_preview.queue_free()
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
 	_check(locale_file != null, "localization file opens")
