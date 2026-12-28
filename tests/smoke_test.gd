@@ -37,6 +37,8 @@ func _run_smoke_tests() -> void:
 	for model in [youssef_model, togeet_model]:
 		if model == null:
 			continue
+		var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+		_check(skeleton != null and skeleton.get_bone_count() >= 13, "hero has a 13-bone humanoid Skeleton3D")
 		var animation_player := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		_check(animation_player != null, "hero animation player exists")
 		if animation_player != null:
