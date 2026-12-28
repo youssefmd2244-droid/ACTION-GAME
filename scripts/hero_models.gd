@@ -205,7 +205,7 @@ static func play_animation(root: Node3D, animation_name: String) -> void:
 		player.play(animation_name)
 
 static func play_oneshot(root: Node3D, animation_name: String) -> void:
-	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	var player := _find_animation_player(root)
 	if player == null or not player.has_animation(animation_name):
 		return
 	player.play(animation_name)
@@ -257,6 +257,11 @@ static func build_youssef() -> Node3D:
 		_box(leg, "Youssef_Dress_Shoe", Vector3(0, -0.79, -0.075), Vector3(0.22, 0.16, 0.38), shoe_mat)
 	_box(root, "Youssef_Lapel_L", Vector3(-0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = -0.24
 	_box(root, "Youssef_Lapel_R", Vector3(0.14, 1.36, -0.205), Vector3(0.17, 0.31, 0.035), burgundy, "youssef_suit").rotation.z = 0.24
+	# Small tailoring details visible at gameplay camera distance.
+	_box(root, "Youssef_Belt_Buckle", Vector3(0, 0.78, -0.185), Vector3(0.13, 0.07, 0.025), black)
+	_box(root, "Youssef_Lapel_Pin", Vector3(-0.22, 1.39, -0.23), Vector3(0.035, 0.07, 0.018), _mat(Color(0.72, 0.55, 0.24), 0.3, 0.75))
+	_box(root, "Youssef_Cuff_Left", Vector3(-0.46, 1.08, -0.015), Vector3(0.16, 0.055, 0.14), white)
+	_box(root, "Youssef_Cuff_Right", Vector3(0.46, 1.08, -0.015), Vector3(0.16, 0.055, 0.14), white)
 
 	# Neck, face and recognizable curly black hair.
 	_capsule(root, "Youssef_Neck", Vector3(0, 1.55, 0), 0.105, 0.22, skin)
@@ -312,6 +317,19 @@ static func build_togeet() -> Node3D:
 	_part(left_arm, "Togeet_Red_Armband", band, Vector3(0, -0.08, 0), Vector3(1, 1, 1), red, "togeet_accent")
 	_box(root, "Togeet_Chest_Pocket_L", Vector3(-0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_box(root, "Togeet_Chest_Pocket_R", Vector3(0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
+	# Utility belt, metal buckle, shoulder webbing and reinforced knee pads.
+	_box(root, "Togeet_Utility_Belt", Vector3(0, 0.79, -0.205), Vector3(0.72, 0.095, 0.055), glove, "togeet_clothing")
+	_box(root, "Togeet_Belt_Buckle", Vector3(0, 0.79, -0.24), Vector3(0.12, 0.075, 0.025), _mat(Color(0.34, 0.34, 0.32), 0.35, 0.72))
+	_box(root, "Togeet_Shoulder_Strap_L", Vector3(-0.22, 1.38, -0.22), Vector3(0.075, 0.35, 0.025), black, "togeet_clothing")
+	_box(root, "Togeet_Knee_Pad_L", Vector3(-0.19, 0.48, -0.125), Vector3(0.24, 0.16, 0.075), black_leather, "togeet_clothing")
+	_box(root, "Togeet_Knee_Pad_R", Vector3(0.19, 0.48, -0.125), Vector3(0.24, 0.16, 0.075), black_leather, "togeet_clothing")
+	# A low-cost metallic chain detail over the jacket.
+	var chain := TorusMesh.new()
+	chain.inner_radius = 0.075
+	chain.outer_radius = 0.09
+	chain.rings = 8
+	chain.ring_segments = 6
+	_part(root, "Togeet_Neck_Chain", chain, Vector3(0, 1.47, -0.215), Vector3(1.8, 1.0, 0.65), _mat(Color(0.42, 0.42, 0.39), 0.28, 0.82))
 	_capsule(root, "Togeet_Neck", Vector3(0, 1.53, 0), 0.11, 0.2, black)
 	_sphere(root, "Togeet_Head_Under_Mask", Vector3(0, 1.72, 0), Vector3(0.4, 0.49, 0.34), black)
 	# Pale knitted balaclava; crosswise strands suggest the crochet texture.
