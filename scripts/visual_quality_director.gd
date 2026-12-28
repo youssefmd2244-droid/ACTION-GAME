@@ -15,6 +15,8 @@ var facade_details: MultiMeshInstance3D
 var weather_accent: CPUParticles3D
 var ground_mesh: MeshInstance3D
 var ground_original_material: Material
+var baseline_shadow_enabled := true
+var baseline_shadow_distance := 55.0
 var pbr_ground_material: StandardMaterial3D
 var emissive_windows: Array[GeometryInstance3D] = []
 
@@ -29,6 +31,9 @@ func _ready() -> void:
 	_apply_level(0)
 
 func _capture_baseline() -> void:
+	if sun_light != null:
+		baseline_shadow_enabled = sun_light.shadow_enabled
+		baseline_shadow_distance = sun_light.directional_shadow_max_distance
 	if world_environment != null and world_environment.environment != null:
 		var env := world_environment.environment
 		baseline = {
@@ -53,6 +58,7 @@ func _build_instanced_facade_details() -> void:
 	material.albedo_color = Color(0.16, 0.19, 0.21)
 	material.roughness = 0.42
 	material.metallic = 0.18
+	material.vertex_color_use_as_albedo = true
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -130,7 +136,7 @@ func _build_weather_accent() -> void:
 	weather_accent.initial_velocity_min = 0.25
 	weather_accent.initial_velocity_max = 0.75
 	weather_accent.gravity = Vector3(0.0, -0.12, 0.0)
-	weather_accent.emission = false
+	weather_accent.emitting = false
 	var particle_material := StandardMaterial3D.new()
 	particle_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	particle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -185,8 +191,8 @@ func _apply_level(level: int) -> void:
 			env.adjustment_contrast = 1.08 if level >= 9 else float(baseline.get("contrast", 1.0))
 			env.adjustment_saturation = 0.91 if level >= 9 else float(baseline.get("saturation", 1.0))
 	if sun_light != null:
-		sun_light.shadow_enabled = level >= 3
-		sun_light.directional_shadow_max_distance = 52.0 if level >= 3 else 28.0
+		sun_light.shadow_enabled = baseline_shadow_enabled if level < 3 else true
+		sun_light.directional_shadow_max_distance = baseline_shadow_distance if level < 3 else 52.0
 	if weather_accent != null:
 		weather_accent.emitting = level >= 7
 		weather_accent.amount = 90 if level < 8 else 150
