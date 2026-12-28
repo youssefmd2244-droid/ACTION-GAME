@@ -97,6 +97,9 @@ var sun_light: DirectionalLight3D
 var graphics_profile := "auto"
 var graphics_sample_timer := 0.0
 var graphics_fps_average := 60.0
+var graphics_min_fps := 999.0
+var graphics_frame_time_ms := 0.0
+var graphics_sample_count := 0
 var graphics_quality_applied := "balanced"
 var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
@@ -1684,6 +1687,9 @@ func _update_adaptive_graphics(delta: float) -> void:
 	if measured_fps <= 0.0:
 		return
 	graphics_fps_average = lerpf(graphics_fps_average, measured_fps, 0.35)
+	graphics_min_fps = minf(graphics_min_fps, measured_fps)
+	graphics_frame_time_ms = 1000.0 / measured_fps
+	graphics_sample_count += 1
 	var target_profile := "balanced"
 	if graphics_fps_average < 43.0:
 		target_profile = "performance"
@@ -1691,6 +1697,15 @@ func _update_adaptive_graphics(delta: float) -> void:
 		target_profile = "quality"
 	if target_profile != graphics_quality_applied:
 		_apply_graphics_quality(target_profile)
+
+func _get_graphics_performance_snapshot() -> Dictionary:
+	return {
+		"fps_average": graphics_fps_average,
+		"fps_min": graphics_min_fps if graphics_sample_count > 0 else 0.0,
+		"frame_time_ms_estimate": graphics_frame_time_ms,
+		"sample_count": graphics_sample_count,
+		"profile": graphics_quality_applied
+	}
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
