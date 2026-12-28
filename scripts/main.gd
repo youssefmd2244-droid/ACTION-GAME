@@ -118,14 +118,26 @@ func _ready() -> void:
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
 	add_child(cairo_district)
+	var vehicle_finish := Node3D.new()
+	vehicle_finish.name = "VehicleFinishPass"
+	vehicle_finish.set_script(load("res://scripts/vehicle_finish_pass.gd"))
+	add_child(vehicle_finish)
 	_register_world_pickups()
 	_build_player()
+	var weapon_finish := Node3D.new()
+	weapon_finish.name = "WeaponMaterialFinishPass"
+	weapon_finish.set_script(load("res://scripts/weapon_material_finish_pass.gd"))
+	add_child(weapon_finish)
 	var cinematic_pass := Node3D.new()
 	cinematic_pass.set_script(load("res://scripts/cinematic_world_pass.gd"))
 	add_child(cinematic_pass)
 	var sahara_pass := Node3D.new()
 	sahara_pass.set_script(load("res://scripts/sahara_world_pass.gd"))
 	add_child(sahara_pass)
+	var rock_detail := Node3D.new()
+	rock_detail.name = "DesertRockDetailPass"
+	rock_detail.set_script(load("res://scripts/desert_rock_detail_pass.gd"))
+	add_child(rock_detail)
 	var visual_director := Node3D.new()
 	visual_director.name = "CairoVisualQualityDirector"
 	visual_director.set_script(load("res://scripts/visual_quality_director.gd"))
@@ -134,6 +146,18 @@ func _ready() -> void:
 	material_detail_pass.name = "EnvironmentMaterialDetailPass"
 	material_detail_pass.set_script(load("res://scripts/environment_material_detail_pass.gd"))
 	add_child(material_detail_pass)
+	var reflection_pass := Node3D.new()
+	reflection_pass.name = "LocalReflectionPass"
+	reflection_pass.set_script(load("res://scripts/local_reflection_pass.gd"))
+	add_child(reflection_pass)
+	var lod_pass := Node3D.new()
+	lod_pass.name = "EnvironmentLodPass"
+	lod_pass.set_script(load("res://scripts/environment_lod_pass.gd"))
+	add_child(lod_pass)
+	var performance_governor := Node.new()
+	performance_governor.name = "AndroidPerformanceGovernor"
+	performance_governor.set_script(load("res://scripts/android_performance_governor.gd"))
+	add_child(performance_governor)
 	ground_trace_system = Node3D.new()
 	ground_trace_system.name = "GroundTraceSystem"
 	ground_trace_system.set_script(load("res://scripts/ground_trace_system.gd"))
