@@ -274,36 +274,114 @@ void fragment() {
 	storm_particles.draw_pass_1 = dust
 	add_child(storm_particles)
 
+func _clip_voronoi_cell(poly: PackedVector2Array, seed: Vector2, other: Vector2) -> PackedVector2Array:
+	var output := PackedVector2Array()
+	if poly.size() < 3:
+		return output
+	var normal := other - seed
+	var midpoint := (seed + other) * 0.5
+	for i in range(poly.size()):
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var da := (a - midpoint).dot(normal)
+		var db := (b - midpoint).dot(normal)
+		if da <= 0.0:
+			output.append(a)
+		if (da < 0.0 and db > 0.0) or (da > 0.0 and db < 0.0):
+			output.append(a.lerp(b, da / (da - db)))
+	return output
+
+func _make_voronoi_prism(poly: PackedVector2Array, depth: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := poly.size()
+	for i in range(1, count - 1):
+		st.add_vertex(Vector3(poly[0].x, poly[0].y, depth))
+		st.add_vertex(Vector3(poly[i].x, poly[i].y, depth))
+		st.add_vertex(Vector3(poly[i + 1].x, poly[i + 1].y, depth))
+		st.add_vertex(Vector3(poly[0].x, poly[0].y, -depth))
+		st.add_vertex(Vector3(poly[i + 1].x, poly[i + 1].y, -depth))
+		st.add_vertex(Vector3(poly[i].x, poly[i].y, -depth))
+	for i in range(count):
+		var a := poly[i]
+		var b := poly[(i + 1) % count]
+		var av := Vector3(a.x, a.y, -depth)
+		var bv := Vector3(b.x, b.y, -depth)
+		var at := Vector3(a.x, a.y, depth)
+		var bt := Vector3(b.x, b.y, depth)
+		st.add_vertex(av)
+		st.add_vertex(bv)
+		st.add_vertex(at)
+		st.add_vertex(at)
+		st.add_vertex(bv)
+		st.add_vertex(bt)
+	st.generate_normals()
+	return st.commit()
+
+func _add_voronoi_arch_cell(poly: PackedVector2Array, index: int, material: Material) -> void:
+	if poly.size() < 3:
+		return
+	var piece := RigidBody3D.new()
+	piece.name = "VoronoiArchCell_%02d" % index
+	piece.freeze = true
+	piece.position = Vector3(0, 0, -105.0)
+	var visual := MeshInstance3D.new()
+	visual.mesh = _make_voronoi_prism(poly, 0.68)
+	visual.material_override = material
+	piece.add_child(visual)
+	var points := PackedVector3Array()
+	for point in poly:
+		points.append(Vector3(point.x, point.y, -0.68))
+		points.append(Vector3(point.x, point.y, 0.68))
+	var collision := CollisionShape3D.new()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	collision.shape = shape
+	piece.add_child(collision)
+	add_child(piece)
+	arch_pieces.append(piece)
+
 func _build_fracture_arch() -> void:
 	var stone_mat := StandardMaterial3D.new()
 	stone_mat.albedo_color = Color(0.38, 0.27, 0.18)
 	stone_mat.roughness = 0.98
-	for i in range(11):
-		var piece := RigidBody3D.new()
-		piece.name = "VoronoiArchCell_%02d" % i
-		piece.freeze = true
-		var angle := PI * float(i) / 10.0
-		var at := Vector3(cos(angle) * 5.2, 3.1 + sin(angle) * 3.2, -105.0)
-		piece.position = at
-		var box := BoxMesh.new()
-		box.size = Vector3(1.15, 1.35, 1.4)
-		var visual := MeshInstance3D.new()
-		visual.mesh = box
-		visual.material_override = stone_mat
-		piece.add_child(visual)
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = box.size
-		collision.shape = shape
-		piece.add_child(collision)
-		add_child(piece)
-		arch_pieces.append(piece)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 991827
+	var outer_radius := 5.8
+	var inner_radius := 4.25
+	var segments := 14
+	var cell_index := 0
+	for segment_index in range(segments):
+		var angle_a := PI * float(segment_index) / float(segments)
+		var angle_b := PI * float(segment_index + 1) / float(segments)
+		var wedge := PackedVector2Array([
+			Vector2(cos(angle_a) * outer_radius, 0.35 + sin(angle_a) * outer_radius),
+			Vector2(cos(angle_b) * outer_radius, 0.35 + sin(angle_b) * outer_radius),
+			Vector2(cos(angle_b) * inner_radius, 0.35 + sin(angle_b) * inner_radius),
+			Vector2(cos(angle_a) * inner_radius, 0.35 + sin(angle_a) * inner_radius)
+		])
+		var center := Vector2.ZERO
+		for point in wedge:
+			center += point
+		center /= float(wedge.size())
+		var offset := Vector2(rng.randf_range(-0.22,0.22), rng.randf_range(-0.16,0.16))
+		var seed_a := center + offset
+		var seed_b := center - offset
+		if offset.length() < 0.08:
+			seed_a += Vector2(0.12,0.04)
+			seed_b -= Vector2(0.12,0.04)
+		var cell_a := _clip_voronoi_cell(wedge, seed_a, seed_b)
+		var cell_b := _clip_voronoi_cell(wedge, seed_b, seed_a)
+		_add_voronoi_arch_cell(cell_a, cell_index, stone_mat)
+		cell_index += 1
+		_add_voronoi_arch_cell(cell_b, cell_index, stone_mat)
+		cell_index += 1
 	var trigger := Area3D.new()
 	trigger.name = "ArchFractureTrigger"
-	trigger.position = Vector3(0, 1.0, -105.0)
+	trigger.position = Vector3(0, 2.4, -105.0)
 	var trigger_shape := CollisionShape3D.new()
 	var area_shape := BoxShape3D.new()
-	area_shape.size = Vector3(9.0, 3.0, 5.0)
+	area_shape.size = Vector3(10.0, 6.0, 5.0)
 	trigger_shape.shape = area_shape
 	trigger.add_child(trigger_shape)
 	trigger.body_entered.connect(_on_arch_body_entered)
