@@ -3,7 +3,7 @@ extends Node3D
 ## The existing Cairo chapter remains intact; this creates its connected desert frontier.
 
 const TERRAIN_X := 70.0
-const TERRAIN_NEAR_Z := -54.0
+const TERRAIN_NEAR_Z := -49.0
 const TERRAIN_FAR_Z := -238.0
 const GRID_STEP := 2.5
 
@@ -129,7 +129,8 @@ void fragment() {
  float wave = sin(UV.x * 34.0 + TIME * 1.2) * sin(UV.y * 27.0 - TIME * 0.8);
  float wave2 = sin(UV.x * 71.0 - TIME * 1.8) * 0.035;
  float shore = smoothstep(0.0, 0.22, min(min(UV.x,1.0-UV.x),min(UV.y,1.0-UV.y)));
- ALBEDO = mix(shallow_water.rgb, deep_water.rgb, shore * 0.86);
+ float fresnel = pow(1.0 - max(dot(normalize(NORMAL), normalize(VIEW)), 0.0), 3.0);
+ ALBEDO = mix(mix(shallow_water.rgb, deep_water.rgb, shore * 0.86), vec3(0.24,0.38,0.37), fresnel * 0.62);
  ROUGHNESS = 0.12 + abs(wave) * 0.12;
  METALLIC = 0.28;
  NORMAL = normalize(vec3(wave * 0.10 + wave2, 1.0, wave * 0.08));
