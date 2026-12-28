@@ -200,6 +200,22 @@ static func set_weapon_visible(root: Node3D, visible: bool) -> void:
 	if weapon != null:
 		weapon.visible = visible
 
+static func _try_imported_hero(scene_path: String, model_name: String) -> Node3D:
+	## Load a generated GLB scene when available; keep procedural fallback otherwise.
+	if not ResourceLoader.exists(scene_path):
+		return null
+	var packed := load(scene_path) as PackedScene
+	if packed == null:
+		push_warning("Generated hero asset is not a PackedScene: " + scene_path)
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("Generated hero root is not Node3D: " + scene_path)
+		return null
+	instance.name = model_name
+	return instance
+
+
 static func build_youssef() -> Node3D:
 	var imported := _try_imported_hero("res://generated/hero_burgundy.glb", "Youssef_Reference_Model")
 	if imported != null:
