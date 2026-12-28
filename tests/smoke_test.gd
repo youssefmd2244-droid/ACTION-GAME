@@ -93,6 +93,15 @@ func _run_smoke_tests() -> void:
 		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
 		visual_director.call("set_level", 0)
 		_check(int(visual_director.get("current_level")) == 0, "visual quality level 0 restores baseline settings")
+	var material_detail_pass := game.get_node_or_null("EnvironmentMaterialDetailPass") as Node3D
+	_check(material_detail_pass != null, "shared environment PBR material detail pass is instantiated")
+	if material_detail_pass != null:
+		_check(int(material_detail_pass.get("processed_mesh_count")) > 0, "environment meshes receive shared material detail variants")
+		material_detail_pass.call("set_quality_level", 3)
+		_check(int(material_detail_pass.get("current_quality_level")) == 3, "environment material detail enables at quality level 3")
+		material_detail_pass.call("set_quality_level", 0)
+		_check(int(material_detail_pass.get("current_quality_level")) == 0, "environment material detail restores original materials at baseline")
+	_check(youssef_model.get_node_or_null("Youssef_Lapel_Pin") != null and togeet_model.get_node_or_null("Togeet_Chest_Harness_Left") != null, "reference-locked hero surface details remain intact")
 	if cinematic_pass != null:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
 		_check(cinematic_pass.get_node_or_null("WarmCafeKey") != null, "cinematic warm key light is generated")
