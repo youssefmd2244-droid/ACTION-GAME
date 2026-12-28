@@ -60,7 +60,19 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
-	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
+	var sahara := game.get_node_or_null("SaharaFrontier") as Node3D
+	_check(sahara != null, "Sahara frontier is integrated into the main world")
+	if sahara != null:
+		_check(sahara.get_node_or_null("NoiseDisplacedDunes") != null, "simplex-noise dune terrain is generated")
+		_check(sahara.get_node_or_null("DuneTerrainCollision") != null, "dune terrain has matching collision")
+		_check(sahara.get_node_or_null("GPUWindblownSand") is GPUParticles3D, "GPU windblown sand particles are active")
+		_check(sahara.get_node_or_null("OasisReflectiveWater") != null, "reflective oasis water is generated")
+		_check(sahara.get_node_or_null("OasisPalmTrunks") is MultiMeshInstance3D, "oasis palms use GPU instancing")
+		_check(sahara.get_node_or_null("VolumetricSandstormHorizon") != null, "animated sandstorm horizon is generated")
+		_check(sahara.get_node_or_null("ArchFractureTrigger") is Area3D, "rock arch fracture trigger exists")
+		_check(sahara.get_node_or_null("VerletSimulatedDesertBanner") != null, "Verlet cloth banner is generated")
+		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
+	_check(game.get_node_or_null("CinematicCairoPass") != null, "cinematic Cairo pass is instantiated")
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
 	if cinematic_pass != null:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
