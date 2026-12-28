@@ -79,6 +79,11 @@ func _run_smoke_tests() -> void:
 		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
 	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
+	var ground_traces := game.get_node_or_null("GroundTraceSystem") as Node3D
+	_check(ground_traces != null, "reusable temporary ground trace system is instantiated")
+	if ground_traces != null:
+		ground_traces.call("add_slide_scuff", Vector3(0.0, 0.03, 0.0), Vector3(0.0, 0.0, -1.0))
+		_check(ground_traces.get_child_count() >= 2, "slide action creates paired ground scuff marks")
 	var visual_director := game.get_node_or_null("CairoVisualQualityDirector") as Node3D
 	_check(visual_director != null, "prompt-driven Godot visual quality director is instantiated")
 	if visual_director != null:
