@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "project": "ACTION-GAME / CAIRO SHADOWS",
+  "pipeline": "Comfy Cloud + Wan 2.2",
+  "status": "template_only_not_generated",
+  "assets": [],
+  "asset_record_schema": {
+    "id": "unique-id",
+    "type": "cinematic|character_motion_reference|environment_concept|texture_source|trailer",
+    "character": "youssef|togeet|none",
+    "prompt_file": "relative/path/to/prompt.md",
+    "workflow_api_json": "relative/path/to/workflow_api.json",
+    "source_image": "approved reference image path or external asset ID",
+    "output_uri": "external storage URL or Git LFS pointer",
+    "model": "Wan 2.2 model/workflow name",
+    "seed": null,
+    "resolution": "e.g. 1280x720",
+    "duration_seconds": null,
+    "fps": null,
+    "license": "verify provider and source-asset terms",
+    "review_status": "pending|approved|rejected",
+    "godot_target": "cinematic_ogv|reference_only|pbr_texture_source|external_trailer_mp4"
+  },
+  "notes": [
+    "Never put API keys in this file.",
+    "Video outputs are not rigged 3D animations.",
+    "Do not commit large binary outputs to ordinary Git history."
+  ]
+}
