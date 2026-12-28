@@ -155,10 +155,10 @@ func _apply_procedural_asphalt() -> void:
 
 
 func _add_rain_system() -> void:
-	# Lightweight GPU rain adds motion and depth without introducing external assets.
-	var rain := GPUParticles3D.new()
+	# Compatibility-renderer-safe CPU rain adds motion and depth on mobile devices.
+	var rain := CPUParticles3D.new()
 	rain.name = "CairoRainParticles"
-	rain.amount = 180
+	rain.amount = 110
 	rain.lifetime = 1.25
 	rain.position = Vector3(0.0, 8.0, -15.0)
 	rain.visibility_aabb = AABB(Vector3(-9.0, -1.0, -36.0), Vector3(18.0, 12.0, 42.0))
