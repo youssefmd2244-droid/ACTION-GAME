@@ -1141,7 +1141,7 @@ func _update_hud() -> void:
 
 
 func _toggle_lock_on() -> void:
-	if not game_started or not (mission_phase in ["combat", "boss"]):
+	if not game_started or not (mission_phase in ["combat", "boss", "sahara_boss"]):
 		return
 	if is_instance_valid(locked_enemy):
 		locked_enemy = null
@@ -1502,7 +1502,7 @@ func _update_enemies(delta: float) -> void:
 		pursuit_vector.y = 0.0
 		if is_boss:
 			var boss_hp := int(enemy_health.get(enemy_id, 28))
-			var boss_phase := 2 if boss_hp <= 14 else 1
+			var boss_phase := 2 if boss_hp <= (40 if enemy.name == "The_Dune_Warden" else 14) else 1
 			enemy_boss_phases[enemy_id] = boss_phase
 			_update_boss_ai(enemy, enemy_id, delta, distance, to_player, cooldown, boss_phase)
 			enemy_attack_cooldowns[enemy_id] = float(enemy_attack_cooldowns.get(enemy_id, 0.0))
