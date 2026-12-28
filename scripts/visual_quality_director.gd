@@ -216,7 +216,8 @@ func _apply_level(level: int) -> void:
 		weather_accent.emitting = level >= 7
 		weather_accent.amount = 90 if level < 8 else 150
 		weather_accent.initial_velocity_max = 0.75 if level < 8 else 1.1
-	var material_detail_pass := get_parent().get_node_or_null("EnvironmentMaterialDetailPass")
-	if material_detail_pass != null:
-		material_detail_pass.call("set_quality_level", level)
+	for pass_name in ["EnvironmentMaterialDetailPass", "WeaponMaterialFinishPass", "LocalReflectionPass", "EnvironmentLodPass"]:
+		var visual_pass := get_parent().get_node_or_null(pass_name)
+		if visual_pass != null:
+			visual_pass.call("set_quality_level", level)
 	set_meta("level_label", "LEVEL %d / 9" % level)
