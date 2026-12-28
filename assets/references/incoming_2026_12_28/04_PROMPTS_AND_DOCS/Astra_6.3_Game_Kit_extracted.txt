@@ -1,0 +1,17 @@
+ASTRA 6.3 X HIGGSFIELD — GAME KIT
+BY @ADILET.FNDR
+
+Setup: Open Higgsfield, sign in, connect the Higgsfield MCP to ChatGPT (Settings, Apps / Connectors), start a new chat, choose Astra 6.3, and fill every bracket in the prompts before using them.
+
+PROMPT 1 — BUILD THE GAME
+Role: Senior game director, technical artist and gameplay engineer. Build a complete playable hyper-realistic browser game and host it.
+Game fields: Title [GAME NAME]; Genre [third-person tactical shooter / racing / platformer]; One-line pitch [your pitch]; Setting [city, era, time, weather].
+Visual direction: Generate cinematic key art, a character sheet, four environment concept frames, and keep all game assets consistent with this art bible.
+Build requirements: Three.js/WebGL2; third-person spring-arm camera; shoulder swap, aim, sprint, crouch, slide, vault and jump; weapons and combat feedback; squad AI; enemy patrol/alert/flank/suppress/retreat behavior; destructible props; cinematic lighting; layered audio; three mission objectives, checkpoints, boss and ending; premium menus and HUD.
+Polish and ship: loading screen, controls, pause/settings, test systems, profile performance, deploy and provide a playable link.
+Rules: original characters/logos/names; ask nothing until first playable build is live; replace all bracketed fields.
+
+PROMPT 2 — PLAY IT + 30 POSTS
+After the game link is live, act as QA tester, capture artist, trailer editor and social strategist. Play and record gameplay, test 12 varied scenarios, log bugs and best moments, select 30 moments, and create a 30-day content calendar.
+Deliverables listed in the source: six vertical gameplay clips, four trailers, four behind-the-scenes edits, four challenge videos, three posters, three YouTube thumbnails, three GIF loops, and three social ads. Provide captions, hashtags, posting times, a folder of deliverables, and a short performance forecast.
+Rules: use only the game's own footage and art bible. Fill [LINK], [platforms], and [DATE].
