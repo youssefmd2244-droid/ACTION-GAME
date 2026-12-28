@@ -91,6 +91,8 @@ func _run_smoke_tests() -> void:
 		_check(visual_director.get_node_or_null("CairoWeatherAccent") is CPUParticles3D, "scalable weather accent system exists")
 		visual_director.call("set_level", 9)
 		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
+		var linked_material_pass := game.get_node_or_null("EnvironmentMaterialDetailPass")
+		_check(linked_material_pass != null and int(linked_material_pass.get("current_quality_level")) == 9, "visual quality selection updates environment PBR detail level")
 		visual_director.call("set_level", 0)
 		_check(int(visual_director.get("current_level")) == 0, "visual quality level 0 restores baseline settings")
 	var material_detail_pass := game.get_node_or_null("EnvironmentMaterialDetailPass") as Node3D
