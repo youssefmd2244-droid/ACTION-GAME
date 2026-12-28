@@ -152,6 +152,9 @@ func _run_smoke_tests() -> void:
 		_check(scooter_model != null and scooter_model.get_node_or_null("ScooterExhaust") != null and scooter_model.get_node_or_null("ScooterFrontFork_0.13") != null, "parked scooter has mechanical exhaust and fork detailing")
 		var neon_shop := cairo_district.get_node_or_null("ShopFront_-1.0_00")
 		_check(neon_shop != null and neon_shop.get_node_or_null("NeonOpenPanel") != null and neon_shop.get_node_or_null("NeonOpenText") != null, "Cairo storefronts include emissive neon accents")
+		var neon_panel := neon_shop.get_node_or_null("NeonOpenPanel") as MeshInstance3D if neon_shop != null else null
+		var neon_material := neon_panel.material_override as StandardMaterial3D if neon_panel != null else null
+		_check(neon_material != null and neon_material.emission_enabled, "storefront neon panel uses an emissive PBR material")
 		var scooter_detail := cairo_district.get_node_or_null("ParkedScooter_00")
 		_check(scooter_detail != null and scooter_detail.get_node_or_null("ScooterHeadlamp") != null and scooter_detail.get_node_or_null("ScooterSeat") != null, "parked scooter has seat and headlamp details")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
@@ -191,6 +194,8 @@ func _run_smoke_tests() -> void:
 	for style_index in range(10):
 		style_preview.call("set_art_style", style_index)
 		_check(str(style_preview.call("get_style_name", style_index)) != "", "optional art style is selectable: %d" % style_index)
+	var preview_material := style_preview.get("style_material") as ShaderMaterial
+	_check(preview_material != null and preview_material.shader == art_shader, "ten-style preview component uses the optional UI-only shader")
 	style_preview.queue_free()
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
