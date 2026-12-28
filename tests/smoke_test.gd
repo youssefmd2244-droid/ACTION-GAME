@@ -60,6 +60,23 @@ func _run_smoke_tests() -> void:
 	_check(game.get("boss_health_bar") != null, "boss health bar is created")
 	_check(game.get("world_environment") != null, "world environment is created")
 	_check(game.get("sun_light") != null, "directional sun light is created")
+	var sahara := game.get_node_or_null("SaharaFrontier") as Node3D
+	_check(sahara != null, "Sahara frontier is integrated into the main world")
+	if sahara != null:
+		_check(sahara.get_node_or_null("NoiseDisplacedDunes") != null, "simplex-noise dune terrain is generated")
+		_check(sahara.get_node_or_null("DuneTerrainCollision") != null, "dune terrain has matching collision")
+		_check(sahara.get_node_or_null("GPUWindblownSand") is GPUParticles3D, "GPU windblown sand particles are active")
+		_check(sahara.get_node_or_null("OasisReflectiveWater") != null, "reflective oasis water is generated")
+		_check(sahara.get_node_or_null("OasisPalmTrunks") is MultiMeshInstance3D, "oasis palms use GPU instancing")
+		_check(sahara.get_node_or_null("VolumetricSandstormHorizon") != null, "animated sandstorm horizon is generated")
+		_check(sahara.get_node_or_null("ArchFractureTrigger") is Area3D, "rock arch fracture trigger exists")
+		var voronoi_cells := 0
+		for arch_part in sahara.get_children():
+			if str(arch_part.name).begins_with("VoronoiArchCell_"):
+				voronoi_cells += 1
+		_check(voronoi_cells >= 20, "arch is tessellated into fitted Voronoi fracture cells")
+		_check(sahara.get_node_or_null("VerletSimulatedDesertBanner") != null, "Verlet cloth banner is generated")
+		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
 	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
 	if cinematic_pass != null:
@@ -175,6 +192,28 @@ func _run_smoke_tests() -> void:
 	_check(str(game.get("mission_phase")) == "boss", "boss phase can be spawned again after role checks")
 	var boss_bar := game.get("boss_health_bar") as ProgressBar
 	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
+	game.call("_clear_enemies")
+	game.set("mission_phase", "sahara_approach")
+	var active_player := game.get("player") as CharacterBody3D
+	active_player.global_position = Vector3(0, 1, -207)
+	game.call("_update_mission_progress")
+	_check(str(game.get("mission_phase")) == "sahara_boss", "Sahara approach starts the new scorpion boss encounter")
+	enemies = game.get("enemies")
+	_check(enemies.size() == 1 and enemies[0].name == "The_Dune_Warden", "Dune Warden boss is spawned as a campaign enemy")
+	if enemies.size() == 1:
+		var scorpion_visual := enemies[0].get_node_or_null("ScorpionBossVisual") as Node3D
+		_check(scorpion_visual != null, "Dune Warden procedural scorpion visual is attached")
+		if scorpion_visual != null:
+			_check(scorpion_visual.get_node_or_null("ScorpionThorax") != null, "scorpion armored body is generated")
+			var ik_leg_found := false
+			for scorpion_part in scorpion_visual.get_children():
+				if str(scorpion_part.name).begins_with("LegUpper_"):
+					ik_leg_found = true
+			_check(ik_leg_found, "scorpion two-bone IK leg segments are generated")
+		_check(int(game.get("enemy_health").get(enemies[0].get_instance_id(), 0)) == 80, "Dune Warden has its extended boss health pool")
+	game.call("_clear_enemies")
+	game.set("mission_phase", "boss")
+	game.call("_spawn_boss")
 	game.call("_save_game")
 	_check(FileAccess.file_exists("user://save_slot_1.json"), "save slot is written")
 	game.call("_continue_game")
