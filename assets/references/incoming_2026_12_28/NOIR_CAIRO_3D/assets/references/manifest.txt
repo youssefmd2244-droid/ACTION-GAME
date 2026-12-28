@@ -1,0 +1,11 @@
+Uploaded visual references included in this project:
+character_lineup.png — lineup and wardrobe/masked rivals
+main_character_burgundy.png — burgundy suit primary look
+masked_team.png — masked rival group
+main_character_dark_leather.png — dark leather look
+main_character_black_coat.png — black coat look
+main_character_green_shirt.png — green shirt/white trousers look
+main_character_white_shirt.png — leather jacket/white shirt look
+main_character_burgundy_casual.png — burgundy casual look
+main_character_black_leather.png — black leather outfit look
+masked_character_poster.jpg — masked character poster/style reference
