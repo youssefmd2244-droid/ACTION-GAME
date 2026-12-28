@@ -18,6 +18,7 @@ var ground_original_material: Material
 var baseline_shadow_enabled := true
 var baseline_shadow_distance := 55.0
 var pbr_ground_material: StandardMaterial3D
+var wet_road_material: ShaderMaterial
 var emissive_windows: Array[GeometryInstance3D] = []
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_capture_baseline()
 	_build_instanced_facade_details()
 	_prepare_pbr_ground()
+	_prepare_wet_road_material()
 	_build_weather_accent()
 	_apply_level(0)
 
@@ -122,6 +124,16 @@ func _prepare_pbr_ground() -> void:
 	pbr_ground_material.metallic = 0.0
 	pbr_ground_material.uv1_scale = Vector3(11.0, 11.0, 11.0)
 
+func _prepare_wet_road_material() -> void:
+	var shader := load("res://scripts/wet_cairo_road.gdshader") as Shader
+	if shader == null:
+		return
+	wet_road_material = ShaderMaterial.new()
+	wet_road_material.shader = shader
+	wet_road_material.set_shader_parameter("wetness", 0.0)
+	wet_road_material.set_shader_parameter("puddle_scale", 9.0)
+	wet_road_material.set_shader_parameter("ripple_speed", 0.75)
+
 func _build_weather_accent() -> void:
 	weather_accent = CPUParticles3D.new()
 	weather_accent.name = "CairoWeatherAccent"
@@ -165,7 +177,14 @@ func _apply_level(level: int) -> void:
 	if facade_details != null:
 		facade_details.visible = level >= 1
 	if ground_mesh != null:
-		ground_mesh.material_override = pbr_ground_material if level >= 2 and pbr_ground_material != null else ground_original_material
+		if level >= 4 and wet_road_material != null:
+			var wet_amount := lerpf(0.18, 0.72, float(level - 4) / 5.0)
+			wet_road_material.set_shader_parameter("wetness", wet_amount)
+			ground_mesh.material_override = wet_road_material
+		elif level >= 2 and pbr_ground_material != null:
+			ground_mesh.material_override = pbr_ground_material
+		else:
+			ground_mesh.material_override = ground_original_material
 	if world_environment != null and world_environment.environment != null:
 		var env := world_environment.environment
 		if level == 0:
