@@ -189,8 +189,8 @@ func _run_smoke_tests() -> void:
 	_check(boss_bar != null and boss_bar.visible, "boss health bar appears during boss phase")
 	game.call("_clear_enemies")
 	game.set("mission_phase", "sahara_approach")
-	player = game.get("player") as CharacterBody3D
-	player.global_position = Vector3(0, 1, -207)
+	var active_player := game.get("player") as CharacterBody3D
+	active_player.global_position = Vector3(0, 1, -207)
 	game.call("_update_mission_progress")
 	_check(str(game.get("mission_phase")) == "sahara_boss", "Sahara approach starts the new scorpion boss encounter")
 	enemies = game.get("enemies")
