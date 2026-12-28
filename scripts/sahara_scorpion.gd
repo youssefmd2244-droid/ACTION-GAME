@@ -8,7 +8,6 @@ var body_mesh: MeshInstance3D
 var time_passed := 0.0
 
 func _ready() -> void:
-	name = "DuneWardenScorpion"
 	_build_body()
 	_build_legs()
 	_build_claws()
