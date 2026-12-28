@@ -6,6 +6,16 @@ const WARM := Color(1.0, 0.55, 0.22)
 const COOL := Color(0.12, 0.55, 0.95)
 const PLASTER := [Color(0.34, 0.27, 0.21), Color(0.42, 0.35, 0.28), Color(0.28, 0.30, 0.31)]
 
+var neon_sign_materials: Array[StandardMaterial3D] = []
+var neon_sign_clock := 0.0
+
+func _process(delta: float) -> void:
+	neon_sign_clock += delta
+	for index in range(neon_sign_materials.size()):
+		var material := neon_sign_materials[index]
+		if is_instance_valid(material):
+			material.emission_energy_multiplier = 1.12 + 0.07 * sin(neon_sign_clock * 2.2 + float(index) * 1.7)
+
 func _ready() -> void:
 	_build_shop_fronts()
 	_build_windows()
@@ -75,6 +85,24 @@ func _build_shop_fronts() -> void:
 			sign_text.outline_size = 6
 			sign_text.outline_modulate = Color(0.07, 0.045, 0.025)
 			facade.add_child(sign_text)
+			var neon_color := Color(1.0, 0.34, 0.12) if i % 2 == 0 else Color(0.10, 0.68, 1.0)
+			var neon_material := _mat(neon_color, 0.24, 1.12)
+			neon_material.emission_enabled = true
+			neon_material.emission = neon_color
+			neon_sign_materials.append(neon_material)
+			var neon_panel := _box(facade, "NeonOpenPanel", Vector3(-side * 1.10, 3.16, 2.05), Vector3(0.07, 0.20, 0.78), neon_material)
+			neon_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var neon_text := Label3D.new()
+			neon_text.name = "NeonOpenText"
+			neon_text.text = "OPEN"
+			neon_text.position = Vector3(-side * 1.15, 3.16, 2.05)
+			neon_text.rotation_degrees.y = 90.0 if side < 0.0 else -90.0
+			neon_text.font_size = 22
+			neon_text.pixel_size = 0.006
+			neon_text.modulate = Color(1.0, 0.92, 0.78)
+			neon_text.outline_size = 3
+			neon_text.outline_modulate = Color(0.025, 0.025, 0.04)
+			facade.add_child(neon_text)
 			# Fabric shop awning with alternating sun-faded stripes.
 			var awning_mat_a := _mat(Color(0.55, 0.16, 0.09), 0.9)
 			var awning_mat_b := _mat(Color(0.82, 0.72, 0.56), 0.92)
@@ -310,6 +338,39 @@ func _build_street_life_pass() -> void:
 			mirror_stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mirror := _box(scooter, "Mirror_%s" % str(mirror_side), Vector3(mirror_side * 0.25, 1.29, -0.36), Vector3(0.16, 0.12, 0.045), painted_metal)
 			mirror.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Mechanical finish: exposed fork, footboards, exhaust and hub details.
+		for fork_x in [-0.13, 0.13]:
+			var fork := MeshInstance3D.new()
+			fork.name = "ScooterFrontFork_%s" % str(fork_x)
+			var fork_mesh := CylinderMesh.new()
+			fork_mesh.top_radius = 0.035
+			fork_mesh.bottom_radius = 0.045
+			fork_mesh.height = 0.62
+			fork.mesh = fork_mesh
+			fork.position = Vector3(fork_x, 0.56, -0.42)
+			fork.rotation_degrees.z = 8.0
+			fork.material_override = painted_metal
+			fork.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			scooter.add_child(fork)
+		var footboard := _box(scooter, "ScooterFootboard", Vector3(0, 0.39, 0.12), Vector3(0.48, 0.08, 0.64), rubber)
+		footboard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var exhaust := MeshInstance3D.new()
+		exhaust.name = "ScooterExhaust"
+		var exhaust_mesh := CylinderMesh.new()
+		exhaust_mesh.top_radius = 0.075
+		exhaust_mesh.bottom_radius = 0.095
+		exhaust_mesh.height = 0.72
+		exhaust.mesh = exhaust_mesh
+		exhaust.position = Vector3(0.24, 0.38, 0.35)
+		exhaust.rotation_degrees.z = 90.0
+		exhaust.material_override = _mat(Color(0.19, 0.20, 0.21), 0.28, 0.0)
+		exhaust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scooter.add_child(exhaust)
+		var plate := _box(scooter, "ScooterRegistrationPlate", Vector3(0, 0.56, 0.69), Vector3(0.28, 0.18, 0.025), _mat(Color(0.78, 0.76, 0.66), 0.78))
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for indicator_side in [-1.0, 1.0]:
+			var indicator := _box(scooter, "ScooterIndicator_%s" % str(indicator_side), Vector3(indicator_side * 0.22, 0.72, -0.57), Vector3(0.075, 0.055, 0.055), _mat(Color(1.0, 0.48, 0.08), 0.24, 0.7))
+			indicator.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for wheel_z in [-0.43, 0.43]:
 			var wheel := MeshInstance3D.new()
 			wheel.name = "ScooterWheel"
