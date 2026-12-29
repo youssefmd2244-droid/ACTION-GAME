@@ -27,12 +27,16 @@ nav = spawn(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 350), label="NAV_Mis
 nav.set_actor_scale3d(unreal.Vector(58, 16, 8))
 
 sun = spawn(unreal.DirectionalLight, unreal.Vector(0, 0, 900), unreal.Rotator(-42, -28, 0), "LIGHT_Sun")
-sun.set_editor_property("intensity", 8.0)
-sun.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+sun_component = sun.get_component_by_class(unreal.DirectionalLightComponent)
+if sun_component:
+    sun_component.set_editor_property("intensity", 8.0)
+    sun_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
 
 sky = spawn(unreal.SkyLight, unreal.Vector(0, 0, 700), label="LIGHT_Sky")
-sky.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
-sky.set_editor_property("real_time_capture", True)
+sky_component = sky.get_component_by_class(unreal.SkyLightComponent)
+if sky_component:
+    sky_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+    sky_component.set_editor_property("real_time_capture", True)
 
 atmosphere = spawn(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), label="ATMOSPHERE_Cairo")
 fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), label="FOG_StreetDepth")
