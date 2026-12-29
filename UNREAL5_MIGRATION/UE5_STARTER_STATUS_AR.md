@@ -14,13 +14,13 @@
 - دليل تشغيل المحرر وفحوصات الخريطة: `UNREAL5_MIGRATION/EDITOR_SETUP_AND_TEST_AR.md`.
 
 ## خط Blender
-[تشغيل GitHub Actions الناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331) أنتج Artifact باسم `cairo-shadows-blender-blockouts` يحتوي شارع القاهرة ويوسف وتوجيت ومجموعة ميناء القاهرة بصيغ BLEND وGLB، بالإضافة إلى معاينة PNG. هذه أصول Blockout أولية وليست نماذج بشرية نهائية أو Rig.
+[تشغيل GitHub Actions الناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331) أنتج Artifact باسم `cairo-shadows-blender-blockouts` يحتوي شارع القاهرة ويوسف وتوجيت ومجموعة ميناء القاهرة بصيغ BLEND وGLB. هذه أصول Blockout أولية وليست نماذج بشرية نهائية أو Rig.
 
 ## ما يحتاج تشغيل Unreal Editor
 1. Compile للمشروع في إصدار Unreal متوافق.
 2. تشغيل سكريبت Python لإنشاء `L_Cairo_Port_Blockout` وحفظ UMap.
 3. فحص NavMesh وPlayerStart وظهور الأعداء ومنطقة الاستخراج.
-4. استيراد GLB وربط الخامات والمجسمات.
+4. تشغيل `Content/Python/import_cairo_blender_assets.py` من Unreal Editor Python Console مع مسار المجلد الذي يحتوي GLB، ثم مراجعة المجسمات والخامات يدويًا.
 5. اختبار المهمة: اقتل العدوين ثم ادخل منطقة الاستخراج؛ واختبر Fire/Reload وتبديل البطل وحفظ حالته.
 
 ## ما لم يتم التحقق منه
