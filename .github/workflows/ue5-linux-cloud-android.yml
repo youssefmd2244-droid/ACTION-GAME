@@ -1,0 +1,87 @@
+name: UE5 Linux Cloud Build and Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_android:
+        description: "Build Android Development APK after UE5 compile and editor smoke test"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Attach a Linux x64 cloud VM with Unreal Engine 5 installed.
+# Required runner labels: self-hosted, Linux, X64, unreal-engine-5, android
+# Required environment variable: UE_ROOT=/opt/UnrealEngine (adjust to actual install)
+jobs:
+  ue5-linux-build-package:
+    name: Compile UE5 on Linux, smoke test and package Android APK
+    runs-on: [self-hosted, Linux, X64, unreal-engine-5, android]
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Unreal Engine and Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${UE_ROOT:-}" || { echo "UE_ROOT is not set"; exit 1; }
+          BUILD="$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh"
+          EDITOR="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+          UAT="$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
+          for tool in "$BUILD" "$EDITOR" "$UAT"; do
+            test -x "$tool" || { echo "Required executable missing: $tool"; exit 1; }
+          done
+          test -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" || { echo "ANDROID_HOME or ANDROID_SDK_ROOT is required"; exit 1; }
+          command -v java
+          java -version
+          command -v adb
+          adb version
+          echo "UE_ROOT=$UE_ROOT"
+
+      - name: Validate project descriptor and source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m json.tool CAIRO_SHADOWS.uproject >/dev/null
+          python3 tools/validate_project.py
+
+      - name: Compile Unreal Editor target for Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" CairoShadowsEditor Linux Development "-Project=$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -WaitMutex -NoHotReloadFromIDE
+
+      - name: Editor startup smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -unattended -nop4 -nosplash -NullRHI -nosound -ExecCmds="Quit" -log
+
+      - name: Install or verify Android SDK through Unreal Turnkey
+        if: ${{ inputs.build_android }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" Turnkey -Command=InstallSDK -platform=Android -SdkType=Full -BestAvailable -Unattended -nocompile -nocompileuat
+
+      - name: Package Android Development APK
+        if: ${{ inputs.build_android }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/Build/Android"
+          "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun "-project=$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -noP4 -platform=Android -clientconfig=Development -cook -build -stage -pak -archive "-archivedirectory=$GITHUB_WORKSPACE/Build/Android" -utf8output
+          find "$GITHUB_WORKSPACE/Build/Android" -type f -name '*.apk' -size +0c -print -quit | grep -q . || { echo "No non-empty APK was produced"; exit 1; }
+
+      - name: Upload Android APK
+        if: ${{ inputs.build_android && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-UE5-Linux-Android-Development
+          path: Build/Android/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
