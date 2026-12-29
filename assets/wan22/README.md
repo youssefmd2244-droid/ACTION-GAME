@@ -23,4 +23,4 @@ This folder is the hand-off point for assets generated with Comfy Cloud / WAN 2.
 
 ## Current status
 
-The Comfy Cloud MCP endpoint and the local WAN 2.2 MCP bridge are configured in `.codex/config.toml`. The WAN bridge requires the Python dependencies and `HF_TOKEN` in the MCP client's environment. It does not submit GPU jobs until `confirm_gpu_quota=true` is explicitly supplied.
+The local bridge remains available, and a private Gradio MCP Space can be deployed from `hf-space/wan22-mcp/` using the GitHub Actions workflow. See `WAN22_MCP_ANDROID_PIPELINE.md`. WAN jobs require `HF_TOKEN` and explicit `confirm_gpu_quota=true`.
