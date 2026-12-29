@@ -56,6 +56,15 @@ jobs:
           & $build CairoShadowsEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
           if ($LASTEXITCODE -ne 0) { throw "UnrealBuildTool failed with exit code $LASTEXITCODE" }
 
+      - name: Create and save playable Mission01 level
+        shell: pwsh
+        run: |
+          $project = (Resolve-Path "CAIRO_SHADOWS.uproject").Path
+          $editorCmd = Join-Path $env:UE_ROOT "Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe"
+          $script = (Resolve-Path "Content/Python/setup_cairo_mission_map.py").Path
+          & $editorCmd $project -unattended -nop4 -nosplash -NullRHI -ExecutePythonScript="$script" -log
+          if ($LASTEXITCODE -ne 0) { throw "Mission01 generation failed with exit code $LASTEXITCODE" }
+
       - name: Editor startup smoke test
         shell: pwsh
         run: |
