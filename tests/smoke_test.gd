@@ -79,6 +79,56 @@ func _run_smoke_tests() -> void:
 		_check(sahara.get_node_or_null("FractalStormLightning") != null, "fractal lightning system is generated")
 	var cinematic_pass := game.get_node_or_null("CinematicCairoPass") as Node3D
 	_check(cinematic_pass != null, "cinematic Cairo pass is instantiated")
+	var ground_traces := game.get_node_or_null("GroundTraceSystem") as Node3D
+	_check(ground_traces != null, "reusable temporary ground trace system is instantiated")
+	_check(game.get_node_or_null("VehicleFinishPass") != null, "parked vehicle mechanical finish pass is instantiated")
+	var vehicle_finish := game.get_node_or_null("VehicleFinishPass")
+	_check(vehicle_finish != null and int(vehicle_finish.get("detailed_vehicles")) > 0, "parked scooters receive mirrors, indicators and brake details")
+	_check(game.get_node_or_null("WeaponMaterialFinishPass") != null, "weapon PBR finish pass is instantiated")
+	var weapon_finish := game.get_node_or_null("WeaponMaterialFinishPass")
+	_check(weapon_finish != null and int(weapon_finish.get("processed_parts")) > 0, "hero sidearm metal components receive reversible PBR finish")
+	_check(game.get_node_or_null("DesertRockDetailPass") != null, "procedural desert rock detail pass is instantiated")
+	var rock_detail := game.get_node_or_null("DesertRockDetailPass")
+	_check(rock_detail != null and int(rock_detail.get("rock_count")) == 36, "36 seeded weathered rocks populate Sahara margins")
+	_check(game.get_node_or_null("LocalReflectionPass") != null, "bounded local reflection probes are instantiated")
+	_check(game.get_node_or_null("EnvironmentLodPass") != null, "environment distance LOD pass is instantiated")
+	var lod_pass := game.get_node_or_null("EnvironmentLodPass")
+	_check(lod_pass != null and int(lod_pass.get("processed_meshes")) > 0, "environment meshes receive conservative distance LOD")
+	_check(game.get_node_or_null("AndroidPerformanceGovernor") != null, "Android auto-quality governor is instantiated")
+	if ground_traces != null:
+		ground_traces.call("add_slide_scuff", Vector3(0.0, 0.03, 0.0), Vector3(0.0, 0.0, -1.0))
+		_check(ground_traces.get_child_count() >= 2, "slide action creates paired ground scuff marks")
+		ground_traces.call("add_vehicle_skid", Vector3(0.0, 0.03, -2.0), Vector3(0.0, 0.0, -1.0), true)
+		_check(ground_traces.get_child_count() >= 4, "desert vehicle skid creates paired temporary sand tracks")
+	var visual_director := game.get_node_or_null("CairoVisualQualityDirector") as Node3D
+	_check(visual_director != null, "prompt-driven Godot visual quality director is instantiated")
+	if visual_director != null:
+		_check(visual_director.get_node_or_null("CairoInstancedFacadeDetails") is MultiMeshInstance3D, "seeded Cairo facade details use MultiMesh instancing")
+		_check(visual_director.get_node_or_null("CairoWeatherAccent") is CPUParticles3D, "scalable weather accent system exists")
+		visual_director.call("set_level", 9)
+		_check(int(visual_director.get("current_level")) == 9, "visual quality level 9 can be selected")
+		var reflections := game.get_node_or_null("LocalReflectionPass")
+		_check(reflections != null and reflections.get("probes").size() == 3, "three bounded local reflection probes are configured")
+		if reflections != null:
+			_check((reflections.get("probes") as Array).all(func(probe): return probe.visible), "local reflections enable at high visual quality")
+		var lod_system := game.get_node_or_null("EnvironmentLodPass")
+		_check(lod_system != null and int(lod_system.get("quality_level")) == 9, "distance LOD follows the selected visual quality tier")
+		var wet_material := visual_director.get("wet_road_material") as ShaderMaterial
+		_check(wet_material != null and wet_material.shader != null, "wet asphalt shader is integrated into the quality director")
+		_check(wet_material != null and float(wet_material.get_shader_parameter("wetness")) > 0.0, "higher quality levels enable controlled road wetness")
+		var linked_material_pass := game.get_node_or_null("EnvironmentMaterialDetailPass")
+		_check(linked_material_pass != null and int(linked_material_pass.get("current_quality_level")) == 9, "visual quality selection updates environment PBR detail level")
+		visual_director.call("set_level", 0)
+		_check(int(visual_director.get("current_level")) == 0, "visual quality level 0 restores baseline settings")
+	var material_detail_pass := game.get_node_or_null("EnvironmentMaterialDetailPass") as Node3D
+	_check(material_detail_pass != null, "shared environment PBR material detail pass is instantiated")
+	if material_detail_pass != null:
+		_check(int(material_detail_pass.get("processed_mesh_count")) > 0, "environment meshes receive shared material detail variants")
+		material_detail_pass.call("set_quality_level", 3)
+		_check(int(material_detail_pass.get("current_quality_level")) == 3, "environment material detail enables at quality level 3")
+		material_detail_pass.call("set_quality_level", 0)
+		_check(int(material_detail_pass.get("current_quality_level")) == 0, "environment material detail restores original materials at baseline")
+	_check(youssef_model.get_node_or_null("Youssef_Lapel_Pin") != null and togeet_model.get_node_or_null("Togeet_Chest_Harness_Left") != null, "reference-locked hero surface details remain intact")
 	if cinematic_pass != null:
 		_check(cinematic_pass.get_node_or_null("RainPuddle_00") != null, "cinematic wet-street reflections are generated")
 		_check(cinematic_pass.get_node_or_null("WarmCafeKey") != null, "cinematic warm key light is generated")
@@ -118,6 +168,13 @@ func _run_smoke_tests() -> void:
 		_check(rooftop_found, "Cairo rooftop water tank details exist")
 		_check(cairo_district.get_child_count() > 100, "Cairo district contains detailed street dressing")
 		_check(cairo_district.get_node_or_null("ParkedScooter_00") != null, "parked scooter street prop exists")
+		var scooter_model := cairo_district.get_node_or_null("ParkedScooter_00")
+		_check(scooter_model != null and scooter_model.get_node_or_null("ScooterExhaust") != null and scooter_model.get_node_or_null("ScooterFrontFork_0.13") != null, "parked scooter has mechanical exhaust and fork detailing")
+		var neon_shop := cairo_district.get_node_or_null("ShopFront_-1.0_00")
+		_check(neon_shop != null and neon_shop.get_node_or_null("NeonOpenPanel") != null and neon_shop.get_node_or_null("NeonOpenText") != null, "Cairo storefronts include emissive neon accents")
+		var neon_panel := neon_shop.get_node_or_null("NeonOpenPanel") as MeshInstance3D if neon_shop != null else null
+		var neon_material := neon_panel.material_override as StandardMaterial3D if neon_panel != null else null
+		_check(neon_material != null and neon_material.emission_enabled, "storefront neon panel uses an emissive PBR material")
 		var scooter_detail := cairo_district.get_node_or_null("ParkedScooter_00")
 		_check(scooter_detail != null and scooter_detail.get_node_or_null("ScooterHeadlamp") != null and scooter_detail.get_node_or_null("ScooterSeat") != null, "parked scooter has seat and headlamp details")
 		_check(cairo_district.get_node_or_null("StreetRefuseBag_00") != null, "street clutter prop exists")
@@ -142,6 +199,24 @@ func _run_smoke_tests() -> void:
 	game.call("_apply_graphics_quality", "quality")
 	_check(sun_light != null and sun_light.shadow_enabled, "quality profile enables sun shadows")
 	game.call("_apply_graphics_quality", "balanced")
+	var perf_snapshot: Dictionary = game.call("_get_graphics_performance_snapshot")
+	_check(perf_snapshot.has("fps_average") and perf_snapshot.has("fps_min") and perf_snapshot.has("frame_time_ms_estimate") and perf_snapshot.has("sample_count"), "graphics performance snapshot exposes comparable telemetry fields")
+	var perf_comparison: Dictionary = game.call("_get_graphics_performance_comparison")
+	_check(perf_comparison.has("has_baseline") and perf_comparison.has("current"), "Android performance comparison reports baseline availability and current measurements")
+	var wet_shader := load("res://scripts/wet_cairo_road.gdshader") as Shader
+	_check(wet_shader != null, "wet asphalt shader resource imports")
+	var art_shader := load("res://scripts/art_style_gallery.gdshader") as Shader
+	_check(art_shader != null, "optional ten-style art shader imports")
+	var style_preview := TextureRect.new()
+	style_preview.set_script(load("res://scripts/art_style_gallery.gd"))
+	root.add_child(style_preview)
+	await process_frame
+	for style_index in range(10):
+		style_preview.call("set_art_style", style_index)
+		_check(str(style_preview.call("get_style_name", style_index)) != "", "optional art style is selectable: %d" % style_index)
+	var preview_material := style_preview.get("style_material") as ShaderMaterial
+	_check(preview_material != null and preview_material.shader == art_shader, "ten-style preview component uses the optional UI-only shader")
+	style_preview.queue_free()
 
 	var locale_file := FileAccess.open("res://translations/locales.json", FileAccess.READ)
 	_check(locale_file != null, "localization file opens")

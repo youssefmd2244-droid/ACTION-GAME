@@ -1,0 +1,8 @@
+The upstream repository states that its MIT licence covers its code, Blender scripts, ten words and three 3D models made by AIUNIQreate. It does not cover the AIUNIQreate name or logo.
+
+Third-party parts in the upstream repository:
+- three.js: MIT; loaded from CDN, not included.
+- meshoptimizer: MIT; see upstream meshopt_LICENSE.txt.
+- Rocks, ground, metal and sky from Poly Haven: CC0; downloaded by upstream get_assets.py, not included in this ACTION-GAME reference copy.
+
+This reference copy contains only the written skill adaptation and ten-word prompt list. It does not copy the upstream Three.js renderer, helper implementation, example scene, or GLB vehicles.

@@ -97,11 +97,17 @@ var sun_light: DirectionalLight3D
 var graphics_profile := "auto"
 var graphics_sample_timer := 0.0
 var graphics_fps_average := 60.0
+var graphics_min_fps := 999.0
+var graphics_frame_time_ms := 0.0
+var graphics_sample_count := 0
+var graphics_baseline_snapshot: Dictionary = {}
 var graphics_quality_applied := "balanced"
 var gamepad_vibration_enabled := true
 var locked_enemy: CharacterBody3D
 var lock_target_label: Label
 var lock_refresh_timer := 0.0
+var ground_trace_system: Node3D
+var ground_trace_timer := 0.0
 
 func _ready() -> void:
 	_load_locales()
@@ -112,14 +118,50 @@ func _ready() -> void:
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
 	add_child(cairo_district)
+	var vehicle_finish := Node3D.new()
+	vehicle_finish.name = "VehicleFinishPass"
+	vehicle_finish.set_script(load("res://scripts/vehicle_finish_pass.gd"))
+	add_child(vehicle_finish)
 	_register_world_pickups()
 	_build_player()
+	var weapon_finish := Node3D.new()
+	weapon_finish.name = "WeaponMaterialFinishPass"
+	weapon_finish.set_script(load("res://scripts/weapon_material_finish_pass.gd"))
+	add_child(weapon_finish)
 	var cinematic_pass := Node3D.new()
 	cinematic_pass.set_script(load("res://scripts/cinematic_world_pass.gd"))
 	add_child(cinematic_pass)
 	var sahara_pass := Node3D.new()
 	sahara_pass.set_script(load("res://scripts/sahara_world_pass.gd"))
 	add_child(sahara_pass)
+	var rock_detail := Node3D.new()
+	rock_detail.name = "DesertRockDetailPass"
+	rock_detail.set_script(load("res://scripts/desert_rock_detail_pass.gd"))
+	add_child(rock_detail)
+	var visual_director := Node3D.new()
+	visual_director.name = "CairoVisualQualityDirector"
+	visual_director.set_script(load("res://scripts/visual_quality_director.gd"))
+	add_child(visual_director)
+	var material_detail_pass := Node3D.new()
+	material_detail_pass.name = "EnvironmentMaterialDetailPass"
+	material_detail_pass.set_script(load("res://scripts/environment_material_detail_pass.gd"))
+	add_child(material_detail_pass)
+	var reflection_pass := Node3D.new()
+	reflection_pass.name = "LocalReflectionPass"
+	reflection_pass.set_script(load("res://scripts/local_reflection_pass.gd"))
+	add_child(reflection_pass)
+	var lod_pass := Node3D.new()
+	lod_pass.name = "EnvironmentLodPass"
+	lod_pass.set_script(load("res://scripts/environment_lod_pass.gd"))
+	add_child(lod_pass)
+	var performance_governor := Node.new()
+	performance_governor.name = "AndroidPerformanceGovernor"
+	performance_governor.set_script(load("res://scripts/android_performance_governor.gd"))
+	add_child(performance_governor)
+	ground_trace_system = Node3D.new()
+	ground_trace_system.name = "GroundTraceSystem"
+	ground_trace_system.set_script(load("res://scripts/ground_trace_system.gd"))
+	add_child(ground_trace_system)
 	_build_enemies()
 	_build_hud()
 	_apply_language()
@@ -1465,6 +1507,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0.0
 	player.move_and_slide()
+	if slide_timer > 0.0 and player.is_on_floor() and ground_trace_system != null:
+		ground_trace_timer -= delta
+		if ground_trace_timer <= 0.0:
+			ground_trace_system.call("add_slide_scuff", player.global_position + Vector3(0.0, 0.035, 0.0), slide_direction)
+			ground_trace_timer = 0.16
+	elif slide_timer <= 0.0:
+		ground_trace_timer = 0.0
 	if slide_timer > 0.0:
 		_set_hero_animation("slide")
 	elif hero_action_lock <= 0.0:
@@ -1653,8 +1702,6 @@ func _apply_graphics_quality(profile: String) -> void:
 			env.ambient_light_energy = 0.72
 
 func _update_adaptive_graphics(delta: float) -> void:
-	if graphics_profile != "auto":
-		return
 	graphics_sample_timer += delta
 	if graphics_sample_timer < 2.5:
 		return
@@ -1663,6 +1710,11 @@ func _update_adaptive_graphics(delta: float) -> void:
 	if measured_fps <= 0.0:
 		return
 	graphics_fps_average = lerpf(graphics_fps_average, measured_fps, 0.35)
+	graphics_min_fps = minf(graphics_min_fps, measured_fps)
+	graphics_frame_time_ms = 1000.0 / measured_fps
+	graphics_sample_count += 1
+	if graphics_profile != "auto":
+		return
 	var target_profile := "balanced"
 	if graphics_fps_average < 43.0:
 		target_profile = "performance"
@@ -1670,6 +1722,57 @@ func _update_adaptive_graphics(delta: float) -> void:
 		target_profile = "quality"
 	if target_profile != graphics_quality_applied:
 		_apply_graphics_quality(target_profile)
+
+func _get_graphics_performance_snapshot() -> Dictionary:
+	return {
+		"fps_average": graphics_fps_average,
+		"fps_min": graphics_min_fps if graphics_sample_count > 0 else 0.0,
+		"frame_time_ms_estimate": graphics_frame_time_ms,
+		"sample_count": graphics_sample_count,
+		"profile": graphics_quality_applied,
+		"quality_level": int(get_node_or_null("CairoVisualQualityDirector").get("current_level")) if get_node_or_null("CairoVisualQualityDirector") != null else 0
+	}
+
+func _capture_graphics_baseline() -> void:
+	graphics_baseline_snapshot = _get_graphics_performance_snapshot()
+	var config := ConfigFile.new()
+	config.set_value("android_performance", "baseline", graphics_baseline_snapshot)
+	config.save("user://graphics_baseline.cfg")
+	if is_instance_valid(status_label):
+		status_label.text = "PERFORMANCE BASELINE CAPTURED"
+
+func _get_graphics_performance_comparison() -> Dictionary:
+	var baseline := graphics_baseline_snapshot
+	if baseline.is_empty():
+		var config := ConfigFile.new()
+		if config.load("user://graphics_baseline.cfg") == OK:
+			baseline = config.get_value("android_performance", "baseline", {})
+	var current := _get_graphics_performance_snapshot()
+	if baseline.is_empty():
+		return {"has_baseline": false, "current": current}
+	return {
+		"has_baseline": true,
+		"baseline": baseline,
+		"current": current,
+		"fps_delta": float(current.get("fps_average", 0.0)) - float(baseline.get("fps_average", 0.0)),
+		"frame_time_delta_ms": float(current.get("frame_time_ms_estimate", 0.0)) - float(baseline.get("frame_time_ms_estimate", 0.0))
+	}
+
+func _show_graphics_performance_comparison() -> void:
+	var popup := _create_menu_panel("ANDROID PERFORMANCE")
+	var box := popup.get_node("Panel/Margin/Items") as VBoxContainer
+	var comparison := _get_graphics_performance_comparison()
+	var label := Label.new()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not bool(comparison.get("has_baseline", false)):
+		var current: Dictionary = comparison.get("current", {})
+		label.text = "No baseline saved yet. Run the same scene for at least 30 seconds, then capture a baseline.\nCurrent FPS: %.1f\nEstimated frame time: %.2f ms\nSamples: %d" % [float(current.get("fps_average", 0.0)), float(current.get("frame_time_ms_estimate", 0.0)), int(current.get("sample_count", 0))]
+	else:
+		var baseline: Dictionary = comparison.get("baseline", {})
+		var current: Dictionary = comparison.get("current", {})
+		label.text = "BASELINE FPS: %.1f | CURRENT FPS: %.1f\nFPS CHANGE: %+0.1f\nBASELINE FRAME: %.2f ms | CURRENT FRAME: %.2f ms\nFRAME CHANGE: %+0.2f ms\nSamples: %d / %d\nKeep device, scene, quality level and warm-up time identical." % [float(baseline.get("fps_average", 0.0)), float(current.get("fps_average", 0.0)), float(comparison.get("fps_delta", 0.0)), float(baseline.get("frame_time_ms_estimate", 0.0)), float(current.get("frame_time_ms_estimate", 0.0)), float(comparison.get("frame_time_delta_ms", 0.0)), int(baseline.get("sample_count", 0)), int(current.get("sample_count", 0))]
+	box.add_child(label)
+	_menu_button(box, "CLOSE", func(): popup.queue_free())
 
 func _toggle_slow_motion() -> void:
 	Engine.time_scale = 0.35 if Engine.time_scale > 0.5 else 1.0
@@ -1925,6 +2028,8 @@ func _open_settings() -> void:
 			_apply_graphics_quality(graphics_profile)
 	)
 	box.add_child(graphics_picker)
+	_menu_button(box, "CAPTURE PERFORMANCE BASELINE", _capture_graphics_baseline)
+	_menu_button(box, "VIEW PERFORMANCE COMPARISON", _show_graphics_performance_comparison)
 	_menu_button(box, "BACK", func(): popup.queue_free())
 
 func _melee_attack(heavy: bool) -> void:
