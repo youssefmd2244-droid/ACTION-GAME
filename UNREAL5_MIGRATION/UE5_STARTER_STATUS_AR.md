@@ -1,31 +1,33 @@
-# حالة مشروع Unreal الفعلي — CAIRO SHADOWS
+# حالة مشروع Unreal الفعلية — CAIRO SHADOWS
 
 ## ما تمت إضافته إلى المستودع
-- ملف مشروع Unreal: `CAIRO_SHADOWS.uproject`، ووحدة C++ وملفات Targets.
-- TPS أساسي مع حركة وقفز وكاميرا كتف، وشخصيتين برمجيتين يوسف وتوجيت وتبديل بينهما.
-- إعدادات أولية لـNanite وLumen وVirtual Shadow Maps.
+- مشروع Unreal C++ أولي وTPS مع حركة وقفز وكاميرا كتف.
+- يوسف وتوجيت كشخصيتين برمجيتين مع تبديل بينهما.
+- حفظ مستقل لصحة وذخيرة كل بطل عند التبديل والعودة إليه.
 - HealthComponent للصحة والضرر والموت.
-- WeaponComponent لإطلاق Line Trace من منظور اللاعب، مع ضرر ومخزن 30 طلقة واحتياطي 120 وإعادة تعبئة.
-- ربط Fire بزر الفأرة الأيسر/زناد Gamepad وReload بزر R/زر Gamepad.
-- EnemyCharacter بمكوّن صحة وEnemyAIController يلاحق اللاعب عبر MoveToActor؛ يحتاج NavMesh.
-- دليل استيراد الأصول وتخطيط عالم القاهرة، وقائمة تحقق لأول خريطة.
+- WeaponComponent لإطلاق Line Trace من منظور اللاعب، ضرر، مخزن 30 واحتياطي 120 وإعادة تعبئة.
+- Fire/Reload مربوطان بمدخلات لوحة المفاتيح وGamepad.
+- EnemyCharacter مع صحة، وEnemyAIController يطارد اللاعب ويهاجمه عند الاقتراب.
+- سكريبت Unreal Editor Python لإنشاء أول خريطة Blockout: `Content/Python/create_cairo_port_blockout.py`.
+- دليل تشغيل المحرر وفحوصات الخريطة: `UNREAL5_MIGRATION/EDITOR_SETUP_AND_TEST_AR.md`.
+- دليل استيراد أصول Blender وتخطيط العالم وقائمة تحقق الخريطة.
 
-## خط إنتاج Blender — تم اختباره على GitHub Actions
-- Workflow: `.github/workflows/blender-assets.yml`.
-- [آخر تشغيل ناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367).
-- Artifact: `cairo-shadows-blender-blockouts`، ويضم blockout شارع القاهرة ويوسف وتوجيت بصيغ BLEND وGLB. هذه أصول أولية وليست شخصيات نهائية أو Rig.
+## خط Blender
+[تشغيل GitHub Actions الناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367) أنتج Artifact باسم `cairo-shadows-blender-blockouts` يحتوي blockout شارع القاهرة ويوسف وتوجيت بصيغ BLEND وGLB. هذه أصول أولية وليست نماذج بشرية نهائية أو Rig.
 
-## ما لم يكتمل بعد
-- لم يتم Compile لمشروع Unreal ولم يتم فتحه في Unreal Editor.
-- لم يتم استيراد GLB فعليًا، أو إنشاء Skeletal Mesh/Animation Blueprint للشخصيات.
-- لم يتم إنشاء ملف خريطة UMap؛ الموجود دليل إعداد وقائمة تحقق فقط.
-- لا توجد واجهة HUD أو أنيميشن إطلاق/إعادة تعبئة أو سلوك قتالي متكامل للأعداء.
-- تبديل البطل لا يحفظ الصحة والذخيرة المستقلتين لكل شخصية.
-- إعدادات Lumen/Nanite مبدئية ويجب مراجعتها داخل إصدار UE5 الفعلي.
+## ما يحتاج تشغيل Unreal Editor
+1. Compile للمشروع في إصدار Unreal متوافق.
+2. تشغيل سكريبت Python لإنشاء `L_Cairo_Port_Blockout` وحفظ UMap.
+3. فحص NavMesh وPlayerStart وظهور الأعداء.
+4. استيراد GLB وربط الخامات والمجسمات.
+5. اختبار Play In Editor للقتال وإعادة التعبئة وتبديل الأبطال وحفظ حالتهم.
 
-## الخطوات المتبقية
-1. تنزيل Artifact واستيراد GLB داخل Unreal Editor.
-2. إنشاء Materials وربط أصول يوسف وتوجيت وRig/Animations.
-3. إنشاء خريطة `L_Cairo_Port_Blockout` مع PlayerStart وCollision وNavMesh.
-4. وضع الأعداء واختبار القتال وإضافة HUD والأنيميشن.
-5. Compile ثم Play-in-Editor واختبار البناء المستهدف قبل وصفه بأنه قابل للعب.
+## ما لم يتم التحقق منه
+- لم يتم تشغيل Unreal Editor أو Compile لهذا المشروع في بيئة العمل الحالية.
+- سكريبت إنشاء الخريطة موجود في المستودع لكنه لم يُشغّل؛ لذلك لا يوجد ادعاء بوجود ملف UMap محفوظ حتى الآن.
+- ملفات GLB لم تُستورد بعد، وشخصيات يوسف وتوجيت لا تزال تحتاج Skeletal Mesh وRig وAnimation Blueprint حقيقية.
+- لا توجد HUD أو رسوم إطلاق/ارتداد أو أنيميشن نهائي أو مهمة مكتملة.
+- إعدادات Lumen/Nanite مبدئية ويجب فحصها داخل المحرك وعلى الجهاز المستهدف.
+
+## ملاحظة المنصة
+GitHub وCodespaces وColab تساعد في إدارة المصدر وتشغيل Blender، لكنها لا تستبدل Unreal Editor الرسومي. لا يمكن تأكيد نسخة قابلة للعب من دون Compile واختبار داخل المحرك.
