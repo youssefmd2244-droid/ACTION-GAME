@@ -1,6 +1,11 @@
 name: Deploy private WAN 2.2 MCP Space
 
 on:
+  push:
+    branches: [feature/wan22-comfy-cloud-mcp]
+    paths:
+      - 'hf-space/wan22-mcp/**'
+      - '.github/workflows/deploy-wan22-mcp-space.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +34,11 @@ jobs:
 
           token = os.environ.get("HF_TOKEN", "").strip()
           if not token:
-              raise SystemExit("Missing GitHub Actions secret HF_TOKEN. Add a Hugging Face write token in repository Settings > Secrets and variables > Actions.")
+              message = "SKIPPED: GitHub Actions secret HF_TOKEN is not configured. Add a Hugging Face write token in repository Settings > Secrets and variables > Actions, then rerun this workflow."
+              print(message)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("## WAN 2.2 MCP deployment skipped\\n\\n" + message + "\\n")
+              raise SystemExit(0)
 
           api = HfApi(token=token)
           identity = api.whoami()
