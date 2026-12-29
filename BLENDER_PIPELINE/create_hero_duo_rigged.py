@@ -62,7 +62,7 @@ def make_armature(prefix, x):
     bpy.ops.object.mode_set(mode='OBJECT'); arm.select_set(False)
     return arm
 
-def mesh_part(name, kind, loc, scale, mat, arm, bone, bevel=0.0):
+def mesh_part(name, kind, loc, scale, mat, bone, arm, bevel=0.0):
     if kind=="sphere":
         bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1, location=loc)
     else:
