@@ -55,11 +55,13 @@ jobs:
 
           if configured_space_id:
               api.repo_info(repo_id=space_id, repo_type="space")
+              api.request_space_hardware(repo_id=space_id, hardware="zero-a10g")
           else:
               api.create_repo(
                   repo_id=space_id,
                   repo_type="space",
                   space_sdk="gradio",
+                  space_hardware="zero-a10g",
                   private=True,
                   exist_ok=True,
               )
