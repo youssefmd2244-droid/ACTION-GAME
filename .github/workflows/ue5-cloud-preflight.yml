@@ -34,7 +34,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Validate Unreal project descriptor
         run: python -m json.tool CAIRO_SHADOWS.uproject > /dev/null
@@ -54,15 +54,15 @@ jobs:
 
       - name: Generate Blender hero and environment assets
         run: |
-          blender --background --python BLENDER_PIPELINE/create_hero_duo_rigged.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python BLENDER_PIPELINE/create_hero_duo_rigged.py
 
       - name: Upload generated Blender assets
         uses: actions/upload-artifact@v4
         with:
           name: CairoShadows-Free-Cloud-Preflight-Assets
           path: |
-            **/*.fbx
-            **/*.blend
+            BLENDER_PIPELINE/output/**/*.fbx
+            BLENDER_PIPELINE/output/**/*.blend
           if-no-files-found: warn
           retention-days: 7
 
