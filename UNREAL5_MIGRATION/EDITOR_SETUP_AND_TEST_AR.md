@@ -31,9 +31,9 @@
 
 ## استيراد نماذج Blender
 نزّل Artifact `cairo-shadows-blender-blockouts`:
-https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
+https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465717830
 
-استورد GLB إلى مجلدات Content/CAIRO المناسبة أو حوّله إلى FBX عبر Blender عند الحاجة. النماذج الحالية Blockout وليست Skeletal Mesh أو Rig نهائيًا.
+لتنفيذ الاستيراد الدفعي، شغّل `Content/Python/import_cairo_blender_assets.py` من Unreal Editor Python Console مع مسار المجلد الذي فككت فيه ملفات GLB كوسيط بعد `--`. سيستوردها إلى `/Game/CAIRO/Imported`. افحص النتائج والخامات والـCollision بعد الاستيراد. النماذج الحالية Blockout وليست Skeletal Mesh أو Rig نهائيًا.
 
 ## حدود التحقق
 السكريبت والأنظمة موجودة في GitHub، لكن لم يتم تشغيل Unreal Editor أو Compile أو Play In Editor هنا. إضافة السكريبت لا تنشئ UMap حتى يتم تشغيله داخل المحرر وحفظ الخريطة.
