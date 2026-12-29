@@ -1,6 +1,8 @@
 #include "World/CS_PrototypeWorld.h"
 
 #include "AI/CS_EnemyCharacter.h"
+#include "Mission/CS_ExtractionZone.h"
+#include "Pickups/CS_Pickup.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -24,6 +26,17 @@ void ACS_PrototypeWorld::BeginPlay()
     Super::BeginPlay();
     BuildStreet();
     SpawnMissionEnemies();
+
+    if (GetWorld())
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+        GetWorld()->SpawnActor<ACS_ExtractionZone>(ACS_ExtractionZone::StaticClass(), FVector(4550.0f, 0.0f, 150.0f), FRotator::ZeroRotator, Params);
+        ACS_Pickup* HealthPickup = GetWorld()->SpawnActor<ACS_Pickup>(ACS_Pickup::StaticClass(), FVector(1050.0f, 520.0f, 115.0f), FRotator::ZeroRotator, Params);
+        if (HealthPickup) HealthPickup->PickupType = ECS_PickupType::Health;
+        ACS_Pickup* AmmoPickup = GetWorld()->SpawnActor<ACS_Pickup>(ACS_Pickup::StaticClass(), FVector(2450.0f, -520.0f, 115.0f), FRotator::ZeroRotator, Params);
+        if (AmmoPickup) AmmoPickup->PickupType = ECS_PickupType::Ammunition;
+    }
 }
 
 void ACS_PrototypeWorld::SpawnBlock(const FVector& Location, const FVector& Scale, const FName& Label)
