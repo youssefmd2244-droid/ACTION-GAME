@@ -2,8 +2,8 @@
 #include "Components/CS_HealthComponent.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 #include "Engine/World.h"
-#include "DrawDebugHelpers.h"
 
 UCS_WeaponComponent::UCS_WeaponComponent()
 {
