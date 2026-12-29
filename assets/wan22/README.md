@@ -1,6 +1,6 @@
 # WAN 2.2 assets for ACTION-GAME
 
-This folder is the hand-off point for assets generated with Comfy Cloud / WAN 2.2.
+This folder is the hand-off point for assets generated with Comfy Cloud / WAN 2.2. The local WAN 2.2 MCP bridge is documented in `WAN22_MCP_ANDROID_PIPELINE.md` and implemented in `tools/wan22_mcp_server.py`.
 
 ## Folder map
 
@@ -23,4 +23,4 @@ This folder is the hand-off point for assets generated with Comfy Cloud / WAN 2.
 
 ## Current status
 
-The Comfy Cloud MCP endpoint is configured for a compatible Codex client in `.codex/config.toml`. OAuth still has to be completed in that client. No WAN generation is triggered by this folder structure.
+The Comfy Cloud MCP endpoint and the local WAN 2.2 MCP bridge are configured in `.codex/config.toml`. The WAN bridge requires the Python dependencies and `HF_TOKEN` in the MCP client's environment. It does not submit GPU jobs until `confirm_gpu_quota=true` is explicitly supplied.
