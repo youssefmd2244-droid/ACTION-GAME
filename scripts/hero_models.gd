@@ -255,15 +255,33 @@ static func build_youssef() -> Node3D:
 	_capsule(root, "Youssef_Neck", Vector3(0, 1.55, 0), 0.105, 0.22, skin)
 	_sphere(root, "Youssef_Face", Vector3(0, 1.72, -0.005), Vector3(0.39, 0.48, 0.32), skin)
 	_sphere(root, "Youssef_Hair_Base", Vector3(0, 1.91, 0.015), Vector3(0.43, 0.28, 0.36), hair)
-	for i in range(11):
-		var angle := TAU * float(i) / 11.0
+	for i in range(15):
+		var angle := TAU * float(i) / 15.0
 		var curl_pos := Vector3(cos(angle) * 0.17, 1.99 + sin(angle) * 0.045, sin(angle) * 0.12)
-		_sphere(root, "Youssef_Curl_%02d" % i, curl_pos, Vector3(0.13, 0.13, 0.13), hair)
+		_sphere(root, "Youssef_Curl_%02d" % i, curl_pos, Vector3(0.125, 0.13, 0.125), hair)
+	# Face silhouette details stay subtle so the signature sunglasses and hair remain readable.
+	_sphere(root, "Youssef_Ear_L", Vector3(-0.205, 1.70, -0.005), Vector3(0.075, 0.13, 0.09), skin)
+	_sphere(root, "Youssef_Ear_R", Vector3(0.205, 1.70, -0.005), Vector3(0.075, 0.13, 0.09), skin)
 	_sphere(root, "Youssef_Nose", Vector3(0, 1.71, -0.17), Vector3(0.07, 0.11, 0.07), skin)
-	# Sunglasses: dark lenses and bridge across the upper face.
+	var facial_hair := _mat(Color(0.075, 0.045, 0.035), 0.96)
+	_box(root, "Youssef_Moustache_L", Vector3(-0.038, 1.625, -0.17), Vector3(0.075, 0.025, 0.035), facial_hair)
+	_box(root, "Youssef_Moustache_R", Vector3(0.038, 1.625, -0.17), Vector3(0.075, 0.025, 0.035), facial_hair)
+	# Sunglasses: dark lenses, bridge and slim temples.
 	_box(root, "Youssef_Glasses_Left", Vector3(-0.105, 1.79, -0.169), Vector3(0.17, 0.095, 0.045), black)
 	_box(root, "Youssef_Glasses_Right", Vector3(0.105, 1.79, -0.169), Vector3(0.17, 0.095, 0.045), black)
 	_box(root, "Youssef_Glasses_Bridge", Vector3(0, 1.80, -0.195), Vector3(0.07, 0.025, 0.025), black)
+	_box(root, "Youssef_Glasses_Temple_L", Vector3(-0.205, 1.785, -0.035), Vector3(0.025, 0.035, 0.25), black)
+	_box(root, "Youssef_Glasses_Temple_R", Vector3(0.205, 1.785, -0.035), Vector3(0.025, 0.035, 0.25), black)
+	# Tailoring details: chest welt pockets, buttons, shirt collar and tie stripes.
+	_box(root, "Youssef_Pocket_L", Vector3(-0.235, 1.22, -0.19), Vector3(0.16, 0.018, 0.025), burgundy)
+	_box(root, "Youssef_Pocket_R", Vector3(0.235, 1.22, -0.19), Vector3(0.16, 0.018, 0.025), burgundy)
+	var button_mat := _mat(Color(0.68, 0.56, 0.38), 0.32, 0.55)
+	for i in range(2):
+		_sphere(root, "Youssef_Suit_Button_%d" % i, Vector3(0.12, 1.06 - float(i) * 0.13, -0.192), Vector3(0.028, 0.028, 0.012), button_mat)
+	_box(root, "Youssef_Collar_L", Vector3(-0.07, 1.43, -0.218), Vector3(0.11, 0.13, 0.025), white).rotation.z = -0.28
+	_box(root, "Youssef_Collar_R", Vector3(0.07, 1.43, -0.218), Vector3(0.11, 0.13, 0.025), white).rotation.z = 0.28
+	for i in range(3):
+		_box(root, "Youssef_Tie_Stripe_%d" % i, Vector3(0, 1.23 - float(i) * 0.09, -0.232), Vector3(0.065, 0.012, 0.008), button_mat)
 	return root
 
 static func build_togeet() -> Node3D:
@@ -303,6 +321,16 @@ static func build_togeet() -> Node3D:
 	band.bottom_radius = 0.13
 	band.height = 0.12
 	_part(left_arm, "Togeet_Red_Armband", band, Vector3(0, -0.08, 0), Vector3(1, 1, 1), red, "togeet_accent")
+	# Layered tactical construction: shoulder panels, cuff tabs and reinforced knees.
+	var seam_mat := _mat(Color(0.12, 0.125, 0.13), 0.72)
+	_box(root, "Togeet_Shoulder_Panel_L", Vector3(-0.31, 1.39, -0.17), Vector3(0.22, 0.12, 0.045), black, "togeet_clothing").rotation.z = -0.22
+	_box(root, "Togeet_Shoulder_Panel_R", Vector3(0.31, 1.39, -0.17), Vector3(0.22, 0.12, 0.045), black, "togeet_clothing").rotation.z = 0.22
+	_box(left_arm, "Togeet_Cuff_Tab_L", Vector3(0, -0.43, -0.055), Vector3(0.17, 0.07, 0.035), seam_mat)
+	_box(right_arm, "Togeet_Cuff_Tab_R", Vector3(0, -0.43, -0.055), Vector3(0.17, 0.07, 0.035), seam_mat)
+	_box(left_leg, "Togeet_Knee_Pad_L", Vector3(0, -0.36, -0.12), Vector3(0.23, 0.19, 0.06), black_leather, "togeet_clothing")
+	_box(right_leg, "Togeet_Knee_Pad_R", Vector3(0, -0.36, -0.12), Vector3(0.23, 0.19, 0.06), black_leather, "togeet_clothing")
+	_box(left_leg, "Togeet_Boot_Sole_L", Vector3(0, -0.88, -0.055), Vector3(0.26, 0.055, 0.4), seam_mat)
+	_box(right_leg, "Togeet_Boot_Sole_R", Vector3(0, -0.88, -0.055), Vector3(0.26, 0.055, 0.4), seam_mat)
 	_box(root, "Togeet_Chest_Pocket_L", Vector3(-0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_box(root, "Togeet_Chest_Pocket_R", Vector3(0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_capsule(root, "Togeet_Neck", Vector3(0, 1.53, 0), 0.11, 0.2, black)
@@ -310,12 +338,18 @@ static func build_togeet() -> Node3D:
 	# Pale knitted balaclava; crosswise strands suggest the crochet texture.
 	_sphere(root, "Togeet_Knitted_Mask", Vector3(0, 1.73, -0.025), Vector3(0.42, 0.5, 0.36), knit, "togeet_mask")
 	_box(root, "Togeet_Eye_Slit", Vector3(0, 1.79, -0.205), Vector3(0.3, 0.075, 0.025), eye_dark)
+	var knit_thread := _mat(Color(0.9, 0.87, 0.8), 1.0)
 	for row in range(5):
 		var y := 1.57 + float(row) * 0.065
-		_box(root, "Togeet_Knit_H_%02d" % row, Vector3(0, y, -0.214), Vector3(0.34, 0.009, 0.008), _mat(Color(0.9, 0.87, 0.8)))
+		_box(root, "Togeet_Knit_H_%02d" % row, Vector3(0, y, -0.214), Vector3(0.34, 0.009, 0.008), knit_thread)
 	for col in range(7):
 		var x := -0.15 + float(col) * 0.05
-		_box(root, "Togeet_Knit_V_%02d" % col, Vector3(x, 1.73, -0.219), Vector3(0.008, 0.3, 0.008), _mat(Color(0.9, 0.87, 0.8)))
+		_box(root, "Togeet_Knit_V_%02d" % col, Vector3(x, 1.73, -0.219), Vector3(0.008, 0.3, 0.008), knit_thread)
+	# Mask edge binding and small fabric seams make the knitted hood read as a fitted garment.
+	_box(root, "Togeet_Mask_Edge_L", Vector3(-0.19, 1.72, -0.19), Vector3(0.018, 0.38, 0.035), knit_thread)
+	_box(root, "Togeet_Mask_Edge_R", Vector3(0.19, 1.72, -0.19), Vector3(0.018, 0.38, 0.035), knit_thread)
+	_box(root, "Togeet_Jacket_Chest_Seam_L", Vector3(-0.12, 1.12, -0.211), Vector3(0.012, 0.42, 0.012), seam_mat)
+	_box(root, "Togeet_Jacket_Chest_Seam_R", Vector3(0.12, 1.12, -0.211), Vector3(0.012, 0.42, 0.012), seam_mat)
 	# Red tabs on cargo gear, echoing the reference outfit.
 	_box(root, "Togeet_Cargo_Red_Tab_L", Vector3(-0.29, 0.51, -0.174), Vector3(0.045, 0.15, 0.018), red, "togeet_accent")
 	_box(root, "Togeet_Cargo_Red_Tab_R", Vector3(0.29, 0.51, -0.174), Vector3(0.045, 0.15, 0.018), red, "togeet_accent")
