@@ -12,6 +12,7 @@ ALLOWED_STATUS = {
     "optional_local_gpu",
     "external_assistant_not_runtime_dependency",
     "not_integrated_by_design",
+    "optional_prototype",
 }
 REQUIRED = {"id", "category", "role", "status", "cost", "url", "notes"}
 
@@ -39,8 +40,8 @@ def validate(data):
             raise ValueError(f"Non-HTTPS tool URL: {tool['id']}")
     if "blender" not in ids or "unity" not in ids:
         raise ValueError("Core Blender and Unity engine decision entries must be present")
-    if any(t["id"] == "unity" and t["status"] != "not_integrated_by_design" for t in tools):
-        raise ValueError("Unity must not become a second project runtime")
+    if any(t["id"] == "unity" and t["status"] != "optional_prototype" for t in tools):
+        raise ValueError("Unity must remain an optional, separate prototype")
 
 
 def main():
