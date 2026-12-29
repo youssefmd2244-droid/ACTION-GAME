@@ -120,7 +120,8 @@ def build_hero(prefix,x,masked):
     cloth=DARK if masked else BURGUNDY
     trim=METAL if masked else material("MAT_Burgundy_Trim",(0.075,0.008,0.022))
     parts=[]
-    def add(*args,**kwargs): parts.append(mesh_part(*args,arm=arm,**kwargs))
+    def add(name, kind, loc, scale, mat, bone, bevel=0.0):
+        parts.append(mesh_part(name, kind, loc, scale, mat, bone, arm, bevel))
     add(prefix+"_Torso","cube",(x,0,1.34),(.58,.34,.62),cloth,"spine",.11)
     add(prefix+"_Pelvis","cube",(x,0,1.00),(.43,.30,.20),trim,"pelvis",.05)
     add(prefix+"_Neck","sphere",(x,0,1.66),(.11,.11,.12),SKIN if not masked else DARK,"neck")
