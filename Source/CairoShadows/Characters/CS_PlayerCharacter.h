@@ -17,6 +17,9 @@ class CAIROSHADOWS_API ACS_PlayerCharacter : public ACharacter
 public:
     ACS_PlayerCharacter();
 
+    UCS_HealthComponent* GetHealthComponent() const { return HealthComponent; }
+    UCS_WeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
