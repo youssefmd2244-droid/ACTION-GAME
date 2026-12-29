@@ -1,0 +1,48 @@
+name: Validate 3D Asset Tool Integrations
+
+on:
+  push:
+    branches: [unreal5-migration]
+    paths:
+      - "tools/ASSET_TOOLS_MANIFEST.json"
+      - "tools/install_asset_tools.py"
+      - "tools/README_ASSET_TOOLS_AR.md"
+      - ".github/workflows/asset-tools-validation.yml"
+  pull_request:
+    branches: [unreal5-migration]
+    paths:
+      - "tools/ASSET_TOOLS_MANIFEST.json"
+      - "tools/install_asset_tools.py"
+      - "tools/README_ASSET_TOOLS_AR.md"
+      - ".github/workflows/asset-tools-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-tool-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Python syntax
+        run: python -m py_compile tools/install_asset_tools.py
+      - name: Validate manifest and list tools
+        run: |
+          python -m json.tool tools/ASSET_TOOLS_MANIFEST.json > /dev/null
+          python tools/install_asset_tools.py --list
+      - name: Ensure gated model is not auto-enabled
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("tools/ASSET_TOOLS_MANIFEST.json").read_text())
+          gated = [t for t in data["tools"] if t["status"] == "manual_license_gate"]
+          assert len(data["tools"]) == 7, "Expected exactly seven catalog entries"
+          assert gated, "A gated tool must remain explicitly gated"
+          assert all(t["id"] != "stable-fast-3d" or t["status"] == "manual_license_gate" for t in data["tools"])
+          print("Manifest checks passed; no model weights or external repositories were downloaded.")
+          PY
