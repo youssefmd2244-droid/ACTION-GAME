@@ -39,17 +39,6 @@ func _box(parent: Node3D, label: String, at: Vector3, size: Vector3, material: M
 	instance.position = at
 	instance.material_override = material
 	parent.add_child(instance)
-	if bevel > 0.0:
-		var edge := BevelMesh.new()
-		edge.size = size
-		edge.material = material
-		edge.subdivision = 2
-		var rounded := MeshInstance3D.new()
-		rounded.name = label + "_EdgeHighlight"
-		rounded.mesh = edge
-		rounded.position = at
-		rounded.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(rounded)
 	return instance
 
 func _cylinder(parent: Node3D, label: String, at: Vector3, radius: float, height: float, material: Material) -> MeshInstance3D:
@@ -122,7 +111,7 @@ func _build_facade_architecture() -> void:
 				_box(facade, "ACCondenser", Vector3(side * 0.58, ac_y, ac_z), Vector3(0.72, 0.58, 0.82), trim)
 				_box(facade, "ACFrontVent", Vector3(side * 0.96, ac_y, ac_z), Vector3(0.035, 0.40, 0.58), dark_metal, 0.0)
 				for vent in range(5):
-					_box(facade, "ACVentSlat", Vector3(side * 0.985, ac_y - 0.16 + vent * 0.08, ac_z), Vector3(0.018, 0.025, 0.5), METAL if false else dark_metal, 0.0)
+					_box(facade, "ACVentSlat", Vector3(side * 0.985, ac_y - 0.16 + vent * 0.08, ac_z), Vector3(0.018, 0.025, 0.5), dark_metal, 0.0)
 			_box(facade, "RainDrainPipe", Vector3(side * 0.33, 5.4, 5.18), Vector3(0.11, 10.8, 0.11), dark_metal)
 
 			# Rooftop parapet and irregular repair patches.
