@@ -3,3 +3,12 @@
 # Do not put API keys or tokens in this file.
 [mcp_servers.comfy-cloud]
 url = "https://cloud.comfy.org/mcp"
+
+# Local WAN 2.2 generation bridge. Install tools/requirements-wan22-mcp.txt
+# and export HF_TOKEN in the environment before starting the MCP client.
+# The bridge uses stdio and only spends GPU quota when explicitly confirmed.
+[mcp_servers.wan22-local]
+command = "python"
+args = ["tools/wan22_mcp_server.py"]
+startup_timeout_sec = 30
+tool_timeout_sec = 900
