@@ -6,6 +6,7 @@ import unreal
 LEVEL_PATH = "/Game/CAIRO/Maps/L_Cairo_Port_Blockout"
 CUBE_PATH = "/Engine/BasicShapes/Cube.Cube"
 ENEMY_CLASS_PATH = "/Script/CairoShadows.CS_EnemyCharacter"
+EXTRACTION_CLASS_PATH = "/Script/CairoShadows.CS_ExtractionZone"
 
 def log(message):
     unreal.log("[CAIRO SHADOWS] " + str(message))
@@ -79,6 +80,12 @@ if enemy_class:
 else:
     log("Enemy C++ class not loaded. Compile the project first, then rerun or place enemies manually.")
 
+extraction_class = unreal.load_class(None, EXTRACTION_CLASS_PATH)
+if extraction_class:
+    spawn_actor(editor_actors, extraction_class, (4700, 0, 130), label="Mission_Extraction_Zone")
+else:
+    log("Extraction class not loaded. Compile the project first, then place the extraction actor manually.")
+
 # Set a useful editor camera view and save the new map.
 unreal.EditorLevelLibrary.set_level_viewport_camera_info(
     unreal.Vector(-1800, -6500, 2600),
@@ -87,4 +94,4 @@ unreal.EditorLevelLibrary.set_level_viewport_camera_info(
 if not unreal.EditorLevelLibrary.save_current_level():
     raise RuntimeError("Level was created but could not be saved. Save it manually from the Editor.")
 log("SUCCESS: created and saved " + LEVEL_PATH)
-log("Next: verify NavMesh with P, set the project GameMode to ACS_GameMode, then Play In Editor.")
+log("Mission flow: eliminate two enemies, then enter the extraction marker. Verify NavMesh with P before Play In Editor.")
