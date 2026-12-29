@@ -101,11 +101,11 @@
     {
       "id": "unity",
       "category": "game_engine",
-      "role": "Alternative engine only; not part of Cairo Shadows runtime",
-      "status": "not_integrated_by_design",
+      "role": "Optional parallel Unity prototype for an independently testable mobile gameplay slice; Unreal remains the main project runtime",
+      "status": "optional_prototype",
       "cost": "free_personal_subject_to_eligibility",
       "url": "https://unity.com/products/unity-personal",
-      "notes": "Unity Personal has eligibility thresholds, but adding Unity would duplicate the engine and split project content. Unreal Engine 5 remains authoritative."
+      "notes": "A minimal source-only Unity prototype scaffold is included under UnityPrototype. It is separate from UE5 and needs Unity Editor to generate the scene and run/build. No Unity license or Android APK is produced by GitHub CI."
     }
   ]
 }
