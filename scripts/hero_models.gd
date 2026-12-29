@@ -235,6 +235,10 @@ static func build_youssef() -> Node3D:
 	_box(root, "Youssef_Shirt", Vector3(0, 1.19, -0.188), Vector3(0.25, 0.58, 0.035), white)
 	_box(root, "Youssef_Tie", Vector3(0, 1.15, -0.215), Vector3(0.075, 0.39, 0.025), tie_mat)
 	_box(root, "Youssef_Tie_Knot", Vector3(0, 1.43, -0.22), Vector3(0.09, 0.08, 0.04), tie_mat)
+	for i in range(4):
+		_box(root, "Youssef_Tie_Stripe_%02d" % i, Vector3(0, 1.03 + float(i) * 0.085, -0.232), Vector3(0.072, 0.012, 0.008), white).rotation.z = -0.32
+	for i in range(3):
+		_sphere(root, "Youssef_Jacket_Button_%02d" % i, Vector3(0.19, 1.27 - float(i) * 0.13, -0.19), Vector3(0.035, 0.035, 0.018), black)
 	_add_rig_and_animations(root)
 	var rig := root.get_node("Rig") as Node3D
 	var left_arm := rig.get_node("LeftArm") as Node3D
@@ -255,11 +259,18 @@ static func build_youssef() -> Node3D:
 	_capsule(root, "Youssef_Neck", Vector3(0, 1.55, 0), 0.105, 0.22, skin)
 	_sphere(root, "Youssef_Face", Vector3(0, 1.72, -0.005), Vector3(0.39, 0.48, 0.32), skin)
 	_sphere(root, "Youssef_Hair_Base", Vector3(0, 1.91, 0.015), Vector3(0.43, 0.28, 0.36), hair)
-	for i in range(11):
-		var angle := TAU * float(i) / 11.0
-		var curl_pos := Vector3(cos(angle) * 0.17, 1.99 + sin(angle) * 0.045, sin(angle) * 0.12)
-		_sphere(root, "Youssef_Curl_%02d" % i, curl_pos, Vector3(0.13, 0.13, 0.13), hair)
+	for i in range(19):
+		var angle := TAU * float(i) / 19.0
+		var curl_pos := Vector3(cos(angle) * 0.17, 1.96 + sin(angle * 2.0) * 0.045, sin(angle) * 0.13)
+		_sphere(root, "Youssef_Curl_%02d" % i, curl_pos, Vector3(0.125, 0.13, 0.125), hair)
+	for i in range(5):
+		var front_x := -0.16 + float(i) * 0.08
+		_sphere(root, "Youssef_Front_Curl_%02d" % i, Vector3(front_x, 2.015 + sin(float(i) * 0.9) * 0.018, -0.105), Vector3(0.105, 0.105, 0.11), hair)
 	_sphere(root, "Youssef_Nose", Vector3(0, 1.71, -0.17), Vector3(0.07, 0.11, 0.07), skin)
+	var facial_hair := _mat(Color(0.075, 0.045, 0.035), 0.96)
+	_sphere(root, "Youssef_Moustache_L", Vector3(-0.055, 1.635, -0.165), Vector3(0.09, 0.035, 0.045), facial_hair)
+	_sphere(root, "Youssef_Moustache_R", Vector3(0.055, 1.635, -0.165), Vector3(0.09, 0.035, 0.045), facial_hair)
+	_sphere(root, "Youssef_Chin_Beard", Vector3(0, 1.585, -0.12), Vector3(0.13, 0.035, 0.07), facial_hair)
 	# Sunglasses: dark lenses and bridge across the upper face.
 	_box(root, "Youssef_Glasses_Left", Vector3(-0.105, 1.79, -0.169), Vector3(0.17, 0.095, 0.045), black)
 	_box(root, "Youssef_Glasses_Right", Vector3(0.105, 1.79, -0.169), Vector3(0.17, 0.095, 0.045), black)
@@ -283,6 +294,11 @@ static func build_togeet() -> Node3D:
 	# Black tactical jacket, cargo trousers, gloves and combat boots.
 	_box(root, "Togeet_Tactical_Jacket", Vector3(0, 1.12, 0), Vector3(0.76, 0.72, 0.39), black_leather, "togeet_clothing")
 	_box(root, "Togeet_Zipper", Vector3(0, 1.13, -0.205), Vector3(0.018, 0.58, 0.018), _mat(Color(0.32, 0.32, 0.31), 0.35, 0.7))
+	for side in [-1.0, 1.0]:
+		for i in range(3):
+			_box(root, "Togeet_Jacket_Seam_%s_%d" % [str(side), i], Vector3(side * (0.16 + float(i) * 0.045), 1.15, -0.208), Vector3(0.012, 0.48, 0.012), black)
+	_box(root, "Togeet_Belt", Vector3(0, 0.77, -0.205), Vector3(0.72, 0.075, 0.07), glove)
+	_box(root, "Togeet_Belt_Buckle", Vector3(0, 0.77, -0.25), Vector3(0.12, 0.09, 0.025), _mat(Color(0.48, 0.43, 0.32), 0.32, 0.4))
 	_add_rig_and_animations(root)
 	var rig := root.get_node("Rig") as Node3D
 	var left_arm := rig.get_node("LeftArm") as Node3D
@@ -305,6 +321,14 @@ static func build_togeet() -> Node3D:
 	_part(left_arm, "Togeet_Red_Armband", band, Vector3(0, -0.08, 0), Vector3(1, 1, 1), red, "togeet_accent")
 	_box(root, "Togeet_Chest_Pocket_L", Vector3(-0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
 	_box(root, "Togeet_Chest_Pocket_R", Vector3(0.22, 1.25, -0.207), Vector3(0.2, 0.18, 0.035), black, "togeet_clothing")
+	for side in [-1.0, 1.0]:
+		_box(root, "Togeet_Pocket_Flap_%s" % str(side), Vector3(side * 0.22, 1.36, -0.23), Vector3(0.2, 0.055, 0.025), black_leather, "togeet_clothing")
+	# Short metal chain across the upper chest, visible against the black jacket.
+	var chain_mat := _mat(Color(0.42, 0.39, 0.32), 0.28, 0.35)
+	for i in range(11):
+		var chain_x := -0.24 + float(i) * 0.048
+		var chain_y := 1.48 - absf(chain_x) * 0.42
+		_sphere(root, "Togeet_Necklace_Link_%02d" % i, Vector3(chain_x, chain_y, -0.225), Vector3(0.027, 0.027, 0.018), chain_mat)
 	_capsule(root, "Togeet_Neck", Vector3(0, 1.53, 0), 0.11, 0.2, black)
 	_sphere(root, "Togeet_Head_Under_Mask", Vector3(0, 1.72, 0), Vector3(0.4, 0.49, 0.34), black)
 	# Pale knitted balaclava; crosswise strands suggest the crochet texture.
@@ -316,6 +340,10 @@ static func build_togeet() -> Node3D:
 	for col in range(7):
 		var x := -0.15 + float(col) * 0.05
 		_box(root, "Togeet_Knit_V_%02d" % col, Vector3(x, 1.73, -0.219), Vector3(0.008, 0.3, 0.008), _mat(Color(0.9, 0.87, 0.8)))
+	# Knit texture continues around the sides of the balaclava, not just the front.
+	for side in [-1.0, 1.0]:
+		for row in range(4):
+			_box(root, "Togeet_Mask_Side_Knit_%s_%d" % [str(side), row], Vector3(side * 0.196, 1.62 + float(row) * 0.07, -0.02), Vector3(0.012, 0.009, 0.22), _mat(Color(0.9, 0.87, 0.8)))
 	# Red tabs on cargo gear, echoing the reference outfit.
 	_box(root, "Togeet_Cargo_Red_Tab_L", Vector3(-0.29, 0.51, -0.174), Vector3(0.045, 0.15, 0.018), red, "togeet_accent")
 	_box(root, "Togeet_Cargo_Red_Tab_R", Vector3(0.29, 0.51, -0.174), Vector3(0.045, 0.15, 0.018), red, "togeet_accent")
