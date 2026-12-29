@@ -1,0 +1,19 @@
+{
+  "transports": ["headless"],
+  "allow_python": false,
+  "allowed_commands": [
+    "scene.get_info",
+    "project.get_info",
+    "project.save",
+    "render.still",
+    "export.gltf"
+  ],
+  "output_roots": ["/workspaces/ACTION-GAME"],
+  "allow_network": false,
+  "queue_capacity": 8,
+  "queue_timeout": 10,
+  "command_timeout": 60,
+  "long_timeout": 900,
+  "max_render_pixels": 12000000,
+  "max_render_frames": 300
+}

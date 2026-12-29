@@ -1,0 +1,40 @@
+name: Cloud MCP configuration validation
+
+on:
+  push:
+    branches: [main, feature/complete-cloud-mcp-bootstrap]
+    paths:
+      - '.devcontainer/**'
+      - '.vscode/mcp.json'
+      - '.github/workflows/cloud-mcp-validation.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.devcontainer/**'
+      - '.vscode/mcp.json'
+      - '.github/workflows/cloud-mcp-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate bootstrap shell syntax
+        run: bash -n .devcontainer/bootstrap.sh
+      - name: Validate JSON configuration
+        run: |
+          python -m json.tool .vscode/mcp.json >/dev/null
+          python -m json.tool .devcontainer/devcontainer.json >/dev/null
+          python -m json.tool .devcontainer/blender-mcp-policy.json >/dev/null
+      - name: Verify reproducible tool configuration
+        run: |
+          grep -q 'GODOT_VERSION="4.4.1"' .devcontainer/bootstrap.sh
+          grep -q 'blender-mcp-server==0.5.0' .devcontainer/bootstrap.sh
+          grep -q 'test -x "$VENV/bin/blender-mcp-server"' .devcontainer/bootstrap.sh
+          grep -q '"@coding-solo/godot-mcp"' .vscode/mcp.json
+          grep -q 'BLENDER_MCP_HEADLESS' .vscode/mcp.json
+          grep -q '"allow_python": false' .devcontainer/blender-mcp-policy.json
