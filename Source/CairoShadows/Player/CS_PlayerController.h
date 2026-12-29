@@ -17,9 +17,15 @@ public:
 protected:
     virtual void SetupInputComponent() override;
     virtual void BeginPlay() override;
+    virtual void OnPossess(APawn* InPawn) override;
 
 private:
     void SwitchHero();
+
+    UFUNCTION()
+    void HandleControlledHeroDeath();
+    void RespawnControlledHero();
+    FTimerHandle RespawnTimerHandle;
 
     void CacheCurrentHeroState(APawn* Pawn);
     void RestoreHeroState(APawn* Pawn, bool bForYoussef) const;
