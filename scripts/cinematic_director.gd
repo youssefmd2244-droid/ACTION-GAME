@@ -43,7 +43,9 @@ func _build_player() -> void:
 
 
 func play_approved(scene_id: String) -> bool:
-	if not scene_id.is_valid_identifier() and not scene_id.replace("-", "_").is_valid_identifier():
+	var id_regex := RegEx.new()
+	id_regex.compile("^[a-z][a-z0-9_-]{1,47}$")
+	if id_regex.search(scene_id) == null:
 		push_warning("Invalid cinematic scene id: " + scene_id)
 		return false
 	if not FileAccess.file_exists(MANIFEST_PATH):
