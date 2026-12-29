@@ -44,7 +44,6 @@ void ACS_PrototypeWorld::SpawnBlock(const FVector& Location, const FVector& Scal
     Mesh->SetCollisionProfileName(TEXT("BlockAll"));
     Mesh->SetGenerateOverlapEvents(false);
     Block->SetActorScale3D(Scale);
-    Block->SetActorLabel(Label.ToString());
 }
 
 void ACS_PrototypeWorld::BuildStreet()
