@@ -34,15 +34,17 @@ jobs:
         run: |
           python -m json.tool tools/ASSET_TOOLS_MANIFEST.json > /dev/null
           python tools/install_asset_tools.py --list
-      - name: Ensure gated model is not auto-enabled
+      - name: Check catalog size and gated model
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           data = json.loads(Path("tools/ASSET_TOOLS_MANIFEST.json").read_text())
-          gated = [t for t in data["tools"] if t["status"] == "manual_license_gate"]
-          assert len(data["tools"]) == 7, "Expected exactly seven catalog entries"
-          assert gated, "A gated tool must remain explicitly gated"
-          assert all(t["id"] != "stable-fast-3d" or t["status"] == "manual_license_gate" for t in data["tools"])
-          print("Manifest checks passed; no model weights or external repositories were downloaded.")
+          tools = data["tools"]
+          ids = {item["id"] for item in tools}
+          assert len(tools) == 11, f"Expected 11 tools, found {len(tools)}"
+          assert {"seele-scatter-regions", "modkit", "open-painter", "diffused-texture", "colmap"} <= ids
+          gated = [t for t in tools if t["status"] == "manual_license_gate"]
+          assert any(t["id"] == "stable-fast-3d" for t in gated), "Stable Fast 3D must remain gated"
+          print("Manifest checks passed; no third-party code or model weights were downloaded.")
           PY
