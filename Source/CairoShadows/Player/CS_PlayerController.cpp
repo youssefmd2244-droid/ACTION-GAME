@@ -6,7 +6,7 @@
 #include "Components/CS_WeaponComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Components/InputComponent.h"
-#include "Engine/World.h"
+#include "Engine/World.h"\n#include "Blueprint/UserWidget.h"\n#include "UI/CS_HUDWidget.h"
 
 ACS_PlayerController::ACS_PlayerController()
 {
@@ -14,7 +14,7 @@ ACS_PlayerController::ACS_PlayerController()
     TogeetClass = ACS_TogeetCharacter::StaticClass();
 }
 
-void ACS_PlayerController::SetupInputComponent()
+void ACS_PlayerController::BeginPlay()\n{\n    Super::BeginPlay();\n    if (IsLocalController())\n    {\n        RuntimeHUD = CreateWidget<UCS_HUDWidget>(this, UCS_HUDWidget::StaticClass());\n        if (RuntimeHUD) RuntimeHUD->AddToViewport(20);\n    }\n}\n\nvoid ACS_PlayerController::SetupInputComponent()
 {
     Super::SetupInputComponent();
     check(InputComponent);
