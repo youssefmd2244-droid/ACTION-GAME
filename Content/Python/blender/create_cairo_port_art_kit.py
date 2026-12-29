@@ -115,7 +115,8 @@ for obj in list(bpy.context.scene.objects):
 bpy.ops.object.camera_add(location=(17,-21,17))
 cam = bpy.context.object
 cam.rotation_euler = (Vector((0,1,1.5))-cam.location).to_track_quat("-Z","Y").to_euler()
-cam.data.lens = 42
+cam.data.lens = 32
+cam.data.clip_end = 500.0
 bpy.context.scene.camera = cam
 bpy.ops.object.light_add(type="AREA", location=(2,-5,15))
 key = bpy.context.object
@@ -124,9 +125,29 @@ key.data.shape = "DISK"
 key.data.size = 10
 key.rotation_euler = (Vector((0,0,0))-key.location).to_track_quat("-Z","Y").to_euler()
 
+# Strong directional fill and a non-black world keep the headless preview readable.
+bpy.ops.object.light_add(type="SUN", location=(8,-10,18))
+sun = bpy.context.object
+sun.data.energy = 2.2
+sun.data.angle = math.radians(18.0)
+sun.rotation_euler = (Vector((0,1,0))-sun.location).to_track_quat("-Z","Y").to_euler()
+world = bpy.context.scene.world
+if world is None:
+    world = bpy.data.worlds.new("CS_Port_World")
+    bpy.context.scene.world = world
+world.use_nodes = True
+background = world.node_tree.nodes.get("Background")
+if background:
+    background.inputs["Color"].default_value = (0.22, 0.25, 0.29, 1.0)
+    background.inputs["Strength"].default_value = 0.45
+
 scene = bpy.context.scene
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 32
+scene.render.engine = "BLENDER_EEVEE"
+scene.eevee.use_gtao = True
+scene.eevee.gtao_distance = 3.0
+scene.eevee.gtao_factor = 1.25
+scene.eevee.use_soft_shadows = True
+scene.cycles.samples = 64
 scene.render.resolution_x = 960
 scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100
@@ -135,10 +156,11 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(out_dir, "CAIRO_PORT_KIT_PREVIEW.png")
 scene.render.image_settings.color_mode = "RGBA"
 
-# Save editable source and export modular meshes as GLB.
+# Render a fast lit preview, then save the editable source with cinematic Cycles settings.
+bpy.ops.render.render(write_still=True)
+scene.render.engine = "CYCLES"
 blend_path = os.path.join(out_dir, "CAIRO_SHADOWS_Cairo_Port_Kit.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
 for obj in kit.objects:
     obj.select_set(True)
