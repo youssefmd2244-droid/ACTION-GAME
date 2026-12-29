@@ -1,0 +1,33 @@
+name: CAIRO SHADOWS - Validate Unreal Project Sources
+
+on:
+  push:
+    branches:
+      - unreal5-migration
+    paths:
+      - "CAIRO_SHADOWS.uproject"
+      - "Content/Python/**"
+      - "Source/CairoShadows/**"
+      - ".github/workflows/validate-unreal-project.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Unreal project JSON
+        run: python -m json.tool CAIRO_SHADOWS.uproject > /dev/null
+      - name: Validate Editor Python scripts
+        run: python -m py_compile Content/Python/*.py
+      - name: Verify core gameplay files exist
+        run: |
+          test -f Source/CairoShadows/Components/CS_HealthComponent.cpp
+          test -f Source/CairoShadows/Components/CS_WeaponComponent.cpp
+          test -f Source/CairoShadows/AI/CS_EnemyAIController.cpp
+          test -f Source/CairoShadows/Mission/CS_ExtractionZone.cpp
