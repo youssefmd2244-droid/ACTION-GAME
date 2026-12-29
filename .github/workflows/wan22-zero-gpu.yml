@@ -23,6 +23,11 @@ on:
           - "2.0"
           - "2.5"
           - "3.0"
+      validate_only:
+        description: Only validate HF_TOKEN; do not run WAN or consume GPU quota
+        required: true
+        default: true
+        type: boolean
       seed:
         description: Fixed seed for reproducibility
         required: true
@@ -76,6 +81,7 @@ jobs:
           PY
 
       - name: Generate video with WAN 2.2 on Hugging Face ZeroGPU
+        if: ${{ inputs.validate_only == false }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           CHARACTER: ${{ inputs.character }}
@@ -175,6 +181,7 @@ jobs:
           PY
 
       - name: Commit generated video to project branch
+        if: ${{ inputs.validate_only == false }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
