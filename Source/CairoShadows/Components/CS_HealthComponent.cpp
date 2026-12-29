@@ -1,5 +1,6 @@
 #include "Components/CS_HealthComponent.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
 
 UCS_HealthComponent::UCS_HealthComponent()
 {
@@ -19,7 +20,11 @@ void UCS_HealthComponent::ApplyDamage(float Amount)
     {
         bIsDead = true;
         OnDeath.Broadcast();
-        if (AActor* Owner = GetOwner()) Owner->SetLifeSpan(2.0f);
+        if (AActor* Owner = GetOwner())
+        {
+            const APawn* OwnerPawn = Cast<APawn>(Owner);
+            if (!OwnerPawn || !OwnerPawn->IsPlayerControlled()) Owner->SetLifeSpan(2.0f);
+        }
     }
 }
 void UCS_HealthComponent::RestoreHealth(float Amount)
