@@ -83,6 +83,8 @@ def pose_action(arm,name,style):
     bpy.ops.object.mode_set(mode='POSE')
     for p in arm.pose.bones:
         p.rotation_mode='XYZ'; p.rotation_euler=(0,0,0); p.location=(0,0,0)
+    arm.animation_data_create()
+    arm.animation_data.action=bpy.data.actions.new(prefix_safe(arm.name)+"_"+name)
     scene=bpy.context.scene; scene.frame_start=1; scene.frame_end=25
     frames=(1,7,13,19,25) if style!="idle" else (1,13,25)
     for f in frames:
