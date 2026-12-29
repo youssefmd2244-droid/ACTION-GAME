@@ -77,7 +77,7 @@ def build(hero, out_path):
     for p in GLOBALS: ibm.extend((1,0,0,0,0,1,0,0,0,0,1,0,-p[0],-p[1],-p[2],1))
     aib=accessor(floats(ibm),"MAT4",5126,len(BONES))
     animations=[]
-    clips=[("idle",2.,.035),("walk",.8,.55),("run",.52,.9),("jump",.55,.42),("slide",.58,.3),("dodge",.55,.7),("melee",.42,1.0),("melee_2",.4,.9),("melee_3",.48,1.15),("hit_react",.34,.4),("reload",.9,.25),("shoot",.24,.15)]
+    clips=[("idle",2.,.035),("walk",.8,.55),("run",.52,.9),("jump",.55,.42),("slide",.58,.3),("dodge",.55,.7),("melee",.42,1.0),("melee_2",.4,.9),("melee_3",.48,1.15),("youssef_melee_1",.34,1.12),("youssef_melee_2",.32,1.0),("youssef_melee_3",.46,1.48),("togeet_melee_1",.48,1.28),("togeet_melee_2",.52,1.42),("togeet_melee_3",.62,1.68),("youssef_heavy",.52,1.58),("togeet_heavy",.66,1.88),("finisher_youssef",.56,1.75),("finisher_togeet",.72,2.05),("hit_react",.34,.4),("reload",.9,.25),("shoot",.24,.15)]
     for clip,duration,amp in clips:
         times=[0,duration*.25,duration*.5,duration*.75,duration]
         at=accessor(floats(times),"SCALAR",5126,len(times))
