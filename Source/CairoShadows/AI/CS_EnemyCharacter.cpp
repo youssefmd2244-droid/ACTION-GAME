@@ -1,4 +1,5 @@
-#include "AI/CS_EnemyCharacter.h"\n#include "Pickups/CS_Pickup.h"
+#include "AI/CS_EnemyCharacter.h"
+#include "Pickups/CS_Pickup.h"
 #include "Components/CS_HealthComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AI/CS_EnemyAIController.h"
@@ -12,6 +13,7 @@ ACS_EnemyCharacter::ACS_EnemyCharacter()
     GetCharacterMovement()->MaxWalkSpeed = 260.0f;
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
     AIControllerClass = ACS_EnemyAIController::StaticClass();
+    PickupClass = ACS_Pickup::StaticClass();
 }
 
 void ACS_EnemyCharacter::BeginPlay()
@@ -27,4 +29,12 @@ void ACS_EnemyCharacter::HandleDeath()
     bDeathCounted = true;
     if (ACS_GameMode* GameMode = Cast<ACS_GameMode>(UGameplayStatics::GetGameMode(this)))
         GameMode->RegisterEnemyKilled();
+
+    if (GetWorld() && PickupClass && FMath::FRand() <= PickupDropChance)
+    {
+        const FVector DropLocation = GetActorLocation() + FVector(0.0f, 0.0f, 35.0f);
+        ACS_Pickup* Drop = GetWorld()->SpawnActor<ACS_Pickup>(PickupClass, DropLocation, FRotator::ZeroRotator);
+        if (Drop)
+            Drop->PickupType = FMath::RandBool() ? ECS_PickupType::Health : ECS_PickupType::Ammunition;
+    }
 }
