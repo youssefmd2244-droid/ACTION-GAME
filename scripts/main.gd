@@ -112,6 +112,10 @@ func _ready() -> void:
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
 	add_child(cairo_district)
+	var high_detail_city := Node3D.new()
+	high_detail_city.name = "CairoHighDetailPass"
+	high_detail_city.set_script(load("res://scripts/cairo_high_detail_pass.gd"))
+	add_child(high_detail_city)
 	_register_world_pickups()
 	_build_player()
 	var cinematic_pass := Node3D.new()
