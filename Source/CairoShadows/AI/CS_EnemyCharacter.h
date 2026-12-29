@@ -10,6 +10,16 @@ class CAIROSHADOWS_API ACS_EnemyCharacter : public ACharacter
     GENERATED_BODY()
 public:
     ACS_EnemyCharacter();
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
     TObjectPtr<UCS_HealthComponent> HealthComponent;
+
+protected:
+    virtual void BeginPlay() override;
+
+private:
+    UFUNCTION()
+    void HandleDeath();
+
+    bool bDeathCounted = false;
 };
