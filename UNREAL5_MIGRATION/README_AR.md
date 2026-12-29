@@ -1,47 +1,26 @@
 # مساحة ترحيل CAIRO SHADOWS إلى Unreal Engine 5
 
-هذه المساحة مخصصة لخطة النقل إلى Unreal Engine 5 فقط. ملفات Godot الأصلية في جذر المستودع محفوظة ولا يتم حذفها أو استبدالها.
+هذه مساحة الترحيل فقط. ملفات Godot الأصلية محفوظة في `main` ولا يتم حذفها أو استبدالها.
 
-## الحالة الحالية
-- المشروع الأصلي: Godot 4.
-- الفرع: unreal5-migration.
-- اتجاه الكاميرا المعتمد: Third Person Over-the-Shoulder (TPS).
-- الشخصيتان القابلتان للعب: يوسف وتوجيت.
-- المنصة المستهدفة أولًا: Android.
-- بيئة المستخدم: Android browser فقط، دون PC، والميزانية صفر.
+## الحالة
+- الفرع: `unreal5-migration`.
+- منظور اللعب: Third Person TPS.
+- الأبطال: يوسف وتوجيت.
+- الهدف: أعلى جودة بصرية ممكنة؛ لا توجد تنازلات جودة تلقائية.
+- Codespaces لتحرير المصدر، وGitHub Actions/Colab لتشغيل Blender. هذه الأدوات لا تشغّل Unreal Editor.
 
-## الأدوات الموصولة بمسار المشروع
-- **GitHub**: المصدر الرئيسي للملفات والتاريخ؛ كل إعدادات هذا المسار موجودة في هذا الفرع.
-- **GitHub Codespaces**: مساحة تحرير سحابية لملفات C++ والإعدادات. افتح المستودع من زر Code ثم Codespaces. ملف الإعداد موجود في `.devcontainer/devcontainer.json`. Codespaces لا يحتوي Unreal Editor ولا GPU مضمونًا.
-- **GitHub Actions**: يبني نماذج Blender الأولية تلقائيًا عند تعديل ملفات `BLENDER_PIPELINE/` أو يدويًا من تبويب Actions. الناتج يحفظ كـ Artifact باسم `cairo-shadows-blender-blockouts` لمدة 14 يومًا.
-- **Google Colab**: دفتر جاهز لتشغيل نفس سكريبتات Blender من المتصفح وتنزيل ملفات `.blend` و`.glb`: `BLENDER_PIPELINE/CAIRO_SHADOWS_Blender_Pipeline.ipynb`. افتحه في Colab عبر File > Upload notebook أو من GitHub بعد فتحه في Colab.
+## ما تمت إضافته
+- مشروع Unreal C++ أولي وحركة TPS وتبديل يوسف/توجيت.
+- HealthComponent وWeaponComponent (Line Trace/ضرر/ذخيرة/Reload).
+- Fire/Reload على لوحة المفاتيح وGamepad.
+- EnemyCharacter وEnemyAIController لملاحقة اللاعب عبر NavMesh.
+- خط Blender سبق أن أنتج Artifact باسم `cairo-shadows-blender-blockouts`:
+  https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
+- دليل استيراد الأصول وتخطيط العالم: `ASSET_IMPORT_AND_WORLD_AR.md`.
+- قائمة تحقق الخريطة: `PLAYABLE_MAP_CHECKLIST_AR.md`.
 
-## تشغيل Blender تلقائيًا عبر GitHub
-1. افتح تبويب Actions في المستودع.
-2. اختر **CAIRO SHADOWS - Blender Asset Pipeline**.
-3. اضغط **Run workflow** على فرع `unreal5-migration`.
-4. بعد انتهاء التشغيل، افتح المهمة ثم نزّل Artifact باسم `cairo-shadows-blender-blockouts`.
-5. يحتوي على مشهد شارع القاهرة ومشهد يوسف وتوجيت بصيغتي `.blend` و`.glb`.
-
-يمكن أيضًا تشغيل البناء تلقائيًا عند دفع تعديل إلى ملفات `BLENDER_PIPELINE/`.
-
-## حدود مهمة
-- هذه الأدوات تربط تحرير المصدر وتشغيل Blender headless وإنتاج ملفات أصول أولية؛ لا تشغّل Unreal Editor الرسومي ولا تثبت أن مشروع UE5 كامل أو قابل للبناء.
-- GitHub Actions وColab موارد مؤقتة ولها حدود استخدام؛ توفر GPU في Colab غير مضمون، ولا يحتاج هذا الـblockout إلى GPU.
-- النماذج الحالية blockout هندسي مؤقت وليست نماذج بشرية نهائية أو Rig/Animation.
-- لا يتم دمج هذا الفرع في `main` ولا استبدال مشروع Godot.
-- ملفات UAsset والخرائط النهائية يجب إنشاؤها/استيرادها داخل Unreal Editor.
-
-## أنظمة اللعب المضافة في الفرع
-- HealthComponent للصحة والضرر والموت.
-- WeaponComponent لإطلاق Raycast/Line Trace والذخيرة وإعادة التعبئة.
-- Fire/Reload مربوطان بمدخلات لوحة المفاتيح وGamepad.
-- EnemyCharacter وEnemyAIController لملاحقة اللاعب، ويحتاجان NavMesh في الخريطة.
-- دليل استيراد أصول Blender وتخطيط أول خريطة: `UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`.
-- قائمة تحقق الخريطة: `UNREAL5_MIGRATION/PLAYABLE_MAP_CHECKLIST_AR.md`.
-
-## ترتيب التطوير
-1. تجهيز أصول Blender أولية قابلة للتنزيل.
-2. بناء مشروع Unreal ومكونات TPS في C++/Blueprints.
-3. استيراد GLB/FBX داخل Unreal Editor وإنشاء المواد والخرائط.
-4. اختبار المحرر والبناء على بيئة Unreal متوافقة قبل إعلان أي نسخة قابلة للعب.
+## ما يحتاج Unreal Editor
+- استيراد GLB وإنشاء Materials وربط Skeletal Mesh/Rig/Animations.
+- إنشاء خريطة UMap فعلية مع PlayerStart وCollision وNavMesh.
+- إعداد HUD والأنيميشن، ثم Compile وPlay-in-Editor.
+- لم يتم حتى الآن فتح Unreal Editor أو Compile أو اختبار اللعب؛ لا تعتبر النسخة قابلة للعب قبل هذه الاختبارات.
