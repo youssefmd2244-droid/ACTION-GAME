@@ -176,7 +176,6 @@ func _build_street_cars() -> void:
 		car.name = "ParkedCairoSedan_%02d" % i
 		var side := -1.0 if i % 2 == 0 else 1.0
 		car.position = Vector3(side * 5.05, 0, -48.0 + float(i) * 29.0)
-		car.rotation_degrees.y = 90.0 if side > 0 else -90.0
 		add_child(car)
 		var paint := _material(body_colors[i], 0.28, 0.72)
 		_box(car, "SedanLowerBody", Vector3(0, 0.62, 0), Vector3(1.85, 0.56, 4.15), paint, 0.11)
