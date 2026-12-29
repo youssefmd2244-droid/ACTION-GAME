@@ -24,6 +24,11 @@ void ACS_PlayerController::BeginPlay()
     {
         RuntimeHUD = CreateWidget<UCS_HUDWidget>(this, UCS_HUDWidget::StaticClass());
         if (RuntimeHUD) RuntimeHUD->AddToViewport(20);
+        bEnableTouchEvents = true;
+        bEnableClickEvents = true;
+        FInputModeGameAndUI InputMode;
+        InputMode.SetHideCursorDuringCapture(true);
+        SetInputMode(InputMode);
     }
 }
 
