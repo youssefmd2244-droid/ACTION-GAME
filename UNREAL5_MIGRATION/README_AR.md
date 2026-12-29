@@ -7,6 +7,7 @@
 - يوسف وتوجيت مع حفظ الصحة والذخيرة لكل بطل عند التبديل.
 - HealthComponent وWeaponComponent (Line Trace، ضرر، ذخيرة، Reload).
 - EnemyCharacter وEnemyAIController (مطاردة ثم هجوم قريب).
+- نظام مهمة أولي: اقتل عدوين ثم ادخل منطقة الاستخراج.
 - إعدادات أولية لـLumen وNanite وVirtual Shadow Maps.
 
 ## أول خريطة
