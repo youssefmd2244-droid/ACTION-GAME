@@ -1,0 +1,47 @@
+name: CAIRO SHADOWS - Validate Unreal Project Sources
+
+on:
+  push:
+    branches:
+      - unreal-engine-5-production
+    paths:
+      - "CAIRO_SHADOWS.uproject"
+      - "Config/**"
+      - "Content/Python/**"
+      - "BLENDER_PIPELINE/**"
+      - "Source/CairoShadows/**"
+      - "tools/**"
+      - ".github/workflows/validate-unreal-project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout UE5 production branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate Unreal project descriptor and Python tools
+        run: |
+          python -m json.tool CAIRO_SHADOWS.uproject > /dev/null
+          python tools/validate_project.py
+      - name: Verify UE5 mission configuration
+        run: |
+          grep -q "EditorStartupMap=/Game/Maps/Mission01" Config/DefaultEngine.ini
+          grep -q "RuntimeGeneration=Dynamic" Config/DefaultEngine.ini
+          test -f Content/Python/setup_cairo_mission_map.py
+          test -f Content/Python/import_cairo_hero_fbx.py
+          test -f BLENDER_PIPELINE/create_hero_duo_rigged.py
+      - name: Confirm gameplay integration points
+        run: |
+          grep -q "CharacterSkeletalMesh" Source/CairoShadows/Characters/CS_PlayerCharacter.h
+          grep -q "RefreshVisualAnimation" Source/CairoShadows/Characters/CS_PlayerCharacter.cpp
+          grep -q "RefreshVisualAnimation" Source/CairoShadows/AI/CS_EnemyCharacter.cpp
+          grep -q "MoveToActor" Source/CairoShadows/AI/CS_EnemyAIController.cpp
+          grep -q "NavMeshBoundsVolume" Content/Python/setup_cairo_mission_map.py

@@ -1,52 +1,36 @@
-# مساحة ترحيل CAIRO SHADOWS إلى Unreal Engine 5
+# CAIRO SHADOWS — Unreal Engine 5
 
-هذه المساحة مخصصة لخطة النقل إلى Unreal Engine 5 فقط. ملفات Godot الأصلية في جذر المستودع محفوظة ولا يتم حذفها أو استبدالها.
+فرع الترحيل: `unreal5-migration`. ملفات Godot الأصلية محفوظة في `main`.
 
-## الحالة الحالية
-- المشروع الأصلي: Godot 4.
-- الفرع: unreal5-migration.
-- اتجاه الكاميرا المعتمد: Third Person Over-the-Shoulder (TPS).
-- الشخصيتان القابلتان للعب: يوسف وتوجيت.
-- المنصة المستهدفة أولًا: Android.
-- بيئة المستخدم: Android browser فقط، دون PC، والميزانية صفر.
+## الأنظمة الموجودة في المصدر
+- Third Person TPS مع حركة وكاميرا كتف.
+- يوسف وتوجيت مع حفظ الصحة والذخيرة لكل بطل عند التبديل.
+- HealthComponent وWeaponComponent (Line Trace، ضرر، ذخيرة، Reload).
+- EnemyCharacter وEnemyAIController (مطاردة ثم هجوم قريب).
+- نظام مهمة أولي: اقتل عدوين ثم ادخل منطقة الاستخراج.
+- إعدادات أولية لـLumen وNanite وVirtual Shadow Maps.
 
-## الأدوات الموصولة بمسار المشروع
-- **GitHub**: المصدر الرئيسي للملفات والتاريخ؛ كل إعدادات هذا المسار موجودة في هذا الفرع.
-- **GitHub Codespaces**: مساحة تحرير سحابية لملفات C++ والإعدادات. افتح المستودع من زر Code ثم Codespaces. ملف الإعداد موجود في `.devcontainer/devcontainer.json`. Codespaces لا يحتوي Unreal Editor ولا GPU مضمونًا.
-- **GitHub Actions**: يبني نماذج Blender الأولية تلقائيًا عند تعديل ملفات `BLENDER_PIPELINE/` أو يدويًا من تبويب Actions. الناتج يحفظ كـ Artifact باسم `cairo-shadows-blender-blockouts` لمدة 14 يومًا.
-- **Google Colab**: دفتر جاهز لتشغيل نفس سكريبتات Blender من المتصفح وتنزيل ملفات `.blend` و`.glb`: `BLENDER_PIPELINE/CAIRO_SHADOWS_Blender_Pipeline.ipynb`. افتحه في Colab عبر File > Upload notebook أو من GitHub بعد فتحه في Colab.
+## أول خريطة
+سكريبت إنشاء Blockout موجود في:
+`Content/Python/create_cairo_port_blockout.py`
 
-## تشغيل Blender تلقائيًا عبر GitHub
-1. افتح تبويب Actions في المستودع.
-2. اختر **CAIRO SHADOWS - Blender Asset Pipeline**.
-3. اضغط **Run workflow** على فرع `unreal5-migration`.
-4. بعد انتهاء التشغيل، افتح المهمة ثم نزّل Artifact باسم `cairo-shadows-blender-blockouts`.
-5. يحتوي على مشهد شارع القاهرة ومشهد يوسف وتوجيت بصيغتي `.blend` و`.glb`.
+دليل تشغيله وفحص الخريطة:
+`UNREAL5_MIGRATION/EDITOR_SETUP_AND_TEST_AR.md`
 
-يمكن أيضًا تشغيل البناء تلقائيًا عند دفع تعديل إلى ملفات `BLENDER_PIPELINE/`.
+دليل استيراد أصول Blender:
+`UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`
 
-## حدود مهمة
-- هذه الأدوات تربط تحرير المصدر وتشغيل Blender headless وإنتاج ملفات أصول أولية؛ لا تشغّل Unreal Editor الرسومي ولا تثبت أن مشروع UE5 كامل أو قابل للبناء.
-- GitHub Actions وColab موارد مؤقتة ولها حدود استخدام؛ توفر GPU في Colab غير مضمون، ولا يحتاج هذا الـblockout إلى GPU.
-- النماذج الحالية blockout هندسي مؤقت وليست نماذج بشرية نهائية أو Rig/Animation.
-- لا يتم دمج هذا الفرع في `main` ولا استبدال مشروع Godot.
-- ملفات UAsset والخرائط النهائية يجب إنشاؤها/استيرادها داخل Unreal Editor.
+Artifact أصول Blender:
+https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331
 
-## أنظمة اللعب المضافة في الفرع
-- HealthComponent للصحة والضرر والموت.
-- WeaponComponent لإطلاق Raycast/Line Trace والذخيرة وإعادة التعبئة.
-- Fire/Reload مربوطان بمدخلات لوحة المفاتيح وGamepad.
-- EnemyCharacter وEnemyAIController لملاحقة اللاعب، ويحتاجان NavMesh في الخريطة.
-- دليل استيراد أصول Blender وتخطيط أول خريطة: `UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`.
-- قائمة تحقق الخريطة: `UNREAL5_MIGRATION/PLAYABLE_MAP_CHECKLIST_AR.md`.
+## HUD وأصول البيئة
+- HUD ديناميكي مبدئي مكتوب بـUMG/C++ يعرض البطل الحالي والصحة والذخيرة والهدف.
+- نظام Pickups للصحة والذخيرة، مع فرصة إسقاط عشوائية بعد موت العدو (45% افتراضيًا).
+- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، تم تشغيله بنجاح وأنتج BLEND وGLB.
+- سكريبت استيراد دفعي لملفات GLB داخل Unreal Editor: `Content/Python/import_cairo_blender_assets.py`.
+- Niagara مفعّل، والسلاح يدعم خانات اختيارية لمؤثرات الفوهة والاصطدام عند تعيين أنظمة Niagara في المحرر.
+- إعادة ظهور البطل بعد موته مضافة بمهلة 3 ثوانٍ.
+- دليل أدوات تحويل الصور إلى 3D ومصادر الأصول المجانية والمؤثرات: `UNREAL5_MIGRATION/FREE_3D_ASSETS_AND_VFX_PIPELINE_AR.md`.
 
-## ما زال مطلوبًا داخل Unreal Editor
-- استيراد ملفات GLB فعليًا وإنشاء Materials وSkeletal Mesh/Animation Blueprint للشخصيات عند توفر Rig مناسب.
-- إنشاء ملف خريطة UMap؛ دليل العالم وقائمة التحقق لا ينشئان الخريطة تلقائيًا.
-- Compile واختبار Play-in-Editor وضبط NavMesh وواجهات HUD.
-
-## ترتيب التطوير
-1. تجهيز أصول Blender أولية قابلة للتنزيل.
-2. بناء مشروع Unreal ومكونات TPS في C++/Blueprints.
-3. استيراد GLB/FBX داخل Unreal Editor وإنشاء المواد والخرائط.
-4. اختبار المحرر والبناء على بيئة Unreal متوافقة قبل إعلان أي نسخة قابلة للعب.
+## الحالة بوضوح
+السكريبت لم يُشغّل داخل Unreal Editor، ولم يتم Compile أو Play In Editor. بالتالي لا يوجد UMap مؤكد أو نسخة قابلة للعب بعد. Codespaces لا يشغّل Unreal Editor الرسومي ولا يوفر GPU مضمونًا. يلزم محرر Unreal على جهاز متوافق لتأكيد البناء والاستيراد والاختبار.
