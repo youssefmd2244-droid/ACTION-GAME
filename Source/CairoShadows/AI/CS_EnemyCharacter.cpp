@@ -6,12 +6,19 @@
 #include "CS_GameMode.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSequence.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 
 ACS_EnemyCharacter::ACS_EnemyCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    CharacterMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("CharacterSkeletalMesh"));
+    CharacterMesh->SetupAttachment(GetCapsuleComponent());
+    CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -96.0f));
+    CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CharacterMesh->SetVisibility(false, true);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     BodyVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BlockoutBody"));
@@ -37,8 +44,37 @@ ACS_EnemyCharacter::ACS_EnemyCharacter()
 void ACS_EnemyCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    if (CharacterMesh && CharacterSkeletalMesh)
+    {
+        CharacterMesh->SetSkeletalMesh(CharacterSkeletalMesh);
+        CharacterMesh->SetVisibility(true, true);
+        if (BodyVisual) BodyVisual->SetVisibility(false, true);
+        if (HeadVisual) HeadVisual->SetVisibility(false, true);
+        CharacterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        RefreshVisualAnimation();
+    }
     if (HealthComponent)
         HealthComponent->OnDeath.AddDynamic(this, &ACS_EnemyCharacter::HandleDeath);
+}
+
+void ACS_EnemyCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    RefreshVisualAnimation();
+}
+
+void ACS_EnemyCharacter::RefreshVisualAnimation()
+{
+    if (!CharacterMesh || !CharacterMesh->GetSkeletalMeshAsset()) return;
+    const float Speed = GetVelocity().Size2D();
+    UAnimSequence* Desired = Speed < 8.0f ? IdleAnimation : (Speed > 190.0f ? RunAnimation : WalkAnimation);
+    if (Desired && Desired != CurrentVisualAnimation)
+    {
+        CurrentVisualAnimation = Desired;
+        CharacterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        CharacterMesh->SetAnimation(Desired);
+        CharacterMesh->Play(true);
+    }
 }
 
 void ACS_EnemyCharacter::HandleDeath()
