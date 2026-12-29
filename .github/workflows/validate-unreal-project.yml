@@ -8,6 +8,7 @@ on:
       - "CAIRO_SHADOWS.uproject"
       - "Content/Python/**"
       - "Source/CairoShadows/**"
+      - "tools/**"
       - ".github/workflows/validate-unreal-project.yml"
   workflow_dispatch:
 
