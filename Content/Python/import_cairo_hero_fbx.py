@@ -5,9 +5,9 @@ import sys
 import unreal
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if not args:
-    raise RuntimeError("Usage: import_cairo_hero_fbx.py -- <folder>")
-source_dir = os.path.abspath(args[0])
+# CI downloads the preflight artifact into this default folder.
+# An explicit folder argument remains supported for manual editor use.
+source_dir = os.path.abspath(args[0]) if args else os.path.join(unreal.Paths.project_dir(), "Build", "GeneratedAssets")
 if not os.path.isdir(source_dir):
     raise RuntimeError("FBX folder not found: " + source_dir)
 

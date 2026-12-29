@@ -1,6 +1,10 @@
 name: UE5 Linux Cloud Build and Android APK
 
 on:
+  workflow_run:
+    workflows: ["Free UE5 Cloud Preflight"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_android:
@@ -11,18 +15,29 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # Attach a Linux x64 cloud VM with Unreal Engine 5 installed.
 # Required runner labels: self-hosted, Linux, X64, unreal-engine-5, android
 # Required environment variable: UE_ROOT=/opt/UnrealEngine (adjust to actual install)
 jobs:
   ue5-linux-build-package:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     name: Compile UE5 on Linux, smoke test and package Android APK
     runs-on: [self-hosted, Linux, X64, unreal-engine-5, android]
     timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download generated hero FBX assets from preflight
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: CairoShadows-Free-Cloud-Preflight-Assets
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: Build/GeneratedAssets
 
       - name: Verify Unreal Engine and Android toolchain
         shell: bash
@@ -55,6 +70,19 @@ jobs:
           set -euo pipefail
           "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" CairoShadowsEditor Linux Development "-Project=$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -WaitMutex -NoHotReloadFromIDE
 
+      - name: Import and bind generated Youssef, Togeet and enemy FBX assets
+        if: ${{ github.event_name == 'workflow_run' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -unattended -nop4 -nosplash -NullRHI "-ExecutePythonScript=$GITHUB_WORKSPACE/Content/Python/import_cairo_hero_fbx.py" -log
+
+      - name: Create and save playable Mission01 level
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -unattended -nop4 -nosplash -NullRHI "-ExecutePythonScript=$GITHUB_WORKSPACE/Content/Python/setup_cairo_mission_map.py" -log
+
       - name: Editor startup smoke test
         shell: bash
         run: |
@@ -62,14 +90,14 @@ jobs:
           "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -unattended -nop4 -nosplash -NullRHI -nosound -ExecCmds="Quit" -log
 
       - name: Install or verify Android SDK through Unreal Turnkey
-        if: ${{ inputs.build_android }}
+        if: ${{ github.event_name == 'workflow_run' || inputs.build_android }}
         shell: bash
         run: |
           set -euo pipefail
           "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" Turnkey -Command=InstallSDK -platform=Android -SdkType=Full -BestAvailable -Unattended -nocompile -nocompileuat
 
       - name: Package Android Development APK
-        if: ${{ inputs.build_android }}
+        if: ${{ github.event_name == 'workflow_run' || inputs.build_android }}
         shell: bash
         run: |
           set -euo pipefail
@@ -78,7 +106,7 @@ jobs:
           find "$GITHUB_WORKSPACE/Build/Android" -type f -name '*.apk' -size +0c -print -quit | grep -q . || { echo "No non-empty APK was produced"; exit 1; }
 
       - name: Upload Android APK
-        if: ${{ inputs.build_android && success() }}
+        if: ${{ (github.event_name == 'workflow_run' || inputs.build_android) && success() }}
         uses: actions/upload-artifact@v4
         with:
           name: CairoShadows-UE5-Linux-Android-Development
