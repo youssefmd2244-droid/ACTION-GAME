@@ -164,8 +164,10 @@ clear_scene()
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE_NEXT'
 scene.render.resolution_x=960; scene.render.resolution_y=640
-build_hero("CHR_Youssef_Rigged", -1.35, False)
+build_hero("CHR_Youssef_Rigged", 0.0, False)
 # Clear and rebuild second rig separately to keep each FBX clean and importable.
 clear_scene()
-build_hero("CHR_Togeet_Rigged", 1.35, True)
+build_hero("CHR_Togeet_Rigged", 0.0, True)
+clear_scene()
+build_hero("CHR_Enemy_Rigged", 0.0, True)
 print("CAIRO SHADOWS: rigged hero duo, idle/walk/run actions exported.")
