@@ -14,6 +14,8 @@ public:
     ACS_ExtractionZone();
 
 protected:
+    virtual void BeginPlay() override;
+
     UPROPERTY(VisibleAnywhere, Category="Mission")
     TObjectPtr<UBoxComponent> TriggerBox;
 
