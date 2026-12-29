@@ -78,7 +78,7 @@ def wan22_generate_cinematic(
     character: str,
     prompt: str = "",
     duration_seconds: float = 2.0,
-    seed: int = 42,
+    seed: float = 42,
     confirm_gpu_quota: bool = False,
 ) -> tuple[str | None, dict[str, Any]]:
     """Generate one short image-to-video clip with WAN 2.2.
@@ -101,8 +101,9 @@ def wan22_generate_cinematic(
         raise gr.Error("character must be 'youssef' or 'togit'.")
     if duration_seconds not in (2.0, 2.5, 3.0):
         raise gr.Error("duration_seconds must be 2.0, 2.5, or 3.0.")
-    if not isinstance(seed, int) or seed < 0:
+    if int(seed) != seed or seed < 0:
         raise gr.Error("seed must be a non-negative integer.")
+    seed = int(seed)
 
     token = os.environ.get("HF_TOKEN", "").strip()
     if not token:
