@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
-          export PYTHONPATH=/usr/lib/python3/dist-packages:$PYTHONPATH
+          echo "PYTHONPATH=/usr/lib/python3/dist-packages:$PYTHONPATH" >> "$GITHUB_ENV"
           blender --version
       - name: Generate Cairo street blockout
         run: |
