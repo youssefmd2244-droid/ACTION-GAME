@@ -32,6 +32,14 @@
 - لا يتم دمج هذا الفرع في `main` ولا استبدال مشروع Godot.
 - ملفات UAsset والخرائط النهائية يجب إنشاؤها/استيرادها داخل Unreal Editor.
 
+## أنظمة اللعب المضافة في الفرع
+- HealthComponent للصحة والضرر والموت.
+- WeaponComponent لإطلاق Raycast/Line Trace والذخيرة وإعادة التعبئة.
+- Fire/Reload مربوطان بمدخلات لوحة المفاتيح وGamepad.
+- EnemyCharacter وEnemyAIController لملاحقة اللاعب، ويحتاجان NavMesh في الخريطة.
+- دليل استيراد أصول Blender وتخطيط أول خريطة: `UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`.
+- قائمة تحقق الخريطة: `UNREAL5_MIGRATION/PLAYABLE_MAP_CHECKLIST_AR.md`.
+
 ## ترتيب التطوير
 1. تجهيز أصول Blender أولية قابلة للتنزيل.
 2. بناء مشروع Unreal ومكونات TPS في C++/Blueprints.
