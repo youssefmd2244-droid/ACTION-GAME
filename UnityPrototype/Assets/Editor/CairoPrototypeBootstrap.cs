@@ -62,7 +62,9 @@ public static class CairoPrototypeBootstrap
             target.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(.55f,.12f,.1f));
         }
 
-        EditorSceneManager.SaveScene(scene, folder + "/CairoPrototype.unity");
+        string scenePath = folder + "/CairoPrototype.unity";
+        EditorSceneManager.SaveScene(scene, scenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("Cairo Shadows prototype scene created. Press Play to test.");
     }
