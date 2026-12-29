@@ -55,6 +55,26 @@ jobs:
       - name: Install Gradio client
         run: python -m pip install --upgrade gradio_client
 
+      - name: Validate Hugging Face token without using GPU quota
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token = os.environ.get("HF_TOKEN", "").strip()
+          if not token:
+              raise SystemExit("HF_TOKEN secret is missing.")
+          response = requests.get(
+              "https://huggingface.co/api/whoami-v2",
+              headers={"Authorization": f"Bearer {token}"},
+              timeout=20,
+          )
+          if response.status_code != 200:
+              raise SystemExit(f"Hugging Face token validation failed: HTTP {response.status_code}")
+          user = response.json().get("name", "authenticated user")
+          print(f"Hugging Face token is valid for: {user}. No GPU was used.")
+          PY
+
       - name: Generate video with WAN 2.2 on Hugging Face ZeroGPU
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
