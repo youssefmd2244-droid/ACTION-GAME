@@ -4,6 +4,8 @@
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 UCS_WeaponComponent::UCS_WeaponComponent()
 {
@@ -25,11 +27,16 @@ void UCS_WeaponComponent::Fire()
     else
         Owner->GetActorEyesViewPoint(ViewLocation, ViewRotation);
 
+    if (MuzzleFlashEffect && GetWorld())
+        UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), MuzzleFlashEffect, ViewLocation + ViewRotation.Vector() * 55.0f, ViewRotation);
+
     const FVector End = ViewLocation + ViewRotation.Vector() * Range;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(CairoWeaponTrace), true, Owner);
     FHitResult Hit;
     if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params))
     {
+        if (ImpactEffect)
+            UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
         if (UCS_HealthComponent* Health = Hit.GetActor() ? Hit.GetActor()->FindComponentByClass<UCS_HealthComponent>() : nullptr)
             Health->ApplyDamage(Damage);
     }
