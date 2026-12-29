@@ -1,9 +1,9 @@
-name: CAIRO SHADOWS - Blender Asset Pipeline
+name: CAIRO SHADOWS - Blender Rigged Asset Pipeline
 
 on:
   workflow_dispatch:
   push:
-    branches: [unreal5-migration]
+    branches: [unreal-engine-5-production]
     paths:
       - "BLENDER_PIPELINE/**"
       - "Content/Python/blender/**"
@@ -15,9 +15,9 @@ permissions:
 jobs:
   build-blender-assets:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Checkout project
+      - name: Checkout production branch
         uses: actions/checkout@v4
       - name: Install Blender
         run: |
@@ -25,20 +25,24 @@ jobs:
           sudo apt-get install -y blender python3-numpy
           echo "PYTHONPATH=/usr/lib/python3/dist-packages:$PYTHONPATH" >> "$GITHUB_ENV"
           blender --version
+      - name: Generate rigged Yusuf and Togeet models
+        env:
+          CAIRO_ASSET_OUT: ${{ github.workspace }}/build/blender/rigged
+        run: |
+          mkdir -p "$CAIRO_ASSET_OUT"
+          blender --background --factory-startup --python BLENDER_PIPELINE/create_hero_duo_rigged.py
+          test -s "$CAIRO_ASSET_OUT/CHR_Youssef_Rigged.fbx"
+          test -s "$CAIRO_ASSET_OUT/CHR_Togeet_Rigged.fbx"
+          test -s "$CAIRO_ASSET_OUT/CHR_Youssef_Rigged.blend"
+          test -s "$CAIRO_ASSET_OUT/CHR_Togeet_Rigged.blend"
       - name: Generate Cairo street blockout
         run: |
-          mkdir -p build/blender
-          blender --background --factory-startup --python BLENDER_PIPELINE/create_cairo_blockout.py --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='build/blender/ENV_CairoStreet_Blockout.blend'); bpy.ops.export_scene.gltf(filepath='build/blender/ENV_CairoStreet_Blockout.glb', export_format='GLB')"
-      - name: Generate Yusuf and Togeet blockout
-        run: |
-          blender --background --factory-startup --python BLENDER_PIPELINE/create_hero_duo_blockout.py --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='build/blender/CHR_HeroDuo_Blockout.blend'); bpy.ops.export_scene.gltf(filepath='build/blender/CHR_HeroDuo_Blockout.glb', export_format='GLB')"
-      - name: Generate Cairo port modular environment kit
-        run: |
-          blender --background --factory-startup --python Content/Python/blender/create_cairo_port_art_kit.py -- build/blender
-      - name: Upload generated assets
+          mkdir -p build/blender/environment
+          blender --background --factory-startup --python BLENDER_PIPELINE/create_cairo_blockout.py --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='build/blender/environment/ENV_CairoStreet_Blockout.blend'); bpy.ops.export_scene.gltf(filepath='build/blender/environment/ENV_CairoStreet_Blockout.glb', export_format='GLB')"
+      - name: Upload Blender production assets
         uses: actions/upload-artifact@v4
         with:
-          name: cairo-shadows-blender-blockouts
+          name: CairoShadows-UE5-Blender-Rigged-Assets
           path: build/blender/
           if-no-files-found: error
           retention-days: 14
