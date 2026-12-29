@@ -102,6 +102,24 @@
       "status": "source_clone_enabled",
       "purpose": "structure-from-motion and multi-view stereo reconstruction from photos",
       "notes": "Use prebuilt binaries or build separately; CUDA/HIP acceleration requires appropriate build and hardware."
+    },
+    {
+      "id": "epic-blender-tools",
+      "name": "Epic Games BlenderTools / Send to Unreal",
+      "repository": "https://github.com/EpicGames/BlenderTools.git",
+      "license": "MIT",
+      "status": "source_clone_enabled",
+      "purpose": "official Blender-to-Unreal transfer helpers for meshes, materials and animation",
+      "notes": "Cloned as a separate external tool; install the add-on in the Blender user preferences for the installed Blender version. Not copied into Unreal runtime."
+    },
+    {
+      "id": "b2ue",
+      "name": "b2ue Blender-to-Unreal pipeline",
+      "repository": "https://github.com/gofQ/b2ue.git",
+      "license": "GPL-3.0",
+      "status": "source_clone_enabled",
+      "purpose": "optional mesh preparation, validation and FBX handoff for AI-generated assets",
+      "notes": "Experimental third-party project; source clone only. Run its own dependency/setup steps separately and verify Blender compatibility before production use."
     }
   ],
   "excluded_from_automatic_install": [
