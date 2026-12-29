@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
-#include "CS_PlayerController.generated.h"\n\nclass UCS_HUDWidget;
+#include "CS_PlayerController.generated.h"
+
+class UCS_HUDWidget;
 
 UCLASS()
 class CAIROSHADOWS_API ACS_PlayerController : public APlayerController
@@ -13,7 +15,8 @@ public:
     ACS_PlayerController();
 
 protected:
-    virtual void SetupInputComponent() override;\n    virtual void BeginPlay() override;
+    virtual void SetupInputComponent() override;
+    virtual void BeginPlay() override;
 
 private:
     void SwitchHero();
