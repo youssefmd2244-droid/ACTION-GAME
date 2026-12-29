@@ -2,6 +2,8 @@
 #include "Components/CS_HealthComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AI/CS_EnemyAIController.h"
+#include "CS_GameMode.h"
+#include "Kismet/GameplayStatics.h"
 
 ACS_EnemyCharacter::ACS_EnemyCharacter()
 {
@@ -10,4 +12,19 @@ ACS_EnemyCharacter::ACS_EnemyCharacter()
     GetCharacterMovement()->MaxWalkSpeed = 260.0f;
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
     AIControllerClass = ACS_EnemyAIController::StaticClass();
+}
+
+void ACS_EnemyCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (HealthComponent)
+        HealthComponent->OnDeath.AddDynamic(this, &ACS_EnemyCharacter::HandleDeath);
+}
+
+void ACS_EnemyCharacter::HandleDeath()
+{
+    if (bDeathCounted) return;
+    bDeathCounted = true;
+    if (ACS_GameMode* GameMode = Cast<ACS_GameMode>(UGameplayStatics::GetGameMode(this)))
+        GameMode->RegisterEnemyKilled();
 }
