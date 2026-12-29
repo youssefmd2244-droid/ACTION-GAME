@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APPROVED_DIR = ROOT / "assets/wan22/cinematics/approved"
 MANIFEST = ROOT / "assets/wan22/cinematics/approved_manifest.json"
-SCENE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
+SCENE_ID = re.compile(r"^[a-z][a-z0-9_-]{1,47}$")
 
 
 def probe(path: Path) -> dict:
