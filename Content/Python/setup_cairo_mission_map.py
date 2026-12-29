@@ -3,7 +3,7 @@
 import unreal
 
 MAP_PATH = "/Game/Maps/Mission01"
-ASSET_PATH = "/Game/Maps/Mission01"
+ASSET_PATH = "/Game/Maps/Mission01.Mission01"
 
 if unreal.EditorAssetLibrary.does_asset_exist(ASSET_PATH):
     if not unreal.EditorLevelLibrary.load_level(MAP_PATH):
