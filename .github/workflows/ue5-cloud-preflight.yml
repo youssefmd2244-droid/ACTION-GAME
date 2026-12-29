@@ -42,6 +42,9 @@ jobs:
       - name: Run project source validation
         run: python tools/validate_project.py
 
+      - name: Validate free-first creative tool registry
+        run: python tools/validate_creative_tools.py
+
       - name: Test project asset packaging and optional third-party tool preparation
         run: python -m unittest discover -s tests -v
 
