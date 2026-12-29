@@ -18,6 +18,19 @@ protected:
 private:
     void SwitchHero();
 
+    void CacheCurrentHeroState(APawn* Pawn);
+    void RestoreHeroState(APawn* Pawn, bool bForYoussef) const;
+
+    UPROPERTY() float YoussefHealth = 100.0f;
+    UPROPERTY() int32 YoussefMagazine = 30;
+    UPROPERTY() int32 YoussefReserve = 120;
+    UPROPERTY() bool bHasYoussefState = false;
+
+    UPROPERTY() float TogeetHealth = 100.0f;
+    UPROPERTY() int32 TogeetMagazine = 30;
+    UPROPERTY() int32 TogeetReserve = 120;
+    UPROPERTY() bool bHasTogeetState = false;
+
     UPROPERTY(EditDefaultsOnly, Category="CAIRO SHADOWS|Heroes")
     TSubclassOf<APawn> YoussefClass;
 
