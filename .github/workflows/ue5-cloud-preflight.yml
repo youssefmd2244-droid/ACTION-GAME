@@ -1,0 +1,85 @@
+name: Free UE5 Cloud Preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CAIRO_SHADOWS.uproject"
+      - "Config/**"
+      - "Content/Python/**"
+      - "BLENDER_PIPELINE/**"
+      - "Source/CairoShadows/**"
+      - "tools/**"
+      - ".github/workflows/ue5-cloud-preflight.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-assets:
+    name: UE5 source checks and Blender asset generation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python and Blender
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Validate Unreal project descriptor
+        run: python -m json.tool CAIRO_SHADOWS.uproject > /dev/null
+
+      - name: Run project source validation
+        run: python tools/validate_project.py
+
+      - name: Verify UE5 integration files
+        run: |
+          test -f Source/CairoShadows/Characters/CS_PlayerCharacter.cpp
+          test -f Source/CairoShadows/AI/CS_EnemyCharacter.cpp
+          test -f Content/Python/setup_cairo_mission_map.py
+          test -f Content/Python/import_cairo_hero_fbx.py
+          grep -q "CharacterSkeletalMesh" Source/CairoShadows/Characters/CS_PlayerCharacter.h
+          grep -q "RefreshVisualAnimation" Source/CairoShadows/Characters/CS_PlayerCharacter.cpp
+          grep -q "RefreshVisualAnimation" Source/CairoShadows/AI/CS_EnemyCharacter.cpp
+
+      - name: Generate Blender hero and environment assets
+        run: |
+          blender --background --python BLENDER_PIPELINE/create_hero_duo_rigged.py
+
+      - name: Upload generated Blender assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-Free-Cloud-Preflight-Assets
+          path: |
+            **/*.fbx
+            **/*.blend
+          if-no-files-found: warn
+          retention-days: 7
+
+  android-toolchain-check:
+    name: Android SDK availability check (not an Unreal APK build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android command line tools
+        uses: android-actions/setup-android@v4
+      - name: Verify Android SDK tools
+        run: |
+          sdkmanager --version
+          adb version
+          java -version
