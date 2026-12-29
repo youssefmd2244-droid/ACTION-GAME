@@ -6,10 +6,16 @@
   "reference_image": "assets/wan22/characters/youssef/reference/youssef.jpg",
   "prompt": "A young Egyptian man walks confidently through a cinematic Cairo street at night, takes three natural steps, briefly turns his head toward the camera, then continues walking. Preserve the exact face, hairstyle, glasses, clothing, body proportions and identity from the reference image. Natural human motion, stable identity, realistic cinematic action-film camera.",
   "negative_prompt": "different person, changed face, changed mask, changed glasses, changed clothes, changed body proportions, extra fingers, deformed hands, duplicate person, text, watermark, flicker, morphing, low quality, cartoon, plastic skin",
-  "duration_seconds": 2.0,
+  "duration_seconds": 2,
   "steps": 6,
   "seed": 42,
   "generated_at_utc": "2026-12-29T02:25:23.215540+00:00",
-  "review_status": "unreviewed",
-  "video_file": "assets/wan22/characters/youssef/generated/youssef_wan22_run52432832498.mp4"
+  "review_status": "needs_revision",
+  "video_file": "assets/wan22/characters/youssef/generated/youssef_wan22_run52432832498.mp4",
+  "review_notes": [
+    "Subject silhouette, dark suit, white shirt, tie and sunglasses remain broadly consistent with the reference.",
+    "The source reference is only 80x107 pixels, so exact facial identity cannot be reliably verified.",
+    "Generated background remains a generic daylight pavement/greenery scene rather than the requested cinematic Cairo night street.",
+    "Do not import this clip into the approved Godot cutscene manifest."
+  ]
 }
