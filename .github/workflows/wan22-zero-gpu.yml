@@ -65,18 +65,19 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
-          import os, requests
+          import json, os, urllib.error, urllib.request
           token = os.environ.get("HF_TOKEN", "").strip()
           if not token:
               raise SystemExit("HF_TOKEN secret is missing.")
-          response = requests.get(
+          request = urllib.request.Request(
               "https://huggingface.co/api/whoami-v2",
               headers={"Authorization": f"Bearer {token}"},
-              timeout=20,
           )
-          if response.status_code != 200:
-              raise SystemExit(f"Hugging Face token validation failed: HTTP {response.status_code}")
-          user = response.json().get("name", "authenticated user")
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  user = json.loads(response.read().decode()).get("name", "authenticated user")
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f"Hugging Face token validation failed: HTTP {error.code}")
           print(f"Hugging Face token is valid for: {user}. No GPU was used.")
           PY
 
