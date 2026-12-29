@@ -84,7 +84,7 @@ jobs:
         if: ${{ inputs.validate_only == false || github.event_name == 'push' }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          CHARACTER: ${{ inputs.character || 'youssef' }}
+          CHARACTER: ${{ inputs.character || 'togit' }}
           PROMPT: ${{ inputs.prompt || '' }}
           DURATION: ${{ inputs.duration || '2.0' }}
           SEED: ${{ inputs.seed || '42' }}
