@@ -24,6 +24,9 @@ private:
     void CacheCurrentHeroState(APawn* Pawn);
     void RestoreHeroState(APawn* Pawn, bool bForYoussef) const;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UCS_HUDWidget> RuntimeHUD;
+
     UPROPERTY() float YoussefHealth = 100.0f;
     UPROPERTY() int32 YoussefMagazine = 30;
     UPROPERTY() int32 YoussefReserve = 120;
