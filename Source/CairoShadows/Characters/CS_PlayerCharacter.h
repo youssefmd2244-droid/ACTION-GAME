@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Components/CS_HealthComponent.h"
+#include "Components/CS_WeaponComponent.h"
 #include "CS_PlayerCharacter.generated.h"
 
 class USpringArmComponent;
@@ -29,4 +31,13 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UCS_HealthComponent> HealthComponent;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UCS_WeaponComponent> WeaponComponent;
+
+    void FireWeapon();
+    void ReloadWeapon();
 };
