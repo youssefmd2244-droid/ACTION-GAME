@@ -1,4 +1,4 @@
-#include "AI/CS_EnemyCharacter.h"
+#include "AI/CS_EnemyCharacter.h"\n#include "Pickups/CS_Pickup.h"
 #include "Components/CS_HealthComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AI/CS_EnemyAIController.h"
