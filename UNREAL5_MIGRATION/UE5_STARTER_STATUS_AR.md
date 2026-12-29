@@ -1,23 +1,38 @@
 # حالة مشروع Unreal الفعلي — CAIRO SHADOWS
 
-## ما تمت إضافته
-- ملف مشروع Unreal: CAIRO_SHADOWS.uproject.
-- Module C++ باسم CairoShadows.
-- شخصية لاعب TPS أولية: حركة WASD، قفز، كاميرا كتف Spring Arm وتصادم كاميرا.
-- GameMode يحدد شخصية TPS كبطل افتراضي.
-- إعدادات Renderer مبدئية لتفعيل مسارات Nanite وVirtual Shadow Maps وLumen في مشروع UE5.
-- مجلدات تنظيمية لمحتوى الشخصيات والبيئة والـBlueprints.
+## ما تمت إضافته إلى المستودع
+- ملف مشروع Unreal: `CAIRO_SHADOWS.uproject`.
+- Module C++ باسم `CairoShadows` وملفات Game/Editor Targets.
+- شخصية TPS أساسية: حركة WASD، قفز، كاميرا كتف Spring Arm، وتتبع دوران الكاميرا وتصادمها.
+- شخصيتان منفصلتان في الكود: `ACS_YoussefCharacter` و`ACS_TogeetCharacter`.
+- PlayerController يبدّل بين يوسف وتوجيت بزر Tab أو زر Gamepad مخصص.
+- GameMode يبدأ بيوسف ويستخدم Controller الخاص بالتبديل.
+- إعدادات Renderer مبدئية لمسارات Nanite وLumen وVirtual Shadow Maps.
+- `.gitignore` لملفات Unreal وBlender المؤقتة.
+- مجلد Content موثق لتنظيم الأصول عند استيرادها.
 
-## ملاحظات التوافق
-- ملف المشروع لا يثبت إصدار Unreal محدد عمدًا.
-- ملفات Target تستخدم واجهات Unreal 5.4+؛ يجب مطابقة IncludeOrderVersion وإعدادات البناء مع إصدار المحرك المثبت فعليًا عند أول Compile.
-- Enhanced Input plugin مفعّل في ملف المشروع، لكن نموذج الحركة الحالي يستخدم Axis/Action mappings التقليدية لتوفير أساس بسيط قابل للترجمة قبل إنشاء أصول Input Actions.
-- لا توجد حتى الآن خرائط UAsset أو نماذج نهائية أو أنيميشن أو نظام قتال/تبديل يوسف وتوجيت.
-- لا يمكن تأكيد نجاح Compile أو فتح المحرر من GitHub وحده؛ يلزم تشغيل Unreal Editor/Build Tool في بيئة متوافقة.
+## خط إنتاج Blender — تم اختباره على GitHub Actions
+- Workflow: `.github/workflows/blender-assets.yml`.
+- آخر تشغيل ناجح: [Run #2](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367).
+- كل خطوات تثبيت Blender وتوليد شارع القاهرة ونموذج يوسف وتوجيت ورفع Artifact انتهت بنجاح.
+- Artifact: `cairo-shadows-blender-blockouts`، يحتوي ملفات `.blend` و`.glb`، ومتاح حتى 12 يناير 2027.
+- يمكن تنزيله من صفحة Run #2 في قسم Artifacts.
+
+## بيئة التطوير من المتصفح
+- Codespaces config: `.devcontainer/devcontainer.json`.
+- Colab notebook: `BLENDER_PIPELINE/CAIRO_SHADOWS_Blender_Pipeline.ipynb`.
+- هذه الإعدادات لا تثبت Unreal Editor داخل Codespaces ولا توفر GPU مضمونًا لتشغيله.
+
+## ما لم يكتمل بعد
+- لم يتم Compile لمشروع Unreal ولم يتم فتحه في Unreal Editor؛ GitHub Actions الحالي يشغّل Blender فقط.
+- فئات يوسف وتوجيت الحالية منفصلة برمجيًا لكنهما لا تزالان تستخدمان نفس جسم اللاعب المؤقت؛ يلزم استيراد الأصول وربط Mesh/Skeleton/Animations.
+- تبديل البطل ينشئ الشخصية الأخرى في نفس المكان، لكنه لا يحفظ حتى الآن الصحة/الذخيرة/الأنيميشن المستقل لكل بطل.
+- لا توجد حتى الآن خريطة UAsset أو نظام قتال/أسلحة أو AI أو مهمة أولى داخل Unreal.
+- إعدادات Lumen/Nanite مبدئية، ويجب مراجعتها بحسب إصدار UE5 والجهاز المستهدف.
 
 ## الخطوات التالية
-1. فتح CAIRO_SHADOWS.uproject في إصدار UE5 متوافق.
-2. توليد ملفات المشروع ثم Compile.
-3. إنشاء خريطة اختبار TPS واستيراد GLB الناتج من Blender.
-4. تحويل الشخصية المؤقتة إلى Blueprint وتوصيل أصول يوسف وتوجيت.
-5. إضافة نظام تبديل الشخصيتين والقتال والأعداء والمهمة الأولى.
+1. تنزيل Artifact واستيراد GLB في Unreal Editor.
+2. إنشاء Meshes وMaterials وBlueprints وربط يوسف وتوجيت.
+3. إضافة حفظ حالة كل بطل وتحسين تبديل الشخصيات.
+4. بناء نظام السلاح والضرر والذخيرة ثم AI والأهداف.
+5. فتح المشروع في إصدار Unreal متوافق وإجراء Compile واختبار فعلي قبل وصفه بأنه قابل للعب.
