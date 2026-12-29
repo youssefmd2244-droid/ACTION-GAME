@@ -16,6 +16,9 @@ required = [
     "Source/CairoShadows/Mission/CS_ExtractionZone.cpp",
     "Content/Python/create_cairo_port_blockout.py",
     "Content/Python/import_cairo_blender_assets.py",
+    "Content/Python/import_cairo_hero_fbx.py",
+    "Content/Python/setup_cairo_mission_map.py",
+    "BLENDER_PIPELINE/create_hero_duo_rigged.py",
     "Content/Python/blender/create_cairo_port_art_kit.py",
 ]
 missing = [item for item in required if not (ROOT / item).is_file()]
@@ -29,7 +32,7 @@ if not plugins.get("PythonScriptPlugin"):
 if not plugins.get("Niagara"):
     raise SystemExit("Niagara is not enabled in the project descriptor")
 
-python_files = sorted((ROOT / "Content/Python").rglob("*.py"))
+python_files = sorted(list((ROOT / "Content/Python").rglob("*.py")) + list((ROOT / "BLENDER_PIPELINE").rglob("*.py")))
 for source in python_files:
     py_compile.compile(str(source), doraise=True, cfile="/tmp/" + source.stem + ".pyc")
 
