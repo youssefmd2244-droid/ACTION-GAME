@@ -61,7 +61,7 @@ jobs:
 
       - name: Validate Hugging Face token without using GPU quota
         env:
-          HF_TOKEN: \${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
           import json, os, urllib.error, urllib.request
@@ -81,14 +81,14 @@ jobs:
           PY
 
       - name: Generate video with WAN 2.2 on Hugging Face ZeroGPU
-        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
+        if: ${{ inputs.validate_only == false || github.event_name == 'push' }}
         env:
-          HF_TOKEN: \${{ secrets.HF_TOKEN }}
-          CHARACTER: \${{ inputs.character || 'youssef' }}
-          PROMPT: \${{ inputs.prompt || '' }}
-          DURATION: \${{ inputs.duration || '2.0' }}
-          SEED: \${{ inputs.seed || '42' }}
-          GITHUB_RUN_ID: \${{ github.run_id }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CHARACTER: ${{ inputs.character || 'youssef' }}
+          PROMPT: ${{ inputs.prompt || '' }}
+          DURATION: ${{ inputs.duration || '2.0' }}
+          SEED: ${{ inputs.seed || '42' }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python - <<'PY'
           import json, os, shutil, time
@@ -205,18 +205,18 @@ jobs:
           PY
 
       - name: Upload generated video for mobile review
-        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
+        if: ${{ inputs.validate_only == false || github.event_name == 'push' }}
         uses: actions/upload-artifact@v4
         with:
           name: WAN22-Youssef-First-Cinematic
           path: |
-            \${{ env.VIDEO_PATH }}
-            \${{ env.METADATA_PATH }}
+            ${{ env.VIDEO_PATH }}
+            ${{ env.METADATA_PATH }}
           if-no-files-found: error
           retention-days: 14
 
       - name: Commit generated video to project branch
-        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
+        if: ${{ inputs.validate_only == false || github.event_name == 'push' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
