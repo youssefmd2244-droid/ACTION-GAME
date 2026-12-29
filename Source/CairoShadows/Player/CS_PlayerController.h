@@ -14,6 +14,9 @@ class CAIROSHADOWS_API ACS_PlayerController : public APlayerController
 public:
     ACS_PlayerController();
 
+    UFUNCTION(BlueprintCallable, Category="CAIRO SHADOWS|Heroes")
+    void RequestSwitchHero() { SwitchHero(); }
+
 protected:
     virtual void SetupInputComponent() override;
     virtual void BeginPlay() override;
