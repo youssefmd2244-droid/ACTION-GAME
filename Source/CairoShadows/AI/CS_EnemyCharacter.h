@@ -6,12 +6,35 @@
 class UCS_HealthComponent;
 class ACS_Pickup;
 class UStaticMeshComponent;
+class USkeletalMesh;
+class USkeletalMeshComponent;
+class UAnimSequence;
 UCLASS()
 class CAIROSHADOWS_API ACS_EnemyCharacter : public ACharacter
 {
     GENERATED_BODY()
 public:
     ACS_EnemyCharacter();
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
+    TObjectPtr<USkeletalMeshComponent> CharacterMesh;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Visual")
+    TObjectPtr<USkeletalMesh> CharacterSkeletalMesh;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation")
+    TObjectPtr<UAnimSequence> IdleAnimation;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation")
+    TObjectPtr<UAnimSequence> WalkAnimation;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Animation")
+    TObjectPtr<UAnimSequence> RunAnimation;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimSequence> CurrentVisualAnimation;
+
+    void RefreshVisualAnimation();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
     TObjectPtr<UStaticMeshComponent> BodyVisual;
@@ -30,6 +53,7 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
 
 private:
     UFUNCTION()
