@@ -3,6 +3,7 @@ name: CAIRO SHADOWS - Validate Unreal Project Sources
 on:
   push:
     branches:
+      - main
       - unreal-engine-5-production
     paths:
       - "CAIRO_SHADOWS.uproject"
