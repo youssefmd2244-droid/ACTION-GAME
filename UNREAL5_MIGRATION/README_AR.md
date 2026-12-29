@@ -23,5 +23,10 @@
 Artifact أصول Blender:
 https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
 
+## HUD وأصول البيئة
+- HUD ديناميكي مبدئي مكتوب بـUMG/C++ يعرض البطل الحالي والصحة والذخيرة والهدف.
+- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، ويصدر ملف BLEND وGLB عند تشغيله في Blender.
+- دليل أدوات تحويل الصور إلى 3D ومصادر الأصول المجانية والمؤثرات: `UNREAL5_MIGRATION/FREE_3D_ASSETS_AND_VFX_PIPELINE_AR.md`.
+
 ## الحالة بوضوح
 السكريبت لم يُشغّل داخل Unreal Editor، ولم يتم Compile أو Play In Editor. بالتالي لا يوجد UMap مؤكد أو نسخة قابلة للعب بعد. Codespaces لا يشغّل Unreal Editor الرسومي ولا يوفر GPU مضمونًا. يلزم محرر Unreal على جهاز متوافق لتأكيد البناء والاستيراد والاختبار.
