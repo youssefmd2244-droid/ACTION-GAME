@@ -1,49 +1,57 @@
-# Free-first creative toolchain for Cairo Shadows
+# Cairo Shadows free-first toolchain and Unity prototype
 
-Unreal Engine 5 remains the only game runtime and Android packaging target. The tools in this guide are grouped by what they can contribute; they are not all engines or runtime plugins.
+## Engine decision
 
-## Tools in the supplied reel
+Unreal Engine 5 remains the authoritative Cairo Shadows project and the intended final runtime. A separate **UnityPrototype** folder is now included so a small gameplay slice can be tested independently in Unity. It is not a conversion of the UE5 C++ project, and it does not share compiled gameplay code or assets automatically.
 
-| Shown tool | Decision for this project | Free-first route |
+## Tools shown in the reel
+
+| Tool | Project role | Free route / limitation |
 |---|---|---|
-| Codex | Optional coding assistant; not a game dependency | Use the connected repository workflow and existing CI checks. Codex is available with plan-specific usage limits; Codex Cloud is not included with Free/Go. |
-| Claude Code | Optional, but not free on the Claude Free plan | Do not make it a dependency. Use repository PRs, Python validation, Blender scripts, and CI. |
-| ElevenLabs | Optional voice/sound generation; the current free tier is limited | Piper is a local open-source TTS engine. Check the license of each downloaded voice separately and verify Arabic voice quality before use. ElevenLabs free-tier commercial-use rights must be checked before shipping audio. |
-| Unity | Free Personal tier exists subject to eligibility, but it is another engine | Do not add it to Cairo Shadows. Keep Unreal Engine 5 as the single runtime to avoid duplicate maps, scripts, assets, and Android pipelines. |
-| Higgsfield | Optional hosted generator; free access has no monthly credit allowance and may watermark output | Use local ComfyUI + Wan 2.2 for optional concept/trailer footage when suitable GPU hardware is available. This footage is not the in-game renderer. |
-| Meshy AI | Has a limited free tier with monthly credits and attribution requirements | Keep it optional. Use Blender plus optional local TripoSR or Stable Fast 3D for image-to-3D experiments. |
-| Blender | Free and open source; already integrated in the project's asset pipeline | Keep as the primary modeling, rigging, animation, and export tool. |
+| Codex | Optional coding assistant | Not a runtime dependency; use repository PRs and CI for core development. |
+| Claude Code | Optional coding assistant | Not a free-plan requirement; never required by the build. |
+| ElevenLabs | Optional hosted voices/audio | Limited free tier; check commercial-use rights. Piper is a local open-source TTS alternative; each voice has its own license. |
+| Unity | Separate prototype engine | Unity Personal is subject to eligibility. A small source-only mobile prototype is included under `UnityPrototype`; no Unity Editor build or APK is claimed. |
+| Higgsfield | Optional hosted image/video generation | Free access is limited and may be watermarked. ComfyUI + Wan 2.2 is a local open-source alternative when suitable GPU hardware is available. |
+| Meshy AI | Optional hosted image/text-to-3D | Free tier is quota/attribution-limited. Local alternatives include TripoSR and Stable Fast 3D, subject to compute and model-license checks. |
+| Blender | Main 3D authoring/export tool | Free/open-source and already used by the repository's asset pipeline. |
 
-## Free-first tools added to the project registry
+## Additional alternatives
 
-The machine-readable registry is `config/creative_tools.json`. It records purpose, status, cost class, URL, and license/usage caveats. Run:
+- **Image to 3D:** TripoSR and Stable Fast 3D are optional local workflows. They require a suitable Python/PyTorch setup and GPU resources; model weights and dependency licenses must be reviewed.
+- **Video concepts:** ComfyUI with Wan 2.2 is optional local video generation, not a runtime renderer.
+- **Voice:** Piper is an optional local TTS engine. The engine license and each voice model license must be checked independently.
+- **Asset interchange:** Blender FBX export is the shared practical handoff into Unreal or Unity. Re-import and verify rig, scale, materials, and animation in each engine.
+
+## Unity prototype
+
+Open the `UnityPrototype` folder using a compatible Unity Editor. The included editor bootstrap menu creates a small blockout scene with a third-person capsule player, camera follow, basic movement, touch controls, simple city blocks, and target dummies. This is a gameplay test scaffold, not the finished Cairo city or the final Youssef/Togeet character art.
+
+After opening the project:
+1. Run **Cairo Shadows > Create Prototype Scene** from the Unity Editor menu.
+2. Open `Assets/Scenes/CairoPrototype.unity`.
+3. Press Play to test keyboard/mouse controls in the Editor; on a touchscreen build, the prototype provides on-screen movement/aim/fire controls.
+4. Android packaging must be performed from Unity Editor after Android Build Support is installed and configured.
+
+## Validation
+
+Run:
 
 ```bash
 python tools/validate_creative_tools.py
 python -m unittest discover -s tests -v
 ```
 
-The UE5 source/asset preflight now runs the registry validator as part of its normal test suite.
+The GitHub preflight validates the tool registry and checks the Unity prototype source files exist. It does not install Unity, activate a Unity license, run Unity Editor, or package an Android APK.
 
-## Important practical limits
+## Official project links
 
-- A free/open-source license does not mean zero compute cost. Stable Fast 3D, TripoSR, and Wan 2.2 need a suitable local Python/GPU environment; they are documented as optional and are not run on the free GitHub preflight runner.
-- Meshy and ElevenLabs free tiers have quotas and specific output-license terms. Do not commit API keys or automatically spend credits.
-- Piper's engine is GPL-3.0-or-later, but voice-model licensing is separate for every voice. Review each voice model card before redistribution.
-- Unity is not combined with Unreal. It is an alternative engine, not a plugin.
-- Codex/Claude Code are developer assistants, not runtime dependencies.
-- The Blender pipeline currently generates the project's FBX/Blend character assets. External AI generation tools are optional sources of new assets, not a replacement for rig validation, animation checks, collision setup, Unreal import, or gameplay testing.
-
-## Official references
-
-- [Blender](https://www.blender.org/about/)
-- [Meshy plans and free-tier limits](https://www.meshy.ai/pricing)
-- [Stable Fast 3D source](https://github.com/Stability-AI/stable-fast-3d)
-- [TripoSR source and license](https://github.com/VAST-AI-Research/TripoSR)
-- [ComfyUI Wan 2.2 workflows](https://github.com/comfyanonymous/ComfyUI_examples/tree/master/wan22)
-- [Higgsfield free-plan limits](https://higgsfield.ai/creator-hub/help-center/plans/what-does-the-free-plan-include)
-- [ElevenLabs plans](https://elevenlabs.io/pricing)
-- [Piper voice licensing](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md)
-- [Codex availability](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
-- [Claude plans](https://claude.com/pricing)
-- [Unity Personal eligibility](https://unity.com/products/unity-personal)
+- [Blender](https://www.blender.org/)
+- [Meshy](https://www.meshy.ai/pricing)
+- [Stable Fast 3D](https://github.com/Stability-AI/stable-fast-3d)
+- [TripoSR](https://github.com/VAST-AI-Research/TripoSR)
+- [ComfyUI Wan 2.2 examples](https://github.com/comfyanonymous/ComfyUI_examples/tree/master/wan22)
+- [Higgsfield](https://higgsfield.ai/pricing)
+- [ElevenLabs](https://elevenlabs.io/pricing)
+- [Piper](https://github.com/OHF-Voice/piper1-gpl)
+- [Unity Personal](https://unity.com/products/unity-personal)
