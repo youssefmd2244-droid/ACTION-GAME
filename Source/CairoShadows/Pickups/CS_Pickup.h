@@ -4,6 +4,9 @@
 #include "GameFramework/Actor.h"
 #include "CS_Pickup.generated.h"
 
+class UPrimitiveComponent;
+struct FHitResult;
+
 class USphereComponent;
 class UStaticMeshComponent;
 
