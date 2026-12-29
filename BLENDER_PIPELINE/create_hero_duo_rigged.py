@@ -164,7 +164,7 @@ def build_hero(prefix,x,masked):
 
 clear_scene()
 scene=bpy.context.scene
-scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.render.engine='BLENDER_EEVEE'
 scene.render.resolution_x=960; scene.render.resolution_y=640
 build_hero("CHR_Youssef_Rigged", 0.0, False)
 # Clear and rebuild second rig separately to keep each FBX clean and importable.
