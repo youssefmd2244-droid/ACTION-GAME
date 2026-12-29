@@ -1,63 +1,58 @@
-# CAIRO SHADOWS — ربط أدوات 3D المجانية
+# CAIRO SHADOWS — تكامل أدوات البيئة ومواد PBR
 
-كل الإضافات في هذا المجلد مخصصة **للبيئات والمباني والتضاريس والخامات والأغراض غير المرتبطة بالأسلحة**. لا يتم تضمين أكواد الأدوات الخارجية داخل اللعبة ولا تشغيلها تلقائيًا.
+هذا التكامل مخصص لبناء **البيئة فقط**: مبانٍ، شوارع، أرصفة، تضاريس، خامات، ومجسمات ديكور عامة. لا يشمل إنشاء أو استيراد أسلحة أو ملحقاتها.
 
-## الأدوات السبعة
+## الأدوات المضافة
 
-| الأداة | الاستخدام | الترخيص / القيد | حالة الربط |
-|---|---|---|---|
-| TripoSR | صورة إلى Mesh أولي | MIT | تنزيل المصدر اختياري |
-| Shape Studio | واجهة محلية للصورة إلى 3D وتصدير GLB/OBJ | Apache-2.0؛ تراخيص النماذج منفصلة | تنزيل المصدر اختياري |
-| Meshroom | Photogrammetry من صور متعددة | MPL-2.0 | تنزيل المصدر اختياري؛ يحتاج AliceVision |
-| Stable Fast 3D | Mesh بخامات UV | Stability AI Community License، وصول gated | متوقف حتى قبول الترخيص والتحقق من الشروط |
-| Procgen Maps | توليد شوارع ومدن وتضاريس | GPL-3.0-or-later | تنزيل المصدر اختياري؛ Blender 4.2+ |
-| Seele Scatter Regions | توزيع مجسمات البيئة داخل محرر Unreal | MIT للمصدر؛ Beta | تنزيل المصدر اختياري؛ توافق upstream الموثق UE 5.5/5.8 على Windows |
-| Mat-Baker | تحويل مواد Blender إلى خرائط PBR | GPL-3.0-or-later | تنزيل المصدر اختياري؛ Blender 4.2+ |
+| الأداة | الدور | الترخيص / التوافق المهم |
+|---|---|---|
+| Seele Scatter Regions | توزيع Static Meshes في Unreal Editor بوصفات وSeed | MIT لمصدر GitHub؛ UE 5.8 على Windows/Win64 في v0.1.2، وUE 5.5 يحتاج إصدار v0.1.0 المطابق؛ Beta ولا يعمل وقت اللعب |
+| ModKit | 38 Mesh للمباني والديكور: جدران، أسقف، أعمدة، براميل، صناديق وركام | CC0 1.0؛ ملفات FBX وGLB وBLEND |
+| Open Painter | طبقات PBR وأقنعة وBake وتصدير خامات Unreal | GPL-3.0-or-later؛ Blender 5.2+؛ الميزات الأساسية تعمل دون خدمة سحابية |
+| DiffusedTexture | توليد خامات AI متوافقة مع شكل المجسم وإسقاطها على UV | GPL-3.0-or-later؛ Blender 4.2+؛ GPU موصى به، SDXL يحتاج VRAM كبيرة |
+| COLMAP | إعادة بناء مبانٍ ومواقع من صور متعددة | BSD 3-Clause للمشروع؛ تراخيص الاعتماديات منفصلة |
+| TripoSR / Shape Studio / Meshroom | صور إلى مجسمات أو Photogrammetry | راجع متطلبات كل نموذج/اعتمادية |
+| Procgen Maps / Mat-Baker | توليد تخطيط المدينة وخبز الخامات | GPL؛ احتفظ بأدوات المصدر منفصلة |
 
-## التثبيت الآمن
+## تثبيت مصادر الأدوات
 
 من جذر المشروع:
-
-```bash
-python tools/install_asset_tools.py
-```
-
-هذا الأمر ينزّل **المصدر فقط** إلى `ExternalTools/` ولا يثبت حزم Python، ولا ينزّل أوزان AI، ولا يشغّل أي كود من المستودعات الخارجية.
-
-Stable Fast 3D متوقف افتراضيًا. لا تفعّله إلا بعد قراءة وقبول الترخيص الحالي بنفسك:
-
-```bash
-# Windows PowerShell
-$env:ACCEPT_STABILITY_COMMUNITY_LICENSE="1"
-python tools/install_asset_tools.py --include-gated
-```
-
-لا تضع أي Token أو كلمة مرور في المستودع. لا يوجد تنزيل تلقائي لأوزان النماذج.
-
-## مسار العمل
-
-1. **صورة أو صور مرجعية:** استخدم TripoSR أو Shape Studio لصورة مفردة، أو Meshroom لمجموعة صور متعددة لنفس المبنى/المكان.
-2. **Blender:** تنظيف المجسم، تطبيق Transform، إصلاح normals، تقليل polygons، إنشاء UV، وضبط المقاييس.
-3. **Procgen Maps:** توليد blockout للمدينة والشوارع والتضاريس، ثم استبدال العناصر الإجرائية بأصول أنظف.
-4. **Mat-Baker:** خبز Base Color وNormal وRoughness وMetallic وAO وخرائط ORM حسب الحاجة.
-5. **GLB/FBX:** تصدير الأصول إلى مجلد وسيط `generated/environment/`.
-6. **Unreal:** استيراد Static Meshes والخامات، إنشاء Materials، إعداد Nanite عند ملاءمته، وCollision وLODs.
-7. **Seele Scatter Regions:** استخدامه من Unreal Editor لتوزيع الأشجار والعناصر البيئية فقط.
-
-## حدود مهمة
-
-- GitHub Actions لا يوفر تلقائيًا Unreal Editor أو GPU مناسبًا لتشغيل نماذج 3D الثقيلة.
-- استنساخ المصدر لا يعني أن الأداة ثُبّتت أو أن أوزانها نُزّلت أو أن نتيجة Mesh تم توليدها.
-- Meshroom قد يحتاج GPU متوافقًا مع متطلبات AliceVision؛ افحص متطلبات الإصدار على جهاز التشغيل.
-- Stable Fast 3D gated ولا يُستخدم قبل مراجعة الترخيص، صلاحية الوصول، وأي شروط تجارية.
-- Procgen Maps وMat-Baker تحت GPL؛ احتفظ بمصدرهما منفصلًا كأدوات إنتاج ولا تدمج شيفرتهما في ملفات اللعبة دون مراجعة التزامات GPL.
-- Seele Scatter Regions إصدار Beta، وتوليده داخل المحرر وليس أثناء اللعب.
-- لا تُستخدم الأداة لتوليد أو استيراد أسلحة أو ملحقاتها؛ نطاق هذا الربط هو البيئة والخامات والأغراض العامة غير القتالية.
-
-## التحقق
-
 ```bash
 python tools/install_asset_tools.py --list
+python tools/install_asset_tools.py
 ```
+يتم استنساخ المصدر إلى `ExternalTools/` فقط. لا يتم تشغيل أي كود خارجي، ولا تثبيت Python packages، ولا تنزيل أوزان AI تلقائيًا. راجع كل مستودع قبل تثبيت إضافته أو تشغيله.
 
-يعرض حالة كل أداة دون تنزيل أي شيء.
+## خط إنتاج البيئة
+
+1. **التقاط الموقع:** صور متعددة متداخلة للمبنى أو الشارع نفسه → COLMAP أو Meshroom → سحابة نقاط/مجسم أولي.
+2. **توليد أصول منفردة:** صورة مرجعية واحدة → TripoSR أو Shape Studio؛ لا تعتمد على الناتج دون تنظيف هندسي.
+3. **تنظيم المدينة:** Procgen Maps لتخطيط Blockout الشوارع والكتل العمرانية.
+4. **مكتبة القطع:** ModKit كقطع معيارية قابلة لإعادة الاستخدام؛ الوحدات مبنية على شبكة 4m (400 Unreal units)، والجدران ارتفاعها 3m (300 uu). استورد FBX مع Import Normals، Generate Lightmap UVs وAuto Collision حسب الحاجة.
+5. **تنظيف Blender:** تطبيق transforms، ضبط scale، normals، UV، تقليل polygons، فصل المواد، تسمية SM_، ثم تصدير FBX/GLB.
+6. **الخامات:** Open Painter لإنشاء طبقات Base Color / Roughness / Metallic / Normal وBake خرائط AO/Curvature؛ DiffusedTexture لخامات AI على GPU محلي. لا تخلط خرائط AI مع بيانات مرجعية غير مرخصة.
+7. **Unreal:** استيراد Static Meshes، إعداد Materials وCollision وLODs/Nanite بعد فحص الحجم، ثم وضعها في Content/Environment.
+8. **التوزيع:** Seele Scatter Regions ينشئ Village/Farm/Cemetery regions عبر Recipes باستخدام Static Meshes الخاصة بالمشروع. يمكن تكييف الوصفات للكتل العمرانية والديكور. التوليد في المحرر فقط، ثم حفظ المستوى.
+9. **المراجعة:** فحص المقياس، normals، UV seams، texel density، collisions، draw calls، ولقطة داخل Unreal قبل اعتماد الأصل.
+
+## تثبيت Seele حسب إصدار Unreal
+
+- UE 5.8: استخدم v0.1.2 package المطابق أو المصدر الحالي.
+- UE 5.5: استخدم v0.1.0 package المطابق؛ لا تنسخ حزمة 5.8 إلى 5.5.
+- يتطلب Windows/Win64 ومشروع C++.
+- المولد Editor-only؛ لا يوفر runtime procedural generation في الإصدار المذكور.
+- المستودع لا يحتوي على أصول العرض الإنتاجية؛ استخدم Meshes المشروع وModKit.
+
+## حدود الأجهزة والتراخيص
+
+- COLMAP/Meshroom: إعادة البناء تحتاج صورًا واضحة ومتداخلة؛ تسريع CUDA/HIP يعتمد على نسخة البناء والجهاز.
+- DiffusedTexture: يحتاج تنزيل PyTorch/Diffusers ونماذج Stable Diffusion/ControlNet؛ مساحة النماذج عدة GB، وSDXL يستهلك VRAM كبيرة. لا يتم تنزيلها من CI.
+- Open Painter: Blender 5.2 أو أحدث؛ النواة الأساسية مجانية، لكن المساعد السحابي ومكتبات الاشتراك ليست جزءًا من الخطة المجانية.
+- GPL (Open Painter, DiffusedTexture, Procgen Maps, Mat-Baker): احتفظ بها أدوات إنتاج منفصلة ولا تدمج شيفرتها داخل اللعبة دون مراجعة الالتزامات القانونية.
+- ModKit CC0: يحتفظ بملف الترخيص في نسخة المصدر.
+- COLMAP BSD: راجع تراخيص third-party dependencies عند توزيع نسخة مبنية.
+- لا تُضمّن ملفات أوزان أو بيانات ضخمة في Git؛ استخدم تخزينًا محليًا/خارجيًا مع سجل نسخ وترخيص.
+
+## ما تم وما لم يتم
+
+هذا المستودع يضيف كتالوجًا ومثبتًا آمنًا ودليل دمج وخط عمل. استنساخ المصدر لا يعني أن الإضافات ثبتت أو اشتغلت. لا يمكن إنشاء Recipes أو اختبار استيراد Unreal فعليًا دون تشغيل Unreal Editor على Windows. لا تدّعِ اكتمال البيئة أو جودة العرض قبل اختبار المشهد بصريًا.
