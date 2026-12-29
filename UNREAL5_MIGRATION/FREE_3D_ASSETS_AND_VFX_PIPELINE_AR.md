@@ -48,4 +48,4 @@ This is a procedural art blockout kit, not scanned final art. Replace or layer i
 
 ## Current implementation note
 
-The C++ runtime HUD added in this branch is code-only UMG. It displays the active hero, health, magazine/reserve ammo and combat objective. It has not been compiled or visually tested in Unreal Editor in this environment. The Blender script has not yet been executed by Blender here. Do not treat the generated map or art kit as imported until the editor/export workflow has actually run.
+The C++ runtime HUD added in this branch is code-only UMG. It displays the active hero, health, magazine/reserve ammo and combat objective. It has not been compiled or visually tested in Unreal Editor in this environment. The Blender asset workflow has successfully generated editable BLEND files and GLB exports in GitHub Actions. The preview lighting is being refined in a follow-up run. The GLBs have not yet been imported into Unreal, and the combat map script still requires Unreal Editor execution. Do not treat the project as compiled or playable until an Unreal build and PIE test succeed.
