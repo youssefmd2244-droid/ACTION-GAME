@@ -26,7 +26,7 @@ https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331
 ## HUD وأصول البيئة
 - HUD ديناميكي مبدئي مكتوب بـUMG/C++ يعرض البطل الحالي والصحة والذخيرة والهدف.
 - نظام Pickups للصحة والذخيرة، مع فرصة إسقاط عشوائية بعد موت العدو (45% افتراضيًا).
-- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، تم تشغيله بنجاح في GitHub Actions وأنتج ملفات BLEND وGLB ومعاينة PNG.
+- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، تم تشغيله بنجاح وأنتج BLEND وGLB.\n- سكريبت استيراد دفعي لملفات GLB داخل Unreal Editor: `Content/Python/import_cairo_blender_assets.py`.\n- Niagara مفعّل، والسلاح يدعم خانات اختيارية لمؤثرات الفوهة والاصطدام عند تعيين أنظمة Niagara في المحرر.\n- إعادة ظهور البطل بعد موته مضافة بمهلة 3 ثوانٍ.
 - دليل أدوات تحويل الصور إلى 3D ومصادر الأصول المجانية والمؤثرات: `UNREAL5_MIGRATION/FREE_3D_ASSETS_AND_VFX_PIPELINE_AR.md`.
 
 ## الحالة بوضوح
