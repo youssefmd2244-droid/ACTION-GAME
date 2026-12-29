@@ -15,7 +15,8 @@ public class CairoShadows : ModuleRules
             "NavigationSystem",
             "UMG",
             "Slate",
-            "SlateCore"
+            "SlateCore",
+            "Niagara"
         });
     }
 }
