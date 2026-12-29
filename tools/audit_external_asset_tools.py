@@ -20,7 +20,7 @@ for tool_id in sorted(required):
         failures.append(f"{tool_id}: source checkout missing")
         continue
     if tool_id == "epic-blender-tools":
-        candidates = list(path.rglob("send2ue.py"))
+        candidates = [path / "send2ue" / "__init__.py"] if (path / "send2ue" / "__init__.py").is_file() else []
         if not candidates:
             failures.append("epic-blender-tools: Send to Unreal add-on entry point not found")
     elif tool_id == "b2ue":
