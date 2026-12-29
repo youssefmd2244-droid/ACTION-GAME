@@ -4,7 +4,7 @@
 - مشروع Unreal C++ أولي وTPS مع حركة وقفز وكاميرا كتف.
 - يوسف وتوجيت كشخصيتين برمجيتين مع تبديل بينهما وحفظ صحة وذخيرة مستقلة لكل بطل.
 - HealthComponent للصحة والضرر والموت.
-- WeaponComponent لإطلاق Line Trace من منظور اللاعب، ضرر، مخزن 30 واحتياطي 120 وإعادة تعبئة.
+- WeaponComponent لإطلاق Line Trace من منظور اللاعب، ضرر، مخزن 30 واحتياطي 120 وإعادة تعبئة.\n- HUD برمجي مبدئي بـUMG يعرض صحة البطل والذخيرة والهدف الحالي.\n- Pickups للصحة والذخيرة، مع فرصة إسقاط 45% من الأعداء بعد موتهم.
 - Fire/Reload مربوطان بمدخلات لوحة المفاتيح وGamepad.
 - EnemyCharacter مع صحة، وEnemyAIController يطارد اللاعب ويهاجمه عند الاقتراب.
 - هدف مهمة أولي: قتل عدوين، ثم دخول منطقة الاستخراج لإكمال المهمة.
@@ -12,7 +12,7 @@
 - دليل تشغيل المحرر وفحوصات الخريطة: `UNREAL5_MIGRATION/EDITOR_SETUP_AND_TEST_AR.md`.
 
 ## خط Blender
-[تشغيل GitHub Actions الناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367) أنتج Artifact باسم `cairo-shadows-blender-blockouts` يحتوي blockout شارع القاهرة ويوسف وتوجيت بصيغ BLEND وGLB. هذه أصول أولية وليست نماذج بشرية نهائية أو Rig.
+[تشغيل GitHub Actions الناجح](https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331) أنتج Artifact باسم `cairo-shadows-blender-blockouts` يحتوي شارع القاهرة ويوسف وتوجيت ومجموعة ميناء القاهرة بصيغ BLEND وGLB، بالإضافة إلى معاينة PNG. هذه أصول Blockout أولية وليست نماذج بشرية نهائية أو Rig.
 
 ## ما يحتاج تشغيل Unreal Editor
 1. Compile للمشروع في إصدار Unreal متوافق.
@@ -24,7 +24,7 @@
 ## ما لم يتم التحقق منه
 - لم يتم تشغيل Unreal Editor أو Compile لهذا المشروع في بيئة العمل الحالية.
 - سكريبت إنشاء الخريطة موجود في المستودع لكنه لم يُشغّل؛ لذلك لا يوجد ادعاء بوجود ملف UMap محفوظ حتى الآن.
-- ملفات GLB لم تُستورد بعد، وشخصيات يوسف وتوجيت لا تزال تحتاج Skeletal Mesh وRig وAnimation Blueprint حقيقية.
+- ملفات GLB تم توليدها ورفعها كـArtifact، لكنها لم تُستورد بعد داخل Unreal. شخصيات يوسف وتوجيت لا تزال تحتاج Skeletal Mesh وRig وAnimation Blueprint حقيقية.
 - لا توجد رسوم إطلاق/ارتداد أو أنيميشن نهائي أو مهمة مصقولة؛ الـHUD الحالي نسخة أولية برمجية تحتاج اختبارًا بصريًا وتحسينًا.
 - إعدادات Lumen/Nanite مبدئية ويجب فحصها داخل المحرك وعلى الجهاز المستهدف.
 
