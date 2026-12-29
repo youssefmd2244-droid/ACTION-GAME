@@ -13,6 +13,9 @@ class CAIROSHADOWS_API ACS_GameMode : public AGameModeBase
 public:
     ACS_GameMode();
 
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+    virtual void BeginPlay() override;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Mission")
     int32 RequiredKills = 2;
 
@@ -36,4 +39,8 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Mission")
     void CompleteMission();
+
+private:
+    UPROPERTY()
+    TObjectPtr<class AActor> RuntimePrototypeWorld;
 };
