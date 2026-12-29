@@ -55,6 +55,12 @@ jobs:
           set -euo pipefail
           "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" CairoShadowsEditor Linux Development "-Project=$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -WaitMutex -NoHotReloadFromIDE
 
+      - name: Create and save playable Mission01 level
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$GITHUB_WORKSPACE/CAIRO_SHADOWS.uproject" -unattended -nop4 -nosplash -NullRHI "-ExecutePythonScript=$GITHUB_WORKSPACE/Content/Python/setup_cairo_mission_map.py" -log
+
       - name: Editor startup smoke test
         shell: bash
         run: |
