@@ -5,6 +5,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
+#include "Components/CS_HealthComponent.h"
+#include "Components/CS_WeaponComponent.h"
 
 ACS_PlayerCharacter::ACS_PlayerCharacter()
 {
@@ -35,6 +37,8 @@ ACS_PlayerCharacter::ACS_PlayerCharacter()
     FollowCamera->bUsePawnControlRotation = false;
 
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
+    HealthComponent = CreateDefaultSubobject<UCS_HealthComponent>(TEXT("HealthComponent"));
+    WeaponComponent = CreateDefaultSubobject<UCS_WeaponComponent>(TEXT("WeaponComponent"));
 }
 
 void ACS_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -48,6 +52,8 @@ void ACS_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
     PlayerInputComponent->BindAxis("LookUp", this, &APawn::AddControllerPitchInput);
     PlayerInputComponent->BindAction("Jump", IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction("Jump", IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction("Fire", IE_Pressed, this, &ACS_PlayerCharacter::FireWeapon);
+    PlayerInputComponent->BindAction("Reload", IE_Pressed, this, &ACS_PlayerCharacter::ReloadWeapon);
 }
 
 void ACS_PlayerCharacter::MoveForward(float Value)
@@ -76,4 +82,14 @@ void ACS_PlayerCharacter::TurnCamera(float Value)
 void ACS_PlayerCharacter::LookUpCamera(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+void ACS_PlayerCharacter::FireWeapon()
+{
+    if (WeaponComponent) WeaponComponent->Fire();
+}
+
+void ACS_PlayerCharacter::ReloadWeapon()
+{
+    if (WeaponComponent) WeaponComponent->Reload();
 }
