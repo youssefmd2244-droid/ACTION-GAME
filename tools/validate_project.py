@@ -15,6 +15,7 @@ required = [
     "Source/CairoShadows/AI/CS_EnemyCharacter.cpp",
     "Source/CairoShadows/Mission/CS_ExtractionZone.cpp",
     "Content/Python/create_cairo_port_blockout.py",
+    "Content/Python/import_cairo_blender_assets.py",
     "Content/Python/blender/create_cairo_port_art_kit.py",
 ]
 missing = [item for item in required if not (ROOT / item).is_file()]
