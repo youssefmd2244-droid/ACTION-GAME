@@ -1,7 +1,9 @@
 # Free UE5 tools and project integrations
 
 This catalogue separates tools that can be prepared for Cairo Shadows from sample
-projects that are useful references but should not be copied wholesale.
+projects that are useful references but should not be copied wholesale. The current
+project descriptor does not pin an Unreal minor version, so the RoadForge installer
+checks the actual runner's Engine/Build/Build.version before changing project settings.
 
 ## Integrated conditionally: RoadForge
 
