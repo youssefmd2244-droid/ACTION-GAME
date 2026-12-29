@@ -1,0 +1,39 @@
+name: CAIRO SHADOWS - Blender Asset Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unreal5-migration]
+    paths:
+      - "BLENDER_PIPELINE/**"
+      - ".github/workflows/blender-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-blender-assets:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate Cairo street blockout
+        run: |
+          mkdir -p build/blender
+          blender --background --factory-startup --python BLENDER_PIPELINE/create_cairo_blockout.py --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='build/blender/ENV_CairoStreet_Blockout.blend'); bpy.ops.export_scene.gltf(filepath='build/blender/ENV_CairoStreet_Blockout.glb', export_format='GLB')"
+      - name: Generate Yusuf and Togeet blockout
+        run: |
+          blender --background --factory-startup --python BLENDER_PIPELINE/create_hero_duo_blockout.py --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='build/blender/CHR_HeroDuo_Blockout.blend'); bpy.ops.export_scene.gltf(filepath='build/blender/CHR_HeroDuo_Blockout.glb', export_format='GLB')"
+      - name: Upload generated assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: cairo-shadows-blender-blockouts
+          path: build/blender/
+          if-no-files-found: error
+          retention-days: 14
