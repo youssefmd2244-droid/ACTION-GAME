@@ -1,0 +1,96 @@
+name: UE5 Build, Smoke Test and Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_android:
+        description: "Package Android APK after Windows compile and smoke test"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Requires a trusted Windows self-hosted runner with labels:
+# self-hosted, Windows, X64, unreal-engine-5
+# UE_ROOT must point to the installed Unreal Engine root (e.g. C:\\Program Files\\Epic Games\\UE_5.5).
+# Android packaging additionally requires the matching Android SDK/NDK/JDK configured by UE Turnkey.
+jobs:
+  ue5-build-test-package:
+    name: Compile UE5, editor smoke test, optional Android APK
+    runs-on: [self-hosted, Windows, X64, unreal-engine-5]
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Unreal and Visual Studio toolchain
+        shell: pwsh
+        run: |
+          if (-not $env:UE_ROOT) { throw "Set UE_ROOT on this runner to the installed Unreal Engine root." }
+          $build = Join-Path $env:UE_ROOT "Engine\\Build\\BatchFiles\\Build.bat"
+          $editor = Join-Path $env:UE_ROOT "Engine\\Binaries\\Win64\\UnrealEditor.exe"
+          $uat = Join-Path $env:UE_ROOT "Engine\\Build\\BatchFiles\\RunUAT.bat"
+          foreach ($p in @($build, $editor, $uat)) {
+            if (-not (Test-Path $p)) { throw "Required Unreal tool not found: $p" }
+          }
+          $vswhere = "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe"
+          if (-not (Test-Path $vswhere)) { throw "Visual Studio 2022 Build Tools with C++ workload are required." }
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio C++ toolchain was not detected." }
+          Write-Host "UE_ROOT=$env:UE_ROOT"
+          Write-Host "Visual Studio=$vs"
+
+      - name: Validate project descriptor and source checks
+        shell: pwsh
+        run: |
+          python -m json.tool CAIRO_SHADOWS.uproject | Out-Null
+          python tools/validate_project.py
+
+      - name: Compile Unreal Editor target
+        shell: pwsh
+        run: |
+          $project = (Resolve-Path "CAIRO_SHADOWS.uproject").Path
+          $build = Join-Path $env:UE_ROOT "Engine\\Build\\BatchFiles\\Build.bat"
+          & $build CairoShadowsEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "UnrealBuildTool failed with exit code $LASTEXITCODE" }
+
+      - name: Editor startup smoke test
+        shell: pwsh
+        run: |
+          $project = (Resolve-Path "CAIRO_SHADOWS.uproject").Path
+          $editorCmd = Join-Path $env:UE_ROOT "Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe"
+          if (-not (Test-Path $editorCmd)) { throw "UnrealEditor-Cmd.exe not found." }
+          & $editorCmd $project -unattended -nop4 -nosplash -NullRHI -nosound -ExecCmds="Quit" -log
+          if ($LASTEXITCODE -ne 0) { throw "Editor startup smoke test failed with exit code $LASTEXITCODE" }
+
+      - name: Install and verify Android SDK through Turnkey
+        if: ${{ inputs.build_android }}
+        shell: pwsh
+        run: |
+          $uat = Join-Path $env:UE_ROOT "Engine\\Build\\BatchFiles\\RunUAT.bat"
+          & $uat Turnkey -Command=InstallSDK -platform=Android -SdkType=Full -BestAvailable -Unattended -nocompile -nocompileuat
+          if ($LASTEXITCODE -ne 0) { throw "Turnkey Android SDK setup/verification failed. Complete any license prompts on the runner and retry." }
+
+      - name: Package Android Development APK
+        if: ${{ inputs.build_android }}
+        shell: pwsh
+        run: |
+          $project = (Resolve-Path "CAIRO_SHADOWS.uproject").Path
+          $uat = Join-Path $env:UE_ROOT "Engine\\Build\\BatchFiles\\RunUAT.bat"
+          $archive = Join-Path $env:GITHUB_WORKSPACE "Build\\Android"
+          New-Item -ItemType Directory -Force -Path $archive | Out-Null
+          & $uat BuildCookRun "-project=$project" -noP4 -platform=Android -clientconfig=Development -cook -build -stage -pak -archive "-archivedirectory=$archive" -utf8output
+          if ($LASTEXITCODE -ne 0) { throw "Android packaging failed with exit code $LASTEXITCODE" }
+          $apk = Get-ChildItem -Path $archive -Filter *.apk -Recurse
+          if (-not $apk) { throw "Packaging finished but no APK was found in $archive" }
+
+      - name: Upload Android package
+        if: ${{ inputs.build_android && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-UE5-Android-Development
+          path: Build/Android/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
