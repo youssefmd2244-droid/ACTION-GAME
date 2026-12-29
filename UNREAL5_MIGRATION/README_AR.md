@@ -10,20 +10,30 @@
 - المنصة المستهدفة أولًا: Android.
 - بيئة المستخدم: Android browser فقط، دون PC، والميزانية صفر.
 
-## تنبيه مهم
-وجود هذه الوثائق لا يعني أن Unreal Engine أو Unreal Editor يعملان على الهاتف، ولا يعني أن مشروع Unreal قابل للتشغيل الآن. إنشاء مشروع UE5 فعلي وبناء ملفات UAsset وتشغيل المحرر يتطلب بيئة Unreal متوافقة وموارد GPU مناسبة. لا توجد هنا خدمة GPU مجانية مؤكدة.
+## الأدوات الموصولة بمسار المشروع
+- **GitHub**: المصدر الرئيسي للملفات والتاريخ؛ كل إعدادات هذا المسار موجودة في هذا الفرع.
+- **GitHub Codespaces**: مساحة تحرير سحابية لملفات C++ والإعدادات. افتح المستودع من زر Code ثم Codespaces. ملف الإعداد موجود في `.devcontainer/devcontainer.json`. Codespaces لا يحتوي Unreal Editor ولا GPU مضمونًا.
+- **GitHub Actions**: يبني نماذج Blender الأولية تلقائيًا عند تعديل ملفات `BLENDER_PIPELINE/` أو يدويًا من تبويب Actions. الناتج يحفظ كـ Artifact باسم `cairo-shadows-blender-blockouts` لمدة 14 يومًا.
+- **Google Colab**: دفتر جاهز لتشغيل نفس سكريبتات Blender من المتصفح وتنزيل ملفات `.blend` و`.glb`: `BLENDER_PIPELINE/CAIRO_SHADOWS_Blender_Pipeline.ipynb`. افتحه في Colab عبر File > Upload notebook أو من GitHub بعد فتحه في Colab.
 
-## ترتيب العمل
-1. توثيق الأنظمة الحالية ومطابقتها مع مكونات Unreal.
-2. تجهيز هيكل Source/Content المقترح دون نقل أو حذف ملفات Godot.
-3. إعادة كتابة منطق اللعب من GDScript إلى C++ و/أو Blueprints داخل Unreal.
-4. إعادة إنشاء المشاهد والخامات والأنيميشن والأصول داخل Unreal؛ ملفات Godot النصية لا تتحول إلى UAsset تلقائيًا.
-5. اختبار نسخة Windows/Editor في بيئة Unreal مناسبة، ثم إعداد Android.
-6. بحث خيار Pixel Streaming فقط بعد وجود جهاز/سيرفر يشغل Unreal فعليًا.
+## تشغيل Blender تلقائيًا عبر GitHub
+1. افتح تبويب Actions في المستودع.
+2. اختر **CAIRO SHADOWS - Blender Asset Pipeline**.
+3. اضغط **Run workflow** على فرع `unreal5-migration`.
+4. بعد انتهاء التشغيل، افتح المهمة ثم نزّل Artifact باسم `cairo-shadows-blender-blockouts`.
+5. يحتوي على مشهد شارع القاهرة ومشهد يوسف وتوجيت بصيغتي `.blend` و`.glb`.
 
-## ملفات هذه المساحة
-- MIGRATION_MAP_AR.md: خريطة الأنظمة الحالية وخطة إعادة بنائها في Unreal.
-- لا تضع ملفات UAsset أو ملفات ثنائية كبيرة هنا قبل تحديد سياسة Git LFS وحصته.
+يمكن أيضًا تشغيل البناء تلقائيًا عند دفع تعديل إلى ملفات `BLENDER_PIPELINE/`.
 
-## قاعدة الأمان
-لا تدمج هذا الفرع في main ولا تستبدل مشروع Godot. أي قرار دمج مستقبلي يجب أن يكون مقصودًا وبعد مراجعة واختبار.
+## حدود مهمة
+- هذه الأدوات تربط تحرير المصدر وتشغيل Blender headless وإنتاج ملفات أصول أولية؛ لا تشغّل Unreal Editor الرسومي ولا تثبت أن مشروع UE5 كامل أو قابل للبناء.
+- GitHub Actions وColab موارد مؤقتة ولها حدود استخدام؛ توفر GPU في Colab غير مضمون، ولا يحتاج هذا الـblockout إلى GPU.
+- النماذج الحالية blockout هندسي مؤقت وليست نماذج بشرية نهائية أو Rig/Animation.
+- لا يتم دمج هذا الفرع في `main` ولا استبدال مشروع Godot.
+- ملفات UAsset والخرائط النهائية يجب إنشاؤها/استيرادها داخل Unreal Editor.
+
+## ترتيب التطوير
+1. تجهيز أصول Blender أولية قابلة للتنزيل.
+2. بناء مشروع Unreal ومكونات TPS في C++/Blueprints.
+3. استيراد GLB/FBX داخل Unreal Editor وإنشاء المواد والخرائط.
+4. اختبار المحرر والبناء على بيئة Unreal متوافقة قبل إعلان أي نسخة قابلة للعب.
