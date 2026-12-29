@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "project_runtime": "Unreal Engine 5",
+  "policy": {
+    "free_first": true,
+    "paid_services_must_be_optional": true,
+    "never_require_api_keys_for_core_build": true,
+    "third_party_assets_require_license_review": true
+  },
+  "tools": [
+    {
+      "id": "blender",
+      "category": "3d_authoring",
+      "role": "Primary free 3D authoring, rigging, animation, and FBX export pipeline",
+      "status": "integrated",
+      "cost": "free_open_source",
+      "url": "https://www.blender.org/",
+      "notes": "Already used by the repository's Blender generation workflow. Blender is not an Unreal replacement."
+    },
+    {
+      "id": "meshy",
+      "category": "image_to_3d",
+      "role": "Optional hosted image/text-to-3D asset generation",
+      "status": "optional_external",
+      "cost": "limited_free_tier",
+      "url": "https://www.meshy.ai/pricing",
+      "notes": "Free plan currently advertises 100 monthly credits and up to 10 assets; free outputs use CC BY 4.0 and require attribution. Export/download and feature limits apply. Never required by CI."
+    },
+    {
+      "id": "stable_fast_3d",
+      "category": "image_to_3d",
+      "role": "Optional open-source single-image-to-3D reconstruction",
+      "status": "optional_local_gpu",
+      "cost": "open_source_software_model_weights_review_required",
+      "url": "https://github.com/Stability-AI/stable-fast-3d",
+      "notes": "Requires a suitable local Python/PyTorch environment and typically substantial GPU memory. Review the current model and dependency licenses before redistribution or commercial use. Not run in standard CI."
+    },
+    {
+      "id": "triposr",
+      "category": "image_to_3d",
+      "role": "Optional open-source single-image-to-3D reconstruction",
+      "status": "optional_local_gpu",
+      "cost": "open_source",
+      "url": "https://github.com/VAST-AI-Research/TripoSR",
+      "notes": "MIT-licensed code and model according to its repository; still requires local Python/PyTorch and suitable compute. Not run in standard CI."
+    },
+    {
+      "id": "comfyui_wan22",
+      "category": "video_generation",
+      "role": "Optional cinematic reference/trailer generation, not in-game rendering",
+      "status": "optional_local_gpu",
+      "cost": "open_source_model_workflow",
+      "url": "https://github.com/comfyanonymous/ComfyUI_examples/tree/master/wan22",
+      "notes": "Wan 2.2 workflows run through ComfyUI. Model files are large and hardware-intensive; verify each model's license and requirements. No hosted credits or API keys are required for local execution."
+    },
+    {
+      "id": "higgsfield",
+      "category": "video_generation",
+      "role": "Optional hosted video/image generation",
+      "status": "optional_external",
+      "cost": "limited_free_access_no_monthly_credits",
+      "url": "https://higgsfield.ai/pricing",
+      "notes": "Free access is limited; no monthly credit allowance is included and some outputs may be watermarked. Paid features are not required by the project."
+    },
+    {
+      "id": "elevenlabs",
+      "category": "voice_audio",
+      "role": "Optional hosted voice and sound generation",
+      "status": "optional_external",
+      "cost": "limited_free_tier",
+      "url": "https://elevenlabs.io/pricing",
+      "notes": "Free tier currently advertises 10,000 credits/month. Check the plan's commercial-use terms before shipping generated audio in a released game."
+    },
+    {
+      "id": "piper_tts",
+      "category": "voice_audio",
+      "role": "Optional local text-to-speech alternative",
+      "status": "optional_local",
+      "cost": "open_source_engine_voice_license_varies",
+      "url": "https://github.com/OHF-Voice/piper1-gpl",
+      "notes": "Engine is GPL-3.0-or-later. Each voice has its own model card and license; review it separately before redistribution or commercial use. Arabic voice availability/quality must be verified before selection."
+    },
+    {
+      "id": "codex",
+      "category": "coding_assistant",
+      "role": "Optional coding assistant for repository changes",
+      "status": "external_assistant_not_runtime_dependency",
+      "cost": "plan_usage_limits",
+      "url": "https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan",
+      "notes": "Availability and usage limits depend on the ChatGPT plan. Codex Cloud is not included with Free/Go. No assistant is required to build or run the game."
+    },
+    {
+      "id": "claude_code",
+      "category": "coding_assistant",
+      "role": "Optional coding assistant",
+      "status": "external_assistant_not_runtime_dependency",
+      "cost": "paid_plan",
+      "url": "https://claude.com/pricing",
+      "notes": "Claude Code is listed with Pro and higher plans, not the Free plan. It is not required by the repository."
+    },
+    {
+      "id": "unity",
+      "category": "game_engine",
+      "role": "Alternative engine only; not part of Cairo Shadows runtime",
+      "status": "not_integrated_by_design",
+      "cost": "free_personal_subject_to_eligibility",
+      "url": "https://unity.com/products/unity-personal",
+      "notes": "Unity Personal has eligibility thresholds, but adding Unity would duplicate the engine and split project content. Unreal Engine 5 remains authoritative."
+    }
+  ]
+}
