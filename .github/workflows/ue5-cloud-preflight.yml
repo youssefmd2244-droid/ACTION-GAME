@@ -52,6 +52,11 @@ jobs:
           grep -q "RefreshVisualAnimation" Source/CairoShadows/Characters/CS_PlayerCharacter.cpp
           grep -q "RefreshVisualAnimation" Source/CairoShadows/AI/CS_EnemyCharacter.cpp
 
+      - name: Fetch selected Blender-to-Unreal tool sources
+        run: |
+          python tools/install_asset_tools.py --tool epic-blender-tools --tool b2ue
+          python tools/audit_external_asset_tools.py
+
       - name: Generate Blender hero and environment assets
         run: |
           PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python BLENDER_PIPELINE/create_hero_duo_rigged.py
