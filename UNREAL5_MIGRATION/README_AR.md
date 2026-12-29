@@ -1,26 +1,26 @@
-# مساحة ترحيل CAIRO SHADOWS إلى Unreal Engine 5
+# CAIRO SHADOWS — Unreal Engine 5
 
-هذه مساحة الترحيل فقط. ملفات Godot الأصلية محفوظة في `main` ولا يتم حذفها أو استبدالها.
+فرع الترحيل: `unreal5-migration`. ملفات Godot الأصلية محفوظة في `main`.
 
-## الحالة
-- الفرع: `unreal5-migration`.
-- منظور اللعب: Third Person TPS.
-- الأبطال: يوسف وتوجيت.
-- الهدف: أعلى جودة بصرية ممكنة؛ لا توجد تنازلات جودة تلقائية.
-- Codespaces لتحرير المصدر، وGitHub Actions/Colab لتشغيل Blender. هذه الأدوات لا تشغّل Unreal Editor.
+## الأنظمة الموجودة في المصدر
+- Third Person TPS مع حركة وكاميرا كتف.
+- يوسف وتوجيت مع حفظ الصحة والذخيرة لكل بطل عند التبديل.
+- HealthComponent وWeaponComponent (Line Trace، ضرر، ذخيرة، Reload).
+- EnemyCharacter وEnemyAIController (مطاردة ثم هجوم قريب).
+- إعدادات أولية لـLumen وNanite وVirtual Shadow Maps.
 
-## ما تمت إضافته
-- مشروع Unreal C++ أولي وحركة TPS وتبديل يوسف/توجيت.
-- HealthComponent وWeaponComponent (Line Trace/ضرر/ذخيرة/Reload).
-- Fire/Reload على لوحة المفاتيح وGamepad.
-- EnemyCharacter وEnemyAIController لملاحقة اللاعب عبر NavMesh.
-- خط Blender سبق أن أنتج Artifact باسم `cairo-shadows-blender-blockouts`:
-  https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
-- دليل استيراد الأصول وتخطيط العالم: `ASSET_IMPORT_AND_WORLD_AR.md`.
-- قائمة تحقق الخريطة: `PLAYABLE_MAP_CHECKLIST_AR.md`.
+## أول خريطة
+سكريبت إنشاء Blockout موجود في:
+`Content/Python/create_cairo_port_blockout.py`
 
-## ما يحتاج Unreal Editor
-- استيراد GLB وإنشاء Materials وربط Skeletal Mesh/Rig/Animations.
-- إنشاء خريطة UMap فعلية مع PlayerStart وCollision وNavMesh.
-- إعداد HUD والأنيميشن، ثم Compile وPlay-in-Editor.
-- لم يتم حتى الآن فتح Unreal Editor أو Compile أو اختبار اللعب؛ لا تعتبر النسخة قابلة للعب قبل هذه الاختبارات.
+دليل تشغيله وفحص الخريطة:
+`UNREAL5_MIGRATION/EDITOR_SETUP_AND_TEST_AR.md`
+
+دليل استيراد أصول Blender:
+`UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`
+
+Artifact أصول Blender:
+https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
+
+## الحالة بوضوح
+السكريبت لم يُشغّل داخل Unreal Editor، ولم يتم Compile أو Play In Editor. بالتالي لا يوجد UMap مؤكد أو نسخة قابلة للعب بعد. Codespaces لا يشغّل Unreal Editor الرسومي ولا يوفر GPU مضمونًا. يلزم محرر Unreal على جهاز متوافق لتأكيد البناء والاستيراد والاختبار.
