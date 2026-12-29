@@ -1,0 +1,84 @@
+name: Deploy private WAN 2.2 MCP Space
+
+on:
+  push:
+    branches: [feature/wan22-comfy-cloud-mcp]
+    paths:
+      - 'hf-space/wan22-mcp/**'
+      - '.github/workflows/deploy-wan22-mcp-space.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/wan22-comfy-cloud-mcp
+
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade "huggingface_hub>=0.34,<2"
+
+      - name: Create or update private Space
+        env:
+          HF_DEPLOY_TOKEN: ${{ secrets.HF_DEPLOY_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          deploy_token = os.environ.get("HF_DEPLOY_TOKEN", "").strip()
+          runtime_token = os.environ.get("HF_TOKEN", "").strip()
+          if not deploy_token or not runtime_token:
+              missing = []
+              if not deploy_token:
+                  missing.append("HF_DEPLOY_TOKEN (write access to create/update a Space)")
+              if not runtime_token:
+                  missing.append("HF_TOKEN (read access to the upstream WAN 2.2 Space)")
+              message = "SKIPPED: add GitHub Actions secrets " + " and ".join(missing) + "."
+              print(message)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("## WAN 2.2 MCP deployment skipped\\n\\n" + message + "\\n")
+              raise SystemExit(0)
+
+          api = HfApi(token=deploy_token)
+          identity = api.whoami()
+          configured_space_id = os.environ.get("HF_SPACE_ID", "").strip()
+          space_id = configured_space_id or f"{identity['name']}/action-game-wan22-mcp"
+
+          if configured_space_id:
+              api.repo_info(repo_id=space_id, repo_type="space")
+          else:
+              api.create_repo(
+                  repo_id=space_id,
+                  repo_type="space",
+                  space_sdk="gradio",
+                  private=True,
+                  exist_ok=True,
+              )
+
+          api.add_space_secret(repo_id=space_id, key="HF_TOKEN", value=runtime_token)
+          api.upload_folder(
+              folder_path="hf-space/wan22-mcp",
+              repo_id=space_id,
+              repo_type="space",
+              commit_message="Deploy private ACTION-GAME WAN 2.2 MCP gateway",
+          )
+
+          owner, space_name = space_id.split("/", 1)
+          endpoint = f"https://{owner}-{space_name}.hf.space/gradio_api/mcp/"
+          print(f"SPACE_ID={space_id}")
+          print(f"MCP_ENDPOINT={endpoint}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Private WAN 2.2 MCP Space\\n")
+              summary.write(f"- Space: https://huggingface.co/spaces/{space_id}\\n")
+              summary.write(f"- MCP endpoint: {endpoint}\\n")
+              summary.write("- Visibility: private\\n")
+          PY

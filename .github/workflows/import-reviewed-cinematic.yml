@@ -1,0 +1,71 @@
+name: Import reviewed WAN cinematic into Godot
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_path:
+        description: Repository path to the reviewed WAN MP4
+        required: true
+        default: assets/wan22/characters/youssef/generated/youssef_wan22.mp4
+        type: string
+      scene_id:
+        description: Stable scene key (lowercase, numbers, underscore)
+        required: true
+        default: youssef_intro
+        type: string
+      character:
+        description: Character in the clip
+        required: true
+        type: choice
+        options: [youssef, togit]
+      approve:
+        description: Confirm you watched the entire clip and approve identity, motion and artifacts
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cinematic-import
+  cancel-in-progress: false
+
+jobs:
+  import-reviewed-clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout project branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/wan22-comfy-cloud-mcp
+          persist-credentials: true
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Require explicit visual approval and import
+        env:
+          INPUT_PATH: ${{ inputs.candidate_path }}
+          SCENE_ID: ${{ inputs.scene_id }}
+          CHARACTER: ${{ inputs.character }}
+          APPROVE: ${{ inputs.approve }}
+        run: |
+          if [ "$APPROVE" != "true" ]; then
+            echo "Import blocked. Watch the full MP4 first, then rerun with approve=true."
+            exit 1
+          fi
+          python tools/import_cinematic.py --input "$INPUT_PATH" --scene-id "$SCENE_ID" --character "$CHARACTER" --approve
+          python tools/import_cinematic.py --check-only
+
+      - name: Commit approved Godot cinematic
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/wan22/cinematics/approved assets/wan22/cinematics/approved_manifest.json
+          git diff --cached --quiet && { echo "No approved cinematic changes found."; exit 1; }
+          git commit -m "Import reviewed WAN cinematic for Godot"
+          git push origin HEAD:feature/wan22-comfy-cloud-mcp

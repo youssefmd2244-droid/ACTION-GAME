@@ -1,6 +1,17 @@
 name: Android Debug APK
 
 on:
+  push:
+    branches: [feature/wan22-comfy-cloud-mcp]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - 'tools/**.py'
+      - 'assets/wan22/**'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-debug-apk.yml'
   pull_request:
     branches: [main]
     paths:

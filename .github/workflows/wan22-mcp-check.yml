@@ -1,0 +1,50 @@
+name: WAN 2.2 MCP bridge validation
+
+on:
+  push:
+    branches: [main, feature/wan22-comfy-cloud-mcp]
+    paths:
+      - 'tools/wan22_mcp_server.py'
+      - 'tools/requirements-wan22-mcp.txt'
+      - '.codex/config.toml'
+      - '.github/workflows/wan22-mcp-check.yml'
+      - 'hf-space/wan22-mcp/**'
+      - 'tools/import_cinematic.py'
+      - 'scripts/cinematic_director.gd'
+      - 'assets/wan22/cinematics/**'
+      - 'project.godot'
+  pull_request:
+    paths:
+      - 'tools/wan22_mcp_server.py'
+      - 'tools/requirements-wan22-mcp.txt'
+      - '.codex/config.toml'
+      - '.github/workflows/wan22-mcp-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install MCP bridge dependencies
+        run: python -m pip install -r tools/requirements-wan22-mcp.txt
+
+      - name: Compile MCP apps and cinematic importer
+        run: python -m py_compile tools/wan22_mcp_server.py tools/import_cinematic.py hf-space/wan22-mcp/app.py
+
+      - name: Validate cinematic manifest
+        run: python tools/import_cinematic.py --check-only
+
+      - name: Verify imports
+        run: python -c "from mcp.server.fastmcp import FastMCP; from gradio_client import Client; print('WAN 2.2 MCP bridge imports OK')"
