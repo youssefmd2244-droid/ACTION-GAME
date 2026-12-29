@@ -5,12 +5,19 @@
 
 class UCS_HealthComponent;
 class ACS_Pickup;
+class UStaticMeshComponent;
 UCLASS()
 class CAIROSHADOWS_API ACS_EnemyCharacter : public ACharacter
 {
     GENERATED_BODY()
 public:
     ACS_EnemyCharacter();
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
+    TObjectPtr<UStaticMeshComponent> BodyVisual;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual")
+    TObjectPtr<UStaticMeshComponent> HeadVisual;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
     TObjectPtr<UCS_HealthComponent> HealthComponent;
