@@ -36,6 +36,8 @@ def finish(obj, name, mat, bevel=0.0):
     obj.name = name
     if mat: obj.data.materials.append(mat)
     if bevel:
+        if hasattr(obj.data, "use_auto_smooth"):
+            obj.data.use_auto_smooth = True
         mod = obj.modifiers.new("Worn_Edges", "BEVEL")
         mod.width = bevel
         mod.segments = 2
@@ -142,12 +144,10 @@ if background:
     background.inputs["Strength"].default_value = 0.45
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE"
-scene.eevee.use_gtao = True
-scene.eevee.gtao_distance = 3.0
-scene.eevee.gtao_factor = 1.25
-scene.eevee.use_soft_shadows = True
-scene.cycles.samples = 64
+scene.render.engine = "CYCLES"
+scene.cycles.device = "CPU"
+scene.cycles.samples = 16
+scene.view_settings.view_transform = "Standard"
 scene.render.resolution_x = 960
 scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100
@@ -156,9 +156,9 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(out_dir, "CAIRO_PORT_KIT_PREVIEW.png")
 scene.render.image_settings.color_mode = "RGBA"
 
-# Render a fast lit preview, then save the editable source with cinematic Cycles settings.
+# Render a CPU-lit preview in headless CI, then save the editable source with higher-quality Cycles settings.
 bpy.ops.render.render(write_still=True)
-scene.render.engine = "CYCLES"
+scene.cycles.samples = 64
 blend_path = os.path.join(out_dir, "CAIRO_SHADOWS_Cairo_Port_Kit.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 bpy.ops.object.select_all(action="DESELECT")
