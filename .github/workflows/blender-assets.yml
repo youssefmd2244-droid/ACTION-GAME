@@ -3,7 +3,7 @@ name: CAIRO SHADOWS - Blender Rigged Asset Pipeline
 on:
   workflow_dispatch:
   push:
-    branches: [unreal-engine-5-production]
+    branches: [main, unreal-engine-5-production]
     paths:
       - "BLENDER_PIPELINE/**"
       - "Content/Python/blender/**"
@@ -33,8 +33,10 @@ jobs:
           blender --background --factory-startup --python BLENDER_PIPELINE/create_hero_duo_rigged.py
           test -s "$CAIRO_ASSET_OUT/CHR_Youssef_Rigged.fbx"
           test -s "$CAIRO_ASSET_OUT/CHR_Togeet_Rigged.fbx"
+          test -s "$CAIRO_ASSET_OUT/CHR_Enemy_Rigged.fbx"
           test -s "$CAIRO_ASSET_OUT/CHR_Youssef_Rigged.blend"
           test -s "$CAIRO_ASSET_OUT/CHR_Togeet_Rigged.blend"
+          test -s "$CAIRO_ASSET_OUT/CHR_Enemy_Rigged.blend"
       - name: Generate Cairo street blockout
         run: |
           mkdir -p build/blender/environment
