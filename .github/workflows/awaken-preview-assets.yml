@@ -1,0 +1,45 @@
+name: Awaken Preview Asset Pack
+
+on:
+  workflow_run:
+    workflows: ["Free UE5 Cloud Preflight"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package-awaken-assets:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download generated character assets
+        uses: actions/download-artifact@v4
+        with:
+          name: CairoShadows-Free-Cloud-Preflight-Assets
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: Build/GeneratedAssets
+
+      - name: Package FBX assets for Awaken import
+        run: |
+          python3 tools/package_awaken_asset_pack.py \
+            --input Build/GeneratedAssets \
+            --output Build/Awaken/CairoShadows-Awaken-Assets.zip
+          unzip -l Build/Awaken/CairoShadows-Awaken-Assets.zip
+
+      - name: Upload Awaken import bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: CairoShadows-Awaken-Preview-Assets
+          path: Build/Awaken/CairoShadows-Awaken-Assets.zip
+          if-no-files-found: error
+          retention-days: 7

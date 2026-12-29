@@ -42,8 +42,8 @@ jobs:
       - name: Run project source validation
         run: python tools/validate_project.py
 
-      - name: Test optional third-party tool preparation
-        run: python -m unittest discover -s tests -p 'test_prepare_roadforge.py' -v
+      - name: Test project asset packaging and optional third-party tool preparation
+        run: python -m unittest discover -s tests -v
 
       - name: Verify UE5 integration files
         run: |
