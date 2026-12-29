@@ -23,8 +23,8 @@ jobs:
           python-version: "3.11"
       - name: Validate Unreal project JSON
         run: python -m json.tool CAIRO_SHADOWS.uproject > /dev/null
-      - name: Validate Editor Python scripts
-        run: python -m py_compile Content/Python/*.py
+      - name: Validate all Editor Python scripts and project integration
+        run: python tools/validate_project.py
       - name: Verify core gameplay files exist
         run: |
           test -f Source/CairoShadows/Components/CS_HealthComponent.cpp
