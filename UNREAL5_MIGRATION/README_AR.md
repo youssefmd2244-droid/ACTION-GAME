@@ -21,11 +21,11 @@
 `UNREAL5_MIGRATION/ASSET_IMPORT_AND_WORLD_AR.md`
 
 Artifact أصول Blender:
-https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52462470367
+https://github.com/youssefmd2244-droid/ACTION-GAME/actions/runs/52465191331
 
 ## HUD وأصول البيئة
-- HUD ديناميكي مبدئي مكتوب بـUMG/C++ يعرض البطل الحالي والصحة والذخيرة والهدف.
-- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، ويصدر ملف BLEND وGLB عند تشغيله في Blender.
+- HUD ديناميكي مبدئي مكتوب بـUMG/C++ يعرض البطل الحالي والصحة والذخيرة والهدف.\n- نظام Pickups للصحة والذخيرة، مع فرصة إسقاط عشوائية بعد موت العدو (45% افتراضيًا).
+- مولّد Blender إجرائي لأصول ميناء القاهرة: `Content/Python/blender/create_cairo_port_art_kit.py`، تم تشغيله بنجاح في GitHub Actions وأنتج ملفات BLEND وGLB ومعاينة PNG.
 - دليل أدوات تحويل الصور إلى 3D ومصادر الأصول المجانية والمؤثرات: `UNREAL5_MIGRATION/FREE_3D_ASSETS_AND_VFX_PIPELINE_AR.md`.
 
 ## الحالة بوضوح
