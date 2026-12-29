@@ -114,7 +114,7 @@ uniform vec3 amber_reflection : source_color = vec3(0.52, 0.20, 0.065);
 uniform float ripple_speed = 1.0;
 void fragment() {
     vec2 p = UV - vec2(0.5);
-    float edge = smoothstep(0.50, 0.30, length(p * vec2(1.0, 0.72)));
+    float edge = 1.0 - smoothstep(0.30, 0.50, length(p * vec2(1.0, 0.72)));
     float rings = sin(length(p) * 115.0 - TIME * 2.4 * ripple_speed);
     float ripple = 0.5 + 0.5 * rings;
     float neon = smoothstep(0.72, 0.98, sin(UV.x * 17.0 + UV.y * 5.0 + TIME * 0.08));
@@ -175,11 +175,11 @@ func _visit_surfaces(node: Node, asphalt: Material, concrete: Material, glass: M
     if node is MeshInstance3D:
         var mesh_node := node as MeshInstance3D
         var n := mesh_node.name.to_lower()
-        if mesh_node.mesh is PlaneMesh and (n.contains("floor") or n.contains("road")):
+        if mesh_node.mesh is PlaneMesh and not n.contains("water") and not n.contains("puddle"):
             mesh_node.material_override = asphalt
         elif n.begins_with("shopwindow") or n.begins_with("window_"):
             mesh_node.material_override = glass
-        elif n.contains("sidewalk") or n.contains("kerb") or n.contains("concrete") or n.contains("facade") or n.contains("cafefloor") or n.contains("cafewall"):
+        elif n.contains("sidewalk") or n.contains("kerb") or n.contains("concrete") or n.contains("facade") or n.contains("cafefloor") or n.contains("wall"):
             mesh_node.material_override = concrete
     for child in node.get_children():
         _visit_surfaces(child, asphalt, concrete, glass)
