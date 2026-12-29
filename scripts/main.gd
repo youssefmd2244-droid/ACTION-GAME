@@ -381,6 +381,7 @@ func _switch_hero() -> void:
 	if next_collision:
 		next_collision.set_deferred("disabled", false)
 	player = next_player
+	_sync_active_hero_talking()
 	camera_pivot.reparent(player)
 	_update_hud()
 
@@ -550,6 +551,7 @@ func _build_hud() -> void:
 	voice_player = AudioStreamPlayer.new()
 	voice_player.name = "DialogueVoicePlayer"
 	voice_player.bus = "Master"
+	voice_player.finished.connect(_on_dialogue_voice_finished)
 	add_child(voice_player)
 
 	next_dialogue_button = Button.new()
@@ -893,9 +895,40 @@ func _load_voice_manifest() -> void:
 	if parsed is Dictionary:
 		voice_manifest = parsed
 
+func _active_hero_model() -> Node3D:
+	if not is_instance_valid(player):
+		return null
+	var model_name := "Youssef_Reference_Model" if player == hero_youssef else "Togeet_Reference_Model"
+	return player.get_node_or_null(model_name) as Node3D
+
+func _stop_hero_talking(hero: Node3D) -> void:
+	if is_instance_valid(hero):
+		HERO_MODELS.stop_talking(hero)
+
+func _sync_active_hero_talking() -> void:
+	# Transfer the speaking cue if the player switches characters mid-line.
+	for actor in [hero_youssef, hero_togeet]:
+		if not is_instance_valid(actor):
+			continue
+		var model_name := "Youssef_Reference_Model" if actor == hero_youssef else "Togeet_Reference_Model"
+		_stop_hero_talking(actor.get_node_or_null(model_name) as Node3D)
+	if is_instance_valid(voice_player) and voice_player.playing:
+		var active_model := _active_hero_model()
+		if active_model != null:
+			HERO_MODELS.play_talking(active_model)
+
+func _on_dialogue_voice_finished() -> void:
+	for actor in [hero_youssef, hero_togeet]:
+		if not is_instance_valid(actor):
+			continue
+		var model_name := "Youssef_Reference_Model" if actor == hero_youssef else "Togeet_Reference_Model"
+		_stop_hero_talking(actor.get_node_or_null(model_name) as Node3D)
+
 func _play_current_dialogue_voice() -> void:
 	if not is_instance_valid(voice_player):
 		return
+	# stop() does not emit finished, so explicitly reset both models first.
+	_on_dialogue_voice_finished()
 	voice_player.stop()
 	var locale_voices: Dictionary = voice_manifest.get(current_locale, {})
 	var line_key := str(dialogue_index % max(1, _current_dialogue_count()))
@@ -909,6 +942,9 @@ func _play_current_dialogue_voice() -> void:
 	if stream != null:
 		voice_player.stream = stream
 		voice_player.play()
+		var active_model := _active_hero_model()
+		if active_model != null:
+			HERO_MODELS.play_talking(active_model)
 
 func _current_dialogue_count() -> int:
 	var lines: Dictionary = locale_data.get("dialogue", {})

@@ -174,6 +174,42 @@ static func _add_rig_and_animations(root: Node3D) -> void:
 		library.add_animation(clip_name, anim)
 	player.add_animation_library("", library)
 
+
+static func _add_talk_animation(root: Node3D, mouth: MeshInstance3D) -> void:
+	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if player == null:
+		return
+	var animation := Animation.new()
+	animation.length = 0.42
+	animation.loop_mode = Animation.LOOP_LINEAR
+	var track := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, NodePath("SpeechMouth:scale"))
+	animation.track_insert_key(track, 0.0, Vector3(1.0, 0.35, 1.0))
+	animation.track_insert_key(track, 0.12, Vector3(1.0, 1.0, 1.0))
+	animation.track_insert_key(track, 0.24, Vector3(1.0, 0.45, 1.0))
+	animation.track_insert_key(track, 0.36, Vector3(1.0, 0.9, 1.0))
+	animation.track_insert_key(track, 0.42, Vector3(1.0, 0.35, 1.0))
+	var library := player.get_animation_library("")
+	if library == null:
+		library = AnimationLibrary.new()
+		player.add_animation_library("", library)
+	if library.has_animation("talk"):
+		library.remove_animation("talk")
+	library.add_animation("talk", animation)
+
+static func stop_talking(root: Node3D) -> void:
+	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if player != null and player.current_animation == "talk":
+		player.stop()
+		var mouth := root.get_node_or_null("SpeechMouth") as Node3D
+		if mouth != null:
+			mouth.scale = Vector3(1.0, 0.35, 1.0)
+
+static func play_talking(root: Node3D) -> void:
+	var player := root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if player != null and player.has_animation("talk"):
+		player.play("talk")
+
 static func play_animation(root: Node3D, animation_name: String) -> void:
 	var player := root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player == null or not player.has_animation(animation_name):
@@ -254,6 +290,8 @@ static func build_youssef() -> Node3D:
 	# Neck, face and recognizable curly black hair.
 	_capsule(root, "Youssef_Neck", Vector3(0, 1.55, 0), 0.105, 0.22, skin)
 	_sphere(root, "Youssef_Face", Vector3(0, 1.72, -0.005), Vector3(0.39, 0.48, 0.32), skin)
+	var speech_mouth := _sphere(root, "SpeechMouth", Vector3(0, 1.625, -0.17), Vector3(0.13, 0.025, 0.025), _mat(Color(0.12, 0.035, 0.03)))
+	_add_talk_animation(root, speech_mouth)
 	_sphere(root, "Youssef_Hair_Base", Vector3(0, 1.91, 0.015), Vector3(0.43, 0.28, 0.36), hair)
 	for i in range(11):
 		var angle := TAU * float(i) / 11.0
@@ -309,6 +347,9 @@ static func build_togeet() -> Node3D:
 	_sphere(root, "Togeet_Head_Under_Mask", Vector3(0, 1.72, 0), Vector3(0.4, 0.49, 0.34), black)
 	# Pale knitted balaclava; crosswise strands suggest the crochet texture.
 	_sphere(root, "Togeet_Knitted_Mask", Vector3(0, 1.73, -0.025), Vector3(0.42, 0.5, 0.36), knit, "togeet_mask")
+	# The knitted lower mask subtly flexes during dialogue; no exposed mouth is added.
+	var speech_mouth := _box(root, "SpeechMouth", Vector3(0, 1.59, -0.218), Vector3(0.16, 0.018, 0.012), _mat(Color(0.66, 0.63, 0.57)))
+	_add_talk_animation(root, speech_mouth)
 	_box(root, "Togeet_Eye_Slit", Vector3(0, 1.79, -0.205), Vector3(0.3, 0.075, 0.025), eye_dark)
 	for row in range(5):
 		var y := 1.57 + float(row) * 0.065
