@@ -12,7 +12,10 @@ public class CairoShadows : ModuleRules
             "Engine",
             "InputCore",
             "AIModule",
-            "NavigationSystem"
+            "NavigationSystem",
+            "UMG",
+            "Slate",
+            "SlateCore"
         });
     }
 }
