@@ -1,0 +1,113 @@
+{
+  "schema_version": 2,
+  "project": "CAIRO SHADOWS",
+  "branch": "unreal5-migration",
+  "scope": "environment art, architecture, terrain, non-weapon props, photogrammetry, PBR texturing and editor-side environment placement only",
+  "tools": [
+    {
+      "id": "triposr",
+      "name": "TripoSR",
+      "repository": "https://github.com/VAST-AI-Research/TripoSR.git",
+      "license": "MIT",
+      "status": "source_clone_enabled",
+      "purpose": "single-image draft meshes for buildings and non-weapon environment props",
+      "notes": "Model weights are separate; GPU recommended, CPU slow; cleanup and retopology required."
+    },
+    {
+      "id": "shape-studio",
+      "name": "Senacula Shape Studio",
+      "repository": "https://github.com/senacula/senacula-shapestudio.git",
+      "license": "Apache-2.0 project; individual model licenses separate",
+      "status": "source_clone_enabled",
+      "purpose": "local image-to-3D workflow and GLB/OBJ handoff",
+      "notes": "Hardware and model-family requirements vary; TRELLIS tier requires compatible NVIDIA GPU."
+    },
+    {
+      "id": "meshroom",
+      "name": "Meshroom / AliceVision",
+      "repository": "https://github.com/alicevision/Meshroom.git",
+      "license": "MPL-2.0",
+      "status": "source_clone_enabled",
+      "purpose": "photogrammetry from multiple photographs of environment buildings and surfaces",
+      "notes": "Requires AliceVision runtime and suitable hardware; source clone is not a complete installation."
+    },
+    {
+      "id": "stable-fast-3d",
+      "name": "Stable Fast 3D",
+      "repository": "https://github.com/Stability-AI/stable-fast-3d.git",
+      "license": "Stability AI Community License; gated model access",
+      "status": "manual_license_gate",
+      "purpose": "optional textured UV mesh generation for environment assets",
+      "notes": "Not downloaded automatically; review and accept current model license and commercial terms first."
+    },
+    {
+      "id": "procgen-maps",
+      "name": "Procgen Maps",
+      "repository": "https://github.com/Beneking102/bene-proggen-maps.git",
+      "license": "GPL-3.0-or-later",
+      "status": "source_clone_enabled",
+      "purpose": "procedural city blocks, streets, terrain and environment layout",
+      "notes": "Blender 4.2+; keep tool source separate and review GPL obligations."
+    },
+    {
+      "id": "seele-scatter-regions",
+      "name": "Seele Scatter Regions",
+      "repository": "https://github.com/SeeleAI/seele-scatter-regions.git",
+      "license": "MIT for GitHub source; Fab packages use Fab license",
+      "status": "source_clone_enabled",
+      "purpose": "editor-side placement of project-owned environment meshes in Unreal",
+      "notes": "UE 5.8 source branch; UE 5.5 requires its matching v0.1.0 release/package. v0.1.2 is beta, Windows/Win64, editor-only generation, not runtime."
+    },
+    {
+      "id": "mat-baker",
+      "name": "Mat-Baker",
+      "repository": "https://github.com/SANJAYA3D/Mat-Baker.git",
+      "license": "GPL-3.0-or-later (verify upstream before use)",
+      "status": "source_clone_enabled",
+      "purpose": "bake Blender procedural materials into texture maps",
+      "notes": "Keep tool separate; Blender version compatibility should be checked against upstream."
+    },
+    {
+      "id": "modkit",
+      "name": "ModKit Modular Building Kit",
+      "repository": "https://github.com/JaronKBragg7337/asset-pack-ue-threejs-blender-unity.git",
+      "license": "CC0 1.0 Universal",
+      "status": "source_clone_enabled",
+      "purpose": "38 modular building and environment prop meshes for Blender and Unreal",
+      "notes": "Includes FBX, GLB and Blender assets. Preserve upstream license/attribution file; inspect assets before production use."
+    },
+    {
+      "id": "open-painter",
+      "name": "Open Painter",
+      "repository": "https://github.com/caspianmoon/open_painter.git",
+      "license": "GPL-3.0-or-later",
+      "status": "source_clone_enabled",
+      "purpose": "non-destructive PBR texture layers, masks, mesh-map baking and Unreal texture export",
+      "notes": "Blender 5.2+; offline core is free. Hosted assistant/material libraries may require paid plans."
+    },
+    {
+      "id": "diffused-texture",
+      "name": "DiffusedTexture Blender Add-on",
+      "repository": "https://github.com/FrederikHasecke/diffused-texture-addon.git",
+      "license": "GPL-3.0-or-later",
+      "status": "source_clone_enabled",
+      "purpose": "geometry-aware AI texture generation and UV projection",
+      "notes": "Blender 4.2+; NVIDIA CUDA recommended, AMD ROCm on Linux; CPU is very slow. Requires substantial local model/dependency downloads and disk."
+    },
+    {
+      "id": "colmap",
+      "name": "COLMAP",
+      "repository": "https://github.com/colmap/colmap.git",
+      "license": "BSD 3-Clause (third-party dependencies have separate licenses)",
+      "status": "source_clone_enabled",
+      "purpose": "structure-from-motion and multi-view stereo reconstruction from photos",
+      "notes": "Use prebuilt binaries or build separately; CUDA/HIP acceleration requires appropriate build and hardware."
+    }
+  ],
+  "excluded_from_automatic_install": [
+    {
+      "name": "Stable Fast 3D model weights",
+      "reason": "Gated license and model access; repository source alone does not include weights."
+    }
+  ]
+}

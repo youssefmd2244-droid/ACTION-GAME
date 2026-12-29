@@ -112,6 +112,10 @@ func _ready() -> void:
 	cairo_district.name = "CairoDowntownDistrict"
 	cairo_district.set_script(load("res://scripts/cairo_district_builder.gd"))
 	add_child(cairo_district)
+	var high_detail_city := Node3D.new()
+	high_detail_city.name = "CairoHighDetailPass"
+	high_detail_city.set_script(load("res://scripts/cairo_high_detail_pass.gd"))
+	add_child(high_detail_city)
 	_register_world_pickups()
 	_build_player()
 	var cinematic_pass := Node3D.new()
@@ -120,9 +124,10 @@ func _ready() -> void:
 	var sahara_pass := Node3D.new()
 	sahara_pass.set_script(load("res://scripts/sahara_world_pass.gd"))
 	add_child(sahara_pass)
-	var rainy_material_pass := Node3D.new()
-	rainy_material_pass.set_script(load("res://scripts/rainy_street_material_upgrade.gd"))
-	add_child(rainy_material_pass)
+	var visual_quality := Node.new()
+	visual_quality.name = "HighEndVisualQuality"
+	visual_quality.set_script(load("res://scripts/high_end_visual_quality.gd"))
+	add_child(visual_quality)
 	_build_enemies()
 	_build_hud()
 	_apply_language()
