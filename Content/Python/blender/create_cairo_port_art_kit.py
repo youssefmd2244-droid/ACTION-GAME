@@ -127,15 +127,18 @@ key.rotation_euler = (Vector((0,0,0))-key.location).to_track_quat("-Z","Y").to_e
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 32
-scene.render.resolution_x = 1600
-scene.render.resolution_y = 900
+scene.render.resolution_x = 960
+scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100
+scene.cycles.samples = 16
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(out_dir, "CAIRO_PORT_KIT_PREVIEW.png")
+scene.render.image_settings.color_mode = "RGBA"
 
 # Save editable source and export modular meshes as GLB.
 blend_path = os.path.join(out_dir, "CAIRO_SHADOWS_Cairo_Port_Kit.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
 for obj in kit.objects:
     obj.select_set(True)
