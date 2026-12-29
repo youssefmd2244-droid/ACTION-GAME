@@ -48,6 +48,11 @@ jobs:
           python -m json.tool CAIRO_SHADOWS.uproject | Out-Null
           python tools/validate_project.py
 
+      - name: Prepare optional RoadForge city generator (UE 5.7 only)
+        shell: pwsh
+        run: |
+          python tools/prepare_roadforge.py --project-root . --ue-root $env:UE_ROOT
+
       - name: Compile Unreal Editor target
         shell: pwsh
         run: |
