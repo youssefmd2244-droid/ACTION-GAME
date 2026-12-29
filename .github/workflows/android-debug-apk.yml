@@ -74,6 +74,12 @@ jobs:
       - name: Import Godot project resources
         run: godot --headless --editor --path . --import
 
+      - name: Validate hero combat animation clips
+        run: godot --headless --path . --script res://tests/test_hero_combat_animations.gd
+
+      - name: Run gameplay and Android-control smoke tests
+        run: godot --headless --path . --script res://tests/smoke_test.gd
+
       - name: Export debug APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
