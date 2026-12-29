@@ -8,6 +8,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class CAIROSHADOWS_API ACS_PlayerCharacter : public ACharacter
@@ -34,6 +35,12 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> BodyVisual;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visual", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> HeadVisual;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UCS_HealthComponent> HealthComponent;
