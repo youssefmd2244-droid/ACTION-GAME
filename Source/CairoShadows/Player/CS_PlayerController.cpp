@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Blueprint/UserWidget.h"
 #include "UI/CS_HUDWidget.h"
+#include "CS_GameMode.h"
 
 ACS_PlayerController::ACS_PlayerController()
 {
@@ -24,6 +25,35 @@ void ACS_PlayerController::BeginPlay()
         RuntimeHUD = CreateWidget<UCS_HUDWidget>(this, UCS_HUDWidget::StaticClass());
         if (RuntimeHUD) RuntimeHUD->AddToViewport(20);
     }
+}
+
+void ACS_PlayerController::OnPossess(APawn* InPawn)
+{
+    Super::OnPossess(InPawn);
+    if (ACS_PlayerCharacter* Character = Cast<ACS_PlayerCharacter>(InPawn))
+    {
+        if (UCS_HealthComponent* Health = Character->GetHealthComponent())
+            Health->OnDeath.AddDynamic(this, &ACS_PlayerController::HandleControlledHeroDeath);
+    }
+}
+
+void ACS_PlayerController::HandleControlledHeroDeath()
+{
+    if (GetWorld()) GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &ACS_PlayerController::RespawnControlledHero, 3.0f, false);
+}
+
+void ACS_PlayerController::RespawnControlledHero()
+{
+    APawn* OldPawn = GetPawn();
+    if (!GetWorld() || !OldPawn) return;
+    const bool bWasTogeet = OldPawn->IsA(TogeetClass);
+    const TSubclassOf<APawn> RespawnClass = bWasTogeet ? TogeetClass : YoussefClass;
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+    APawn* NewPawn = GetWorld()->SpawnActor<APawn>(RespawnClass, OldPawn->GetActorTransform(), Params);
+    if (!NewPawn) return;
+    Possess(NewPawn);
+    OldPawn->Destroy();
 }
 
 void ACS_PlayerController::SetupInputComponent()
