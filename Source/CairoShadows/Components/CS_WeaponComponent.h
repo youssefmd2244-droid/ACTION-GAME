@@ -3,6 +3,8 @@
 #include "Components/ActorComponent.h"
 #include "CS_WeaponComponent.generated.h"
 
+class UNiagaraSystem;
+
 UCLASS(ClassGroup=(CairoShadows), meta=(BlueprintSpawnableComponent))
 class CAIROSHADOWS_API UCS_WeaponComponent : public UActorComponent
 {
@@ -21,6 +23,12 @@ public:
     int32 ReserveAmmo = 120;
     UPROPERTY(BlueprintReadOnly, Category="Weapon")
     int32 AmmoInMagazine = 30;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon|VFX")
+    TObjectPtr<UNiagaraSystem> MuzzleFlashEffect;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon|VFX")
+    TObjectPtr<UNiagaraSystem> ImpactEffect;
     UFUNCTION(BlueprintCallable, Category="Weapon")
     void Fire();
     UFUNCTION(BlueprintCallable, Category="Weapon")
