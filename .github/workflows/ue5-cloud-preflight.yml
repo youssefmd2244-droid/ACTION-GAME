@@ -50,6 +50,8 @@ jobs:
           test -s UnityPrototype/Assets/Scripts/CairoPrototypePlayer.cs
           test -s UnityPrototype/Assets/Scripts/CairoPrototypeCamera.cs
           test -s UnityPrototype/Assets/Editor/CairoPrototypeBootstrap.cs
+          test -s UnityPrototype/ProjectSettings/ProjectVersion.txt
+          test -s UnityPrototype/Packages/manifest.json
           test -s UnityPrototype/README.md
 
       - name: Test project asset packaging and optional third-party tool preparation
