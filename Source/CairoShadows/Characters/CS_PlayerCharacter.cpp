@@ -8,12 +8,14 @@
 #include "Components/CS_HealthComponent.h"
 #include "Components/CS_WeaponComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSequence.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 
 ACS_PlayerCharacter::ACS_PlayerCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
 
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
@@ -41,6 +43,12 @@ ACS_PlayerCharacter::ACS_PlayerCharacter()
 
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
 
+    CharacterMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("CharacterSkeletalMesh"));
+    CharacterMesh->SetupAttachment(GetCapsuleComponent());
+    CharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -96.0f));
+    CharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CharacterMesh->SetVisibility(false, true);
+
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     BodyVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BlockoutBody"));
@@ -57,6 +65,40 @@ ACS_PlayerCharacter::ACS_PlayerCharacter()
     if (SphereAsset.Succeeded()) HeadVisual->SetStaticMesh(SphereAsset.Object);
     HealthComponent = CreateDefaultSubobject<UCS_HealthComponent>(TEXT("HealthComponent"));
     WeaponComponent = CreateDefaultSubobject<UCS_WeaponComponent>(TEXT("WeaponComponent"));
+}
+
+void ACS_PlayerCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (CharacterMesh && CharacterSkeletalMesh)
+    {
+        CharacterMesh->SetSkeletalMesh(CharacterSkeletalMesh);
+        CharacterMesh->SetVisibility(true, true);
+        if (BodyVisual) BodyVisual->SetVisibility(false, true);
+        if (HeadVisual) HeadVisual->SetVisibility(false, true);
+        CharacterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        RefreshVisualAnimation();
+    }
+}
+
+void ACS_PlayerCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    RefreshVisualAnimation();
+}
+
+void ACS_PlayerCharacter::RefreshVisualAnimation()
+{
+    if (!CharacterMesh || !CharacterMesh->GetSkeletalMeshAsset()) return;
+    const float Speed = GetVelocity().Size2D();
+    UAnimSequence* Desired = Speed < 8.0f ? IdleAnimation : (Speed > 300.0f ? RunAnimation : WalkAnimation);
+    if (Desired && Desired != CurrentVisualAnimation)
+    {
+        CurrentVisualAnimation = Desired;
+        CharacterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        CharacterMesh->SetAnimation(Desired);
+        CharacterMesh->Play(true);
+    }
 }
 
 void ACS_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
