@@ -12,4 +12,8 @@ protected:
 private:
     void AcquireAndPursueTarget();
     FTimerHandle PursuitTimer;
+    double LastAttackTime = -1000.0;
+    float AttackRange = 190.0f;
+    float AttackDamage = 12.0f;
+    float AttackInterval = 1.25f;
 };
