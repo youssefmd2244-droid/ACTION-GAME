@@ -22,10 +22,10 @@ class CreativeToolRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate tool id"):
             MODULE.validate(data)
 
-    def test_unity_cannot_become_second_runtime(self):
+    def test_unity_is_optional_separate_prototype(self):
         data = json.loads((ROOT / "config" / "creative_tools.json").read_text(encoding="utf-8"))
         next(t for t in data["tools"] if t["id"] == "unity")["status"] = "integrated"
-        with self.assertRaisesRegex(ValueError, "Unity must not"):
+        with self.assertRaisesRegex(ValueError, "Unity must remain"):
             MODULE.validate(data)
 
 
