@@ -56,14 +56,23 @@ jobs:
         run: |
           PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 --python BLENDER_PIPELINE/create_hero_duo_rigged.py
 
+      - name: Verify generated Blender exports
+        shell: bash
+        run: |
+          test -s build/blender/rigged/CHR_Youssef_Rigged.fbx
+          test -s build/blender/rigged/CHR_Youssef_Rigged.blend
+          test -s build/blender/rigged/CHR_Togeet_Rigged.fbx
+          test -s build/blender/rigged/CHR_Togeet_Rigged.blend
+          test -s build/blender/rigged/CHR_Enemy_Rigged.fbx
+          test -s build/blender/rigged/CHR_Enemy_Rigged.blend
+          find build/blender/rigged -maxdepth 1 -type f -printf '%f %s bytes\\n'
+
       - name: Upload generated Blender assets
         uses: actions/upload-artifact@v4
         with:
           name: CairoShadows-Free-Cloud-Preflight-Assets
-          path: |
-            BLENDER_PIPELINE/output/**/*.fbx
-            BLENDER_PIPELINE/output/**/*.blend
-          if-no-files-found: warn
+          path: build/blender/rigged/*
+          if-no-files-found: error
           retention-days: 7
 
   android-toolchain-check:
