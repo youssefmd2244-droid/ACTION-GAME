@@ -1,28 +1,27 @@
 name: WAN 2.2 ZeroGPU generation
 
 on:
+  push:
+    branches: [feature/wan22-comfy-cloud-mcp]
+    paths:
+      - '.github/wan22-generate-once.trigger'
   workflow_dispatch:
     inputs:
       character:
         description: Character to animate
         required: true
         type: choice
-        options:
-          - youssef
-          - togit
+        options: [youssef, togit]
       prompt:
         description: Motion prompt (leave blank to use the character default)
         required: false
         type: string
       duration:
-        description: Clip duration in seconds (keep short to conserve free quota)
+        description: Clip duration in seconds
         required: true
         default: "2.0"
         type: choice
-        options:
-          - "2.0"
-          - "2.5"
-          - "3.0"
+        options: ["2.0", "2.5", "3.0"]
       validate_only:
         description: Only validate HF_TOKEN; do not run WAN or consume GPU quota
         required: true
@@ -62,7 +61,7 @@ jobs:
 
       - name: Validate Hugging Face token without using GPU quota
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_TOKEN: \${{ secrets.HF_TOKEN }}
         run: |
           python - <<'PY'
           import json, os, urllib.error, urllib.request
@@ -82,16 +81,18 @@ jobs:
           PY
 
       - name: Generate video with WAN 2.2 on Hugging Face ZeroGPU
-        if: ${{ inputs.validate_only == false }}
+        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          CHARACTER: ${{ inputs.character }}
-          PROMPT: ${{ inputs.prompt }}
-          DURATION: ${{ inputs.duration }}
-          SEED: ${{ inputs.seed }}
+          HF_TOKEN: \${{ secrets.HF_TOKEN }}
+          CHARACTER: \${{ inputs.character || 'youssef' }}
+          PROMPT: \${{ inputs.prompt || '' }}
+          DURATION: \${{ inputs.duration || '2.0' }}
+          SEED: \${{ inputs.seed || '42' }}
+          GITHUB_RUN_ID: \${{ github.run_id }}
         run: |
           python - <<'PY'
-          import os, shutil, sys, time
+          import json, os, shutil, time
+          from datetime import datetime, timezone
           from pathlib import Path
           from gradio_client import Client, handle_file
 
@@ -102,33 +103,35 @@ jobs:
           character = os.environ["CHARACTER"]
           duration = float(os.environ["DURATION"])
           seed = int(os.environ["SEED"])
+          run_id = os.environ["GITHUB_RUN_ID"]
           if character == "youssef":
               image = Path("assets/wan22/characters/youssef/reference/youssef.jpg")
               default_prompt = (
-                  "A young man walks confidently through a busy cinematic city street, "
-                  "turns naturally toward the camera, then continues walking. Preserve "
-                  "the exact face, hairstyle, glasses, clothing and identity from the "
-                  "reference image. Realistic body motion, stable identity, cinematic camera."
+                  "A young Egyptian man walks confidently through a cinematic Cairo street "
+                  "at night, takes three natural steps, briefly turns his head toward the "
+                  "camera, then continues walking. Preserve the exact face, hairstyle, "
+                  "glasses, clothing, body proportions and identity from the reference image. "
+                  "Natural human motion, stable identity, realistic cinematic action-film camera."
               )
-              output = Path("assets/wan22/characters/youssef/generated/youssef_wan22.mp4")
+              output = Path(f"assets/wan22/characters/youssef/generated/youssef_wan22_run{run_id}.mp4")
           else:
               image = Path("assets/wan22/characters/togit/reference/togeet.jpg")
               default_prompt = (
-                  "A masked character wearing the exact white crocheted balaclava gently "
-                  "moves a red rose, then looks toward the camera. Preserve the exact mask, "
-                  "clothing, colors and proportions from the reference image. Natural motion, "
-                  "stable identity, cinematic camera."
+                  "A masked character wearing the exact white crocheted balaclava walks "
+                  "naturally through a cinematic Cairo alley and looks toward the camera. "
+                  "Preserve the exact mask, clothing, colors and proportions from the "
+                  "reference image. Natural motion, stable identity, cinematic camera."
               )
-              output = Path("assets/wan22/characters/togit/generated/togit_wan22.mp4")
+              output = Path(f"assets/wan22/characters/togit/generated/togit_wan22_run{run_id}.mp4")
 
           if not image.is_file():
               raise SystemExit(f"Reference image not found: {image}")
 
           prompt = os.environ.get("PROMPT", "").strip() or default_prompt
           negative = (
-              "different person, changed face, changed mask, changed clothes, "
-              "extra fingers, deformed hands, duplicate person, text, watermark, "
-              "flicker, morphing, low quality"
+              "different person, changed face, changed mask, changed glasses, changed clothes, "
+              "changed body proportions, extra fingers, deformed hands, duplicate person, text, "
+              "watermark, flicker, morphing, low quality, cartoon, plastic skin"
           )
 
           print("Connecting to the public WAN 2.2 14B ZeroGPU Space...")
@@ -152,14 +155,13 @@ jobs:
           )
 
           while not job.done():
-              status = job.status()
-              print(f"Job status: {status}")
+              print(f"Job status: {job.status()}")
               time.sleep(3)
 
           result = job.result()
           print(f"Generation result received: {result!r}")
-
           candidates = []
+
           def collect(value):
               if isinstance(value, str):
                   candidates.append(value)
@@ -170,19 +172,51 @@ jobs:
               elif isinstance(value, (list, tuple)):
                   for item in value:
                       collect(item)
-          collect(result)
 
+          collect(result)
           source = next((Path(p) for p in candidates if Path(p).is_file()), None)
           if source is None:
               raise SystemExit("WAN 2.2 finished but no local video file was returned; inspect the job log.")
 
           output.parent.mkdir(parents=True, exist_ok=True)
           shutil.copy2(source, output)
+          metadata = {
+              "provider": "Hugging Face ZeroGPU",
+              "space": "zerogpu-aoti/wan2-2-fp8da-aoti-faster",
+              "model_family": "WAN 2.2",
+              "character": character,
+              "reference_image": str(image),
+              "prompt": prompt,
+              "negative_prompt": negative,
+              "duration_seconds": duration,
+              "steps": 6,
+              "seed": seed,
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "review_status": "unreviewed",
+              "video_file": str(output),
+          }
+          metadata_path = output.with_suffix(".json")
+          metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"VIDEO_PATH={output}\n")
+              env.write(f"METADATA_PATH={metadata_path}\n")
           print(f"Saved generated video: {output}")
+          print(f"Saved metadata: {metadata_path}")
           PY
 
+      - name: Upload generated video for mobile review
+        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAN22-Youssef-First-Cinematic
+          path: |
+            \${{ env.VIDEO_PATH }}
+            \${{ env.METADATA_PATH }}
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Commit generated video to project branch
-        if: ${{ inputs.validate_only == false }}
+        if: \${{ inputs.validate_only == false || github.event_name == 'push' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -191,5 +225,5 @@ jobs:
             echo "No generated video was produced; nothing to commit."
             exit 1
           fi
-          git commit -m "Add WAN 2.2 generated character video"
+          git commit -m "Add WAN 2.2 generated character cinematic"
           git push origin HEAD:feature/wan22-comfy-cloud-mcp
